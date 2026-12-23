@@ -1,0 +1,146 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/features/admin/admin_shell_screen.dart';
+import 'package:naurangia_bazaar/features/auth/account_status_screen.dart';
+import 'package:naurangia_bazaar/features/auth/change_password_screen.dart';
+import 'package:naurangia_bazaar/features/auth/login_screen.dart';
+import 'package:naurangia_bazaar/features/customer/customer_shell.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_categories_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_compare_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_home_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_product_detail_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_search_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_shop_detail_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_shops_screen.dart';
+import 'package:naurangia_bazaar/features/seller/seller_shell_screen.dart';
+
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _RouterRefreshNotifier();
+  ref
+    ..listen(firebaseAuthStateProvider, (_, _) => refreshNotifier.refresh())
+    ..listen(currentUserProfileProvider, (_, _) => refreshNotifier.refresh())
+    ..onDispose(refreshNotifier.dispose);
+
+  return GoRouter(
+    initialLocation: '/',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final path = state.uri.path;
+      final authAsync = ref.read(firebaseAuthStateProvider);
+      final profileAsync = ref.read(currentUserProfileProvider);
+
+      final authUser = authAsync.value;
+      final profile = profileAsync.value;
+      final isLoadingAuth = authAsync.isLoading ||
+          (authUser != null && profileAsync.isLoading);
+
+      final isAdminRoute = path.startsWith('/admin');
+      final isSellerRoute = path.startsWith('/seller');
+      final isProtectedRoute =
+          isAdminRoute || isSellerRoute || path == '/change-password';
+
+      if (isLoadingAuth && isProtectedRoute) {
+        return null;
+      }
+
+      if (isProtectedRoute && authUser == null) {
+        return '/login';
+      }
+
+      if (authUser != null && isProtectedRoute) {
+        if (profile == null || !profile.isActive) {
+          return '/account-status';
+        }
+        if (isAdminRoute && !profile.isAdmin) {
+          return profile.isVerifiedSeller ? '/seller' : '/account-status';
+        }
+        if (isSellerRoute && !profile.isVerifiedSeller) {
+          return profile.isAdmin ? '/admin' : '/account-status';
+        }
+      }
+
+      if (path == '/login' && authUser != null && !isLoadingAuth) {
+        if (profile == null || !profile.isActive) {
+          return '/account-status';
+        }
+        if (profile.isAdmin) return '/admin';
+        if (profile.isVerifiedSeller) return '/seller';
+        return '/account-status';
+      }
+
+      return null;
+    },
+    routes: [
+      ShellRoute(
+        builder: (context, state, child) => CustomerShell(
+          currentPath: state.uri.path,
+          child: child,
+        ),
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => const CustomerHomeScreen(),
+          ),
+          GoRoute(
+            path: '/search',
+            builder: (context, state) => CustomerSearchScreen(
+              initialQuery: state.uri.queryParameters['q'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/categories',
+            builder: (context, state) => CustomerCategoriesScreen(
+              initialCategoryId: state.uri.queryParameters['id'],
+            ),
+          ),
+          GoRoute(
+            path: '/shops',
+            builder: (context, state) => const CustomerShopsScreen(),
+          ),
+          GoRoute(
+            path: '/compare',
+            builder: (context, state) => const CustomerCompareScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/shops/:shopId',
+        builder: (context, state) => CustomerShopDetailScreen(
+          shopId: state.pathParameters['shopId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/products/:productId',
+        builder: (context, state) => CustomerProductDetailScreen(
+          productId: state.pathParameters['productId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/account-status',
+        builder: (context, state) => const AccountStatusScreen(),
+      ),
+      GoRoute(
+        path: '/change-password',
+        builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminShellScreen(),
+      ),
+      GoRoute(
+        path: '/seller',
+        builder: (context, state) => const SellerShellScreen(),
+      ),
+    ],
+  );
+});

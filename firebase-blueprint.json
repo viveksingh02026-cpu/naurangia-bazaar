@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated Admin or Seller account profile. Plaintext passwords are never stored.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "role": { "type": "string", "enum": ["admin", "seller"] },
+        "shopId": { "type": ["string", "null"], "maxLength": 128 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "displayName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "Shop": {
+      "title": "Shop",
+      "description": "Local participating store in Naurangia Chauraha.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "nameHi": { "type": "string", "maxLength": 120 },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "whatsapp": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 240 },
+        "landmark": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "openingHours": { "type": "string", "maxLength": 100 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "isOpen": { "type": "boolean" },
+        "isApproved": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "sellerUid": { "type": ["string", "null"], "maxLength": 128 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["shopId", "name", "ownerName", "phone", "address", "isOpen", "isApproved", "isActive", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Shop inventory catalog item with price, unit, stock status, and comparison key.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "shopId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 140 },
+        "nameHi": { "type": "string", "maxLength": 140 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "price": { "type": "number", "minimum": 0 },
+        "quantity": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "type": "string", "maxLength": 24 },
+        "stockStatus": { "type": "string", "enum": ["in_stock", "low_stock", "out_of_stock"] },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 500 },
+        "comparisonKey": { "type": "string", "maxLength": 240 },
+        "isActive": { "type": "boolean" },
+        "isModeratedBlocked": { "type": "boolean" },
+        "shopPublic": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "productId",
+        "shopId",
+        "name",
+        "brand",
+        "categoryId",
+        "price",
+        "quantity",
+        "unit",
+        "stockStatus",
+        "imageUrl",
+        "isActive",
+        "isModeratedBlocked",
+        "shopPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Bilingual product category in Naurangia Bazaar.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "nameEn": { "type": "string", "maxLength": 80 },
+        "nameHi": { "type": "string", "maxLength": 80 },
+        "iconKey": { "type": "string", "maxLength": 40 },
+        "sortOrder": { "type": "integer", "minimum": 0 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["categoryId", "nameEn", "nameHi", "iconKey", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global marketplace configuration and public support contact.",
+      "type": "object",
+      "properties": {
+        "marketName": { "type": "string", "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "supportPhone": { "type": "string", "maxLength": 20 },
+        "supportWhatsapp": { "type": "string", "maxLength": 20 },
+        "noticeBannerEn": { "type": "string", "maxLength": 300 },
+        "noticeBannerHi": { "type": "string", "maxLength": 300 },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["marketName", "tagline", "supportPhone", "supportWhatsapp", "maintenanceMode", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail for price changes, stock updates, and admin moderation.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorRole": { "type": "string", "enum": ["admin", "seller"] },
+        "action": { "type": "string", "maxLength": 64 },
+        "entityType": { "type": "string", "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "shopId": { "type": ["string", "null"], "maxLength": 128 },
+        "productId": { "type": ["string", "null"], "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "previousValue": { "type": ["string", "null"], "maxLength": 300 },
+        "newValue": { "type": ["string", "null"], "maxLength": 300 },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["logId", "actorUid", "actorRole", "action", "entityType", "entityId", "summary", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Role and verified shopId mapping for Admin and Seller accounts."
+    },
+    "/shops/{shopId}": {
+      "schema": "Shop",
+      "description": "Publicly discoverable shops when approved and active."
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Shop catalog items searchable and comparable across shops."
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Admin-managed product categories."
+    },
+    "/settings/{docId}": {
+      "schema": "AppSettings",
+      "description": "Marketplace settings (public document id: public)."
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Append-only price, stock, shop, and moderation history."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "naurangia-bazaar-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static SPA server for Naurangia Bazaar Flutter Web build.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

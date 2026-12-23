@@ -1,0 +1,83 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/app.dart';
+import 'package:naurangia_bazaar/core/models/models.dart';
+import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/features/auth/login_screen.dart';
+
+import 'helpers/fake_repositories.dart';
+
+void main() {
+  testWidgets('LoginScreen validates empty fields and displays auth errors',
+      (tester) async {
+    final fakeAuth = FakeAuthRepository()..throwInvalidCreds = true;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuth),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address'), findsOneWidget);
+    expect(find.text('Password is required'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'seller@naurangia.in',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'wrongpass',
+    );
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    expect(fakeAuth.lastSignedInEmail, equals('seller@naurangia.in'));
+    expect(
+      find.text('Invalid email or password. Please check your credentials.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Unauthenticated user sees public entry and can open /login',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final fakeAuth = FakeAuthRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuth),
+          shopRepositoryProvider.overrideWithValue(FakeShopRepository()),
+          categoryRepositoryProvider
+              .overrideWithValue(FakeCategoryRepository()),
+          productRepositoryProvider.overrideWithValue(FakeProductRepository()),
+          settingsRepositoryProvider
+              .overrideWithValue(FakeSettingsRepository()),
+          firebaseAuthStateProvider
+              .overrideWith((ref) => Stream<User?>.value(null)),
+          currentUserProfileProvider
+              .overrideWith((ref) => Stream<AppUser?>.value(null)),
+        ],
+        child: const NaurangiaBazaarApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shop / Admin Login'), findsOneWidget);
+    await tester.tap(find.text('Shop / Admin Login'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Seller & Admin Portal'), findsOneWidget);
+  });
+}

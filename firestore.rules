@@ -1,0 +1,435 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. users/{uid} -> uid: string (immutable), email: string (<= 320), displayName: string (<= 120),
+//    phone: string (<= 20), role: 'admin' | 'seller' (immutable for non-admin), shopId: string | null,
+//    isActive: bool, createdAt: timestamp (immutable), updatedAt: timestamp
+// 2. shops/{shopId} -> shopId: string (immutable), name: string (<= 120), nameHi: string (<= 120),
+//    ownerName: string (<= 100), phone: string (<= 20), whatsapp: string (<= 20), address: string (<= 240),
+//    landmark: string (<= 120), description: string (<= 500), openingHours: string (<= 100),
+//    imageUrl: string (<= 500), isOpen: bool, isApproved: bool, isActive: bool,
+//    sellerUid: string | null (>= 1 char if string), createdAt: timestamp (immutable), updatedAt: timestamp
+// 3. products/{productId} -> productId: string (immutable), shopId: string (immutable),
+//    name: string (<= 140), nameHi: string (<= 140), brand: string (<= 80), categoryId: string (<= 128),
+//    price: number (0..10000000), quantity: number (>0..100000), unit: enum string,
+//    stockStatus: 'in_stock' | 'low_stock' | 'out_of_stock', imageUrl: string (<= 500),
+//    description: string (<= 500), comparisonKey: string (<= 240), isActive: bool,
+//    isModeratedBlocked: bool (required, admin-only mutable), shopPublic: bool (required, synced with shop visibility),
+//    createdAt: timestamp (immutable), updatedAt: timestamp
+// 4. categories/{categoryId} -> categoryId: string (immutable), nameEn: string (<= 80),
+//    nameHi: string (<= 80), iconKey: string (<= 40), sortOrder: int (>= 0),
+//    isActive: bool, createdAt: timestamp (immutable), updatedAt: timestamp
+// 5. settings/{docId} -> marketName: string, tagline: string, supportPhone: string,
+//    supportWhatsapp: string, noticeBannerEn: string, noticeBannerHi: string,
+//    maintenanceMode: bool, updatedAt: timestamp
+// 6. auditLogs/{logId} -> immutable append-only trail -> logId, actorUid, actorRole, action,
+//    entityType, entityId, shopId (non-empty if string), productId (non-empty if string),
+//    summary, previousValue, newValue, timestamp
+//
+// Access Matrix:
+// - users: get: owner or admin; list: admin; create/update: admin (verified bootstrap email); delete: deny
+// - shops: get/list: public when isApproved && isActive, or admin, or currently assigned active seller; create/delete: admin; update: admin or assigned active seller (permitted fields only)
+// - products: get/list: public when isActive && !isModeratedBlocked && shopPublic (and active/approved shop on get), or admin, or assigned active seller; create/update: admin or assigned active seller of active/approved shop; delete: admin
+// - categories: get/list: public when isActive, or admin; create/update/delete: admin
+// - settings: get: docId == 'public' or admin; list/write: admin
+// - auditLogs: get/list: admin or active assigned seller for own shopId; create: admin or active assigned seller for own shopId with validated action/entity; update/delete: deny
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'viveksingh02026@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function userExists() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function shopExists(shopId) {
+      return shopId is string
+        && shopId.size() > 0
+        && exists(/databases/$(database)/documents/shops/$(shopId));
+    }
+
+    function shopData(shopId) {
+      return get(/databases/$(database)/documents/shops/$(shopId)).data;
+    }
+
+    function isActiveSellerForShop(shopId) {
+      return userExists()
+        && shopId is string
+        && shopId.size() > 0
+        && userData().isActive == true
+        && userData().role == 'seller'
+        && userData().get('shopId', '') is string
+        && userData().get('shopId', '') == shopId;
+    }
+
+    function isAssignedShopSeller(shopId) {
+      return isActiveSellerForShop(shopId)
+        && shopExists(shopId)
+        && shopData(shopId).isApproved == true
+        && shopData(shopId).isActive == true
+        && shopData(shopId).get('sellerUid', null) == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 320
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (url == '' || url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidUnit(unit) {
+      return unit is string
+        && unit in ['kg', 'g', 'litre', 'ml', 'pcs', 'pack', 'dozen', 'box', 'bottle', 'bag'];
+    }
+
+    function isValidStockStatus(status) {
+      return status is string
+        && status in ['in_stock', 'low_stock', 'out_of_stock'];
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'phone', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'phone', 'role', 'shopId', 'isActive', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidEmail(data.email)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.phone is string
+        && data.phone.size() <= 20
+        && data.role in ['admin', 'seller']
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          (data.role == 'admin' && data.email == 'viveksingh02026@gmail.com' && (!('shopId' in data) || data.shopId == null))
+          || (data.role == 'seller' && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128)
+        );
+    }
+
+    function isValidShop(data, shopId) {
+      return data.keys().hasAll(['shopId', 'name', 'ownerName', 'phone', 'whatsapp', 'address', 'isOpen', 'isApproved', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['shopId', 'name', 'nameHi', 'ownerName', 'phone', 'whatsapp', 'address', 'landmark', 'description', 'openingHours', 'imageUrl', 'isOpen', 'isApproved', 'isActive', 'sellerUid', 'createdAt', 'updatedAt'])
+        && data.shopId == shopId
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 120
+        && (!('nameHi' in data) || (data.nameHi is string && data.nameHi.size() <= 120))
+        && data.ownerName is string
+        && data.ownerName.size() >= 2
+        && data.ownerName.size() <= 100
+        && data.phone is string
+        && data.phone.size() >= 7
+        && data.phone.size() <= 20
+        && data.whatsapp is string
+        && data.whatsapp.size() <= 20
+        && data.address is string
+        && data.address.size() >= 3
+        && data.address.size() <= 240
+        && (!('landmark' in data) || (data.landmark is string && data.landmark.size() <= 120))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && (!('openingHours' in data) || (data.openingHours is string && data.openingHours.size() <= 100))
+        && (!('imageUrl' in data) || isValidOptionalUrl(data.imageUrl))
+        && data.isOpen is bool
+        && data.isApproved is bool
+        && data.isActive is bool
+        && (!('sellerUid' in data) || data.sellerUid == null || (data.sellerUid is string && data.sellerUid.size() >= 1 && data.sellerUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll(['productId', 'shopId', 'name', 'brand', 'categoryId', 'price', 'quantity', 'unit', 'stockStatus', 'imageUrl', 'isActive', 'isModeratedBlocked', 'shopPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'shopId', 'name', 'nameHi', 'brand', 'categoryId', 'price', 'quantity', 'unit', 'stockStatus', 'imageUrl', 'description', 'comparisonKey', 'isActive', 'isModeratedBlocked', 'shopPublic', 'createdAt', 'updatedAt'])
+        && data.productId == productId
+        && data.shopId is string
+        && data.shopId.size() >= 1
+        && data.shopId.size() <= 128
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 140
+        && (!('nameHi' in data) || (data.nameHi is string && data.nameHi.size() <= 140))
+        && data.brand is string
+        && data.brand.size() >= 1
+        && data.brand.size() <= 80
+        && data.categoryId is string
+        && data.categoryId.size() >= 1
+        && data.categoryId.size() <= 128
+        && data.price is number
+        && data.price >= 0
+        && data.price <= 10000000
+        && data.quantity is number
+        && data.quantity > 0
+        && data.quantity <= 100000
+        && isValidUnit(data.unit)
+        && isValidStockStatus(data.stockStatus)
+        && isValidOptionalUrl(data.imageUrl)
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && (!('comparisonKey' in data) || (data.comparisonKey is string && data.comparisonKey.size() <= 240))
+        && data.isActive is bool
+        && data.isModeratedBlocked is bool
+        && data.shopPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data, categoryId) {
+      return data.keys().hasAll(['categoryId', 'nameEn', 'nameHi', 'iconKey', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['categoryId', 'nameEn', 'nameHi', 'iconKey', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.categoryId == categoryId
+        && data.nameEn is string
+        && data.nameEn.size() >= 1
+        && data.nameEn.size() <= 80
+        && data.nameHi is string
+        && data.nameHi.size() <= 80
+        && data.iconKey is string
+        && data.iconKey.size() >= 1
+        && data.iconKey.size() <= 40
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 10000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['marketName', 'tagline', 'supportPhone', 'supportWhatsapp', 'maintenanceMode', 'updatedAt'])
+        && data.keys().hasOnly(['marketName', 'tagline', 'supportPhone', 'supportWhatsapp', 'noticeBannerEn', 'noticeBannerHi', 'maintenanceMode', 'updatedAt'])
+        && data.marketName is string
+        && data.marketName.size() >= 1
+        && data.marketName.size() <= 100
+        && data.tagline is string
+        && data.tagline.size() >= 1
+        && data.tagline.size() <= 160
+        && data.supportPhone is string
+        && data.supportPhone.size() <= 20
+        && data.supportWhatsapp is string
+        && data.supportWhatsapp.size() <= 20
+        && (!('noticeBannerEn' in data) || (data.noticeBannerEn is string && data.noticeBannerEn.size() <= 300))
+        && (!('noticeBannerHi' in data) || (data.noticeBannerHi is string && data.noticeBannerHi.size() <= 300))
+        && data.maintenanceMode is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll(['logId', 'actorUid', 'actorRole', 'action', 'entityType', 'entityId', 'summary', 'timestamp'])
+        && data.keys().hasOnly(['logId', 'actorUid', 'actorRole', 'action', 'entityType', 'entityId', 'shopId', 'productId', 'summary', 'previousValue', 'newValue', 'timestamp'])
+        && data.logId == logId
+        && data.actorUid == request.auth.uid
+        && data.actorRole in ['admin', 'seller']
+        && data.action is string
+        && data.action.size() >= 1
+        && data.action.size() <= 64
+        && data.entityType is string
+        && data.entityType.size() >= 1
+        && data.entityType.size() <= 64
+        && data.entityId is string
+        && data.entityId.size() >= 1
+        && data.entityId.size() <= 128
+        && (!('shopId' in data) || data.shopId == null || (data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128))
+        && (!('productId' in data) || data.productId == null || (data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128))
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 300
+        && (!('previousValue' in data) || data.previousValue == null || (data.previousValue is string && data.previousValue.size() <= 300))
+        && (!('newValue' in data) || data.newValue == null || (data.newValue is string && data.newValue.size() <= 300))
+        && data.timestamp is timestamp
+        && data.timestamp == request.time;
+    }
+
+    function isValidSellerAuditLog(data) {
+      return (
+        data.entityType == 'shop'
+        && data.action == 'shop_update'
+        && data.entityId == data.shopId
+        && (!('productId' in data) || data.productId == null)
+      ) || (
+        data.entityType == 'product'
+        && data.action in ['product_create', 'product_edit', 'price_update', 'stock_update']
+        && ('productId' in data)
+        && data.productId is string
+        && data.productId.size() >= 1
+        && data.entityId == data.productId
+        && existsAfter(/databases/$(database)/documents/products/$(data.productId))
+        && getAfter(/databases/$(database)/documents/products/$(data.productId)).data.shopId == data.shopId
+      );
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidUser(request.resource.data, userId)
+        && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /shops/{shopId} {
+      allow get: if isAdmin()
+        || (
+          resource != null
+          && (
+            (resource.data.isApproved == true && resource.data.isActive == true)
+            || (isActiveSellerForShop(shopId) && resource.data.get('sellerUid', null) == request.auth.uid)
+          )
+        );
+      allow list: if isAdmin()
+        || (resource.data.isApproved == true && resource.data.isActive == true)
+        || (isActiveSellerForShop(shopId) && resource.data.sellerUid == request.auth.uid);
+      allow create: if isAdmin()
+        && isValidShop(request.resource.data, shopId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isValidShop(request.resource.data, shopId)
+        && areImmutableFieldsUnchanged(['shopId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isAssignedShopSeller(shopId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'phone', 'whatsapp', 'address', 'landmark', 'description',
+              'openingHours', 'imageUrl', 'isOpen', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow get: if isAdmin()
+        || (
+          resource != null
+          && (
+            (
+              resource.data.isActive == true
+              && resource.data.isModeratedBlocked == false
+              && resource.data.shopPublic == true
+              && shopExists(resource.data.shopId)
+              && shopData(resource.data.shopId).isApproved == true
+              && shopData(resource.data.shopId).isActive == true
+            )
+            || isAssignedShopSeller(resource.data.shopId)
+          )
+        );
+      allow list: if isAdmin()
+        || (
+          resource.data.isActive == true
+          && resource.data.isModeratedBlocked == false
+          && resource.data.shopPublic == true
+        )
+        || isAssignedShopSeller(resource.data.shopId);
+      allow create: if isValidProduct(request.resource.data, productId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && shopExists(request.resource.data.shopId)
+        && (
+          isAdmin()
+          || (
+            isAssignedShopSeller(request.resource.data.shopId)
+            && request.resource.data.isModeratedBlocked == false
+            && request.resource.data.shopPublic == true
+          )
+        );
+      allow update: if isValidProduct(request.resource.data, productId)
+        && areImmutableFieldsUnchanged(['productId', 'shopId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isAssignedShopSeller(resource.data.shopId)
+            && areImmutableFieldsUnchanged(['isModeratedBlocked', 'shopPublic'])
+            && resource.data.isModeratedBlocked == false
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isAdmin() || (resource != null && resource.data.isActive == true);
+      allow list: if isAdmin() || resource.data.isActive == true;
+      allow create: if isAdmin()
+        && isValidCategory(request.resource.data, categoryId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidCategory(request.resource.data, categoryId)
+        && areImmutableFieldsUnchanged(['categoryId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow get: if docId == 'public' || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && docId == 'public'
+        && isValidSettings(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isAdmin()
+        || (
+          resource != null
+          && resource.data.get('shopId', null) is string
+          && isAssignedShopSeller(resource.data.get('shopId', ''))
+        );
+      allow list: if isAdmin()
+        || (
+          resource.data.shopId is string
+          && isAssignedShopSeller(resource.data.shopId)
+        );
+      allow create: if isValidAuditLog(request.resource.data, logId)
+        && (
+          (isAdmin() && request.resource.data.actorRole == 'admin')
+          || (
+            request.resource.data.actorRole == 'seller'
+            && request.resource.data.get('shopId', null) is string
+            && isAssignedShopSeller(request.resource.data.shopId)
+            && isValidSellerAuditLog(request.resource.data)
+          )
+        );
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
