@@ -23,7 +23,14 @@ abstract class AuthRepository {
     required String password,
   });
 
-  Future<AppUser?> signInWithGoogle();
+  Future<AppUser?> registerCustomerWithEmailAndPassword({
+    required String email,
+    required String password,
+    required String displayName,
+    String phone = '',
+  });
+
+  Future<AppUser?> signInWithGoogle({bool createCustomerIfMissing = true});
 
   Future<void> changePassword({
     required String currentPassword,
@@ -134,4 +141,43 @@ abstract class SettingsRepository {
 abstract class AuditLogRepository {
   Stream<List<AuditLog>> watchAllAuditLogs({int limit = 150});
   Stream<List<AuditLog>> watchShopAuditLogs(String shopId, {int limit = 100});
+}
+
+abstract class BasketRepository {
+  Stream<List<BasketItem>> watchBasket(String uid);
+
+  Future<void> addOrIncrementItem({
+    required String uid,
+    required Product product,
+    required Shop? shop,
+    int quantityDelta = 1,
+  });
+
+  Future<void> setQuantity({
+    required String uid,
+    required String productId,
+    required int quantityCount,
+  });
+
+  Future<void> toggleChecked({
+    required String uid,
+    required String productId,
+    required bool isChecked,
+  });
+
+  Future<void> setNote({
+    required String uid,
+    required String productId,
+    required String note,
+  });
+
+  Future<void> removeItem({
+    required String uid,
+    required String productId,
+  });
+
+  Future<void> clearItems({
+    required String uid,
+    required List<String> productIds,
+  });
 }

@@ -6,6 +6,7 @@ import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
 
 class CustomerProductCard extends StatelessWidget {
   const CustomerProductCard({
@@ -137,6 +138,16 @@ class CustomerProductCard extends StatelessWidget {
                               ?.copyWith(color: AppColors.textMuted),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: BasketSaveControl(
+                        product: product,
+                        shop: shop,
+                        strings: strings,
+                        compact: true,
+                      ),
                     ),
                   ],
                 ),

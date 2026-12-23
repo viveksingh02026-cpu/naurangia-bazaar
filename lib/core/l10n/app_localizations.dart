@@ -40,9 +40,60 @@ class AppStrings {
   String get categories => isHindi ? 'श्रेणियाँ' : 'Categories';
   String get shops => isHindi ? 'दुकानें' : 'Shops';
   String get compare => isHindi ? 'तुलना' : 'Compare';
+  String get basket => isHindi ? 'मेरी टोकरी' : 'My Basket';
   String get sellerPortal => isHindi ? 'विक्रेता' : 'Seller';
   String get adminPortal => isHindi ? 'एडमिन' : 'Admin';
-  String get staffLogin => isHindi ? 'दुकानदार / एडमिन लॉगिन' : 'Shop / Admin Login';
+  String get staffLogin => isHindi ? 'लॉगिन' : 'Sign In';
+  String get accountLogin => isHindi ? 'लॉगिन / खाता' : 'Login / Account';
+  String get customerAccount => isHindi ? 'ग्राहक खाता' : 'Customer Account';
+  String get signOut => isHindi ? 'लॉगआउट' : 'Sign Out';
+  String get changePassword => isHindi ? 'पासवर्ड बदलें' : 'Change Password';
+
+  String get saveToBasket => isHindi ? 'टोकरी में रखें' : 'Save to Basket';
+  String get saveShort => isHindi ? 'टोकरी' : 'Save';
+  String get savedInBasket => isHindi ? 'टोकरी में सेव' : 'In Basket';
+  String get basketAdded =>
+      isHindi ? 'सामान आपकी टोकरी में सेव हो गया' : 'Saved to your Basket';
+  String get viewBasket => isHindi ? 'टोकरी देखें' : 'Open Basket';
+  String get signInToSaveTitle =>
+      isHindi ? 'सामान सेव करने के लिए लॉगिन करें' : 'Sign in to use your Basket';
+  String get signInToSaveSubtitle => isHindi
+      ? 'अपना मुफ्त ग्राहक खाता बनाएँ या साइन इन करें ताकि आपकी टोकरी सुरक्षित रहे।'
+      : 'Sign in or create a free customer account to save & mark products across devices.';
+  String get loginOrRegister =>
+      isHindi ? 'लॉगिन / नया खाता बनाएँ' : 'Sign In / Create Account';
+  String get cancel => isHindi ? 'रद्द करें' : 'Cancel';
+  String get basketEmptyTitle =>
+      isHindi ? 'आपकी टोकरी अभी खाली है' : 'Your Basket is Empty';
+  String get basketEmptySubtitle => isHindi
+      ? 'किसी भी सामान पर "टोकरी में रखें" दबाकर अपनी बाज़ार सूची तैयार करें।'
+      : 'Tap "Save to Basket" on any product to build your local shopping checklist.';
+  String get browseProducts => isHindi ? 'सामान देखें' : 'Browse Products';
+  String get estimatedTotal =>
+      isHindi ? 'अनुमानित कुल मूल्य' : 'Estimated Catalog Total';
+  String get markedDone => isHindi ? 'चिह्नित / लिया गया' : 'Marked';
+  String get remainingItems => isHindi ? 'बाकी सामान' : 'Remaining';
+  String get shopWise => isHindi ? 'दुकान अनुसार' : 'By Shop';
+  String get allItemsChecklist =>
+      isHindi ? 'पूरी सूची' : 'Full Checklist';
+  String get clearMarked => isHindi ? 'चिह्नित हटाएँ' : 'Clear Marked';
+  String get clearBasket => isHindi ? 'टोकरी खाली करें' : 'Clear Basket';
+  String get whatsappShopList =>
+      isHindi ? 'लिस्ट व्हाट्सऐप करें' : 'WhatsApp List';
+  String get addNote => isHindi ? 'नोट जोड़ें' : 'Add Note';
+  String get editNote => isHindi ? 'नोट बदलें' : 'Edit Note';
+  String get noteHint => isHindi
+      ? 'जैसे: 1 पैक खुला या विशेष ब्रांड...'
+      : 'e.g. Sealed pack or brand note...';
+  String get removeFromBasket => isHindi ? 'हटाएँ' : 'Remove';
+  String get saveLabel => isHindi ? 'सेव करें' : 'Save';
+  String get itemUnavailable =>
+      isHindi ? 'फिलहाल उपलब्ध नहीं' : 'Currently unavailable';
+  String get priceUpdatedSinceSaved =>
+      isHindi ? 'नया दाम अपडेट' : 'Price updated';
+  String get basketDisclaimer => isHindi
+      ? 'यह केवल बाज़ार सूची और अनुमानित दाम के लिए है। कोई ऑनलाइन पेमेंट या ऑर्डर नहीं—खरीदने से पहले दुकानदार से कॉल या व्हाट्सऐप पर पुष्टि करें।'
+      : 'Catalog checklist only — no online checkout or payment. Confirm live stock on Call or WhatsApp and pay directly at the shop.';
 
   String get searchHint => isHindi
       ? 'उत्पाद, ब्रांड, श्रेणी या दुकान खोजें...'

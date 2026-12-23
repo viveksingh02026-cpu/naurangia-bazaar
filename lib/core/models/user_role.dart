@@ -1,6 +1,7 @@
 enum UserRole {
   admin('admin'),
-  seller('seller');
+  seller('seller'),
+  customer('customer');
 
   const UserRole(this.value);
   final String value;
@@ -12,6 +13,8 @@ enum UserRole {
         return UserRole.admin;
       case 'seller':
         return UserRole.seller;
+      case 'customer':
+        return UserRole.customer;
       default:
         return null;
     }

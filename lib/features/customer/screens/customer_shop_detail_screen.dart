@@ -8,6 +8,7 @@ import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/customer_cards.dart';
 
 class CustomerShopDetailScreen extends ConsumerStatefulWidget {
@@ -80,6 +81,7 @@ class _CustomerShopDetailScreenState
             onPressed: () => ref.read(localeProvider.notifier).toggle(),
             child: Text(strings.isHindi ? 'English' : 'हिन्दी'),
           ),
+          BasketAppBarButton(strings: strings),
         ],
       ),
       body: Center(

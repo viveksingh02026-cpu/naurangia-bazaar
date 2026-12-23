@@ -2,8 +2,11 @@ rules_version = '2';
 
 // Assumed Data Model:
 // 1. users/{uid} -> uid: string (immutable), email: string (<= 320), displayName: string (<= 120),
-//    phone: string (<= 20), role: 'admin' | 'seller' (immutable for non-admin), shopId: string | null,
-//    isActive: bool, createdAt: timestamp (immutable), updatedAt: timestamp
+//    phone: string (<= 20), role: 'admin' | 'seller' | 'customer' (immutable for non-admin),
+//    shopId: string | null, isActive: bool, createdAt: timestamp (immutable), updatedAt: timestamp
+//    - users/{uid}/basket/{productId} -> private saved shopping checklist item owned by uid:
+//      productId, shopId, quantityCount (1..999), isChecked, note (<= 120), productName, productNameHi,
+//      brand, shopName, shopNameHi, unitLabel, savedPrice, createdAt, updatedAt
 // 2. shops/{shopId} -> shopId: string (immutable), name: string (<= 120), nameHi: string (<= 120),
 //    ownerName: string (<= 100), phone: string (<= 20), whatsapp: string (<= 20), address: string (<= 240),
 //    landmark: string (<= 120), description: string (<= 500), openingHours: string (<= 100),
@@ -30,7 +33,8 @@ rules_version = '2';
 //    summary, previousValue, newValue, timestamp
 //
 // Access Matrix:
-// - users: get: owner or admin; list: admin; create/update: admin (verified bootstrap email); delete: deny
+// - users: get: owner or admin; list: admin; create: admin OR owner registering own active 'customer' account; update: admin OR active customer editing displayName/phone only; delete: deny
+// - users/{uid}/basket: get/list/create/update/delete: owner only (active account, valid public product on create, immutable productId/shopId/createdAt)
 // - shops: get/list: public when isApproved && isActive, or admin, or currently assigned active seller; create/delete: admin; update: admin or assigned active seller (permitted fields only)
 // - products: get/list: public when isActive && !isModeratedBlocked && shopPublic (and active/approved shop on get), or admin, or assigned active seller; create/update: admin or assigned active seller of active/approved shop; delete: admin
 // - categories: get/list: public when isActive, or admin; create/update/delete: admin
@@ -63,6 +67,10 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    function isActiveAccountUser() {
+      return userExists() && userData().isActive == true;
+    }
+
     function shopExists(shopId) {
       return shopId is string
         && shopId.size() > 0
@@ -71,6 +79,17 @@ service cloud.firestore {
 
     function shopData(shopId) {
       return get(/databases/$(database)/documents/shops/$(shopId)).data;
+    }
+
+    function productExists(productId) {
+      return productId is string
+        && productId.size() > 0
+        && productId.size() <= 128
+        && exists(/databases/$(database)/documents/products/$(productId));
+    }
+
+    function productData(productId) {
+      return get(/databases/$(database)/documents/products/$(productId)).data;
     }
 
     function isActiveSellerForShop(shopId) {
@@ -118,7 +137,7 @@ service cloud.firestore {
       return url is string
         && (
           url == ''
-          || (url.size() <= 500 && (url.matches("^https://.*") || url.matches("^http://.*")))
+          || (url.size() <= 500 && (url.matches("^https://[^\\s]+$") || url.matches("^http://[^\\s]+$")))
           || isValidRasterDataUri(url, maxDataUriSize)
         );
     }
@@ -143,14 +162,57 @@ service cloud.firestore {
         && data.displayName.size() <= 120
         && data.phone is string
         && data.phone.size() <= 20
-        && data.role in ['admin', 'seller']
+        && data.role in ['admin', 'seller', 'customer']
         && data.isActive is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (
           (data.role == 'admin' && data.email == 'viveksingh02026@gmail.com' && (!('shopId' in data) || data.shopId == null))
-          || (data.role == 'seller' && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128)
+          || (data.role == 'seller' && ('shopId' in data) && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128)
+          || (data.role == 'customer' && (!('shopId' in data) || data.shopId == null))
         );
+    }
+
+    function isValidBasketItem(data, productId) {
+      return data.keys().hasAll([
+          'productId', 'shopId', 'quantityCount', 'isChecked', 'note',
+          'productName', 'productNameHi', 'brand', 'shopName', 'shopNameHi',
+          'unitLabel', 'savedPrice', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'productId', 'shopId', 'quantityCount', 'isChecked', 'note',
+          'productName', 'productNameHi', 'brand', 'shopName', 'shopNameHi',
+          'unitLabel', 'savedPrice', 'createdAt', 'updatedAt'
+        ])
+        && data.productId == productId
+        && productId.size() >= 1
+        && productId.size() <= 128
+        && data.shopId is string
+        && data.shopId.size() >= 1
+        && data.shopId.size() <= 128
+        && data.quantityCount is int
+        && data.quantityCount >= 1
+        && data.quantityCount <= 999
+        && data.isChecked is bool
+        && data.note is string
+        && data.note.size() <= 120
+        && data.productName is string
+        && data.productName.size() <= 140
+        && data.productNameHi is string
+        && data.productNameHi.size() <= 140
+        && data.brand is string
+        && data.brand.size() <= 80
+        && data.shopName is string
+        && data.shopName.size() <= 120
+        && data.shopNameHi is string
+        && data.shopNameHi.size() <= 120
+        && data.unitLabel is string
+        && data.unitLabel.size() <= 40
+        && data.savedPrice is number
+        && data.savedPrice >= 0
+        && data.savedPrice <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     function isValidShop(data, shopId) {
@@ -306,15 +368,54 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isAdmin()
-        && isValidUser(request.resource.data, userId)
+      allow create: if isValidUser(request.resource.data, userId)
         && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
-      allow update: if isAdmin()
-        && isValidUser(request.resource.data, userId)
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && request.resource.data.role == 'customer'
+            && request.resource.data.isActive == true
+            && (!('shopId' in request.resource.data) || request.resource.data.shopId == null)
+            && request.resource.data.email != 'viveksingh02026@gmail.com'
+            && request.auth.token.get('email', '').lower() == request.resource.data.email.lower()
+          )
+        );
+      allow update: if isValidUser(request.resource.data, userId)
         && areImmutableFieldsUnchanged(['uid', 'createdAt'])
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && resource != null
+            && resource.data.role == 'customer'
+            && resource.data.isActive == true
+            && areImmutableFieldsUnchanged(['email', 'role', 'shopId', 'isActive'])
+          )
+        );
       allow delete: if false;
+
+      match /basket/{productId} {
+        allow get, list: if isOwner(userId) && isActiveAccountUser();
+        allow create: if isOwner(userId)
+          && isActiveAccountUser()
+          && isValidBasketItem(request.resource.data, productId)
+          && productExists(productId)
+          && productData(productId).shopId == request.resource.data.shopId
+          && productData(productId).isActive == true
+          && productData(productId).isModeratedBlocked == false
+          && productData(productId).shopPublic == true
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isActiveAccountUser()
+          && isValidBasketItem(request.resource.data, productId)
+          && areImmutableFieldsUnchanged(['productId', 'shopId', 'createdAt'])
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(userId) && isActiveAccountUser();
+      }
     }
 
     match /shops/{shopId} {
@@ -328,7 +429,7 @@ service cloud.firestore {
         );
       allow list: if isAdmin()
         || (resource.data.isApproved == true && resource.data.isActive == true)
-        || (isActiveSellerForShop(shopId) && resource.data.sellerUid == request.auth.uid);
+        || (isActiveSellerForShop(shopId) && ('sellerUid' in resource.data) && resource.data.sellerUid == request.auth.uid);
       allow create: if isAdmin()
         && isValidShop(request.resource.data, shopId)
         && request.resource.data.createdAt == request.time
@@ -431,7 +532,8 @@ service cloud.firestore {
         );
       allow list: if isAdmin()
         || (
-          resource.data.shopId is string
+          ('shopId' in resource.data)
+          && resource.data.shopId is string
           && isAssignedShopSeller(resource.data.shopId)
         );
       allow create: if isValidAuditLog(request.resource.data, logId)

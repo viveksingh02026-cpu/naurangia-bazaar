@@ -1,6 +1,7 @@
 export 'app_settings.dart';
 export 'app_user.dart';
 export 'audit_log.dart';
+export 'basket_item.dart';
 export 'category.dart';
 export 'product.dart';
 export 'shop.dart';

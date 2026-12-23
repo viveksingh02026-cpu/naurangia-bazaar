@@ -176,6 +176,15 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                       icon: const Icon(Icons.storefront_outlined, size: 18),
                       label: Text('${strings.browseAllShops} (${shops.length})'),
                     ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.go('/basket'),
+                      icon: const Icon(Icons.shopping_basket_outlined, size: 18),
+                      label: Text(
+                        ref.watch(basketItemCountProvider) > 0
+                            ? '${strings.basket} (${ref.watch(basketItemCountProvider)})'
+                            : strings.basket,
+                      ),
+                    ),
                   ],
                 ),
               ],

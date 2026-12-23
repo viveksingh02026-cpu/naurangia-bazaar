@@ -1,12 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/features/admin/admin_shell_screen.dart';
 import 'package:naurangia_bazaar/features/auth/account_status_screen.dart';
 import 'package:naurangia_bazaar/features/auth/change_password_screen.dart';
 import 'package:naurangia_bazaar/features/auth/login_screen.dart';
 import 'package:naurangia_bazaar/features/customer/customer_shell.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_basket_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_categories_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_compare_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_home_screen.dart';
@@ -18,6 +19,20 @@ import 'package:naurangia_bazaar/features/seller/seller_shell_screen.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
+}
+
+String _resolveCustomerNextPath(String? rawNext) {
+  final next = rawNext?.trim();
+  if (next != null &&
+      next.startsWith('/') &&
+      !next.startsWith('//') &&
+      !next.startsWith('/login') &&
+      !next.startsWith('/admin') &&
+      !next.startsWith('/seller') &&
+      !next.startsWith('/account-status')) {
+    return next;
+  }
+  return '/';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -58,10 +73,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return '/account-status';
         }
         if (isAdminRoute && !profile.isAdmin) {
-          return profile.isVerifiedSeller ? '/seller' : '/account-status';
+          if (profile.isVerifiedSeller) return '/seller';
+          if (profile.isCustomer) return '/';
+          return '/account-status';
         }
         if (isSellerRoute && !profile.isVerifiedSeller) {
-          return profile.isAdmin ? '/admin' : '/account-status';
+          if (profile.isAdmin) return '/admin';
+          if (profile.isCustomer) return '/';
+          return '/account-status';
         }
       }
 
@@ -71,6 +90,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         }
         if (profile.isAdmin) return '/admin';
         if (profile.isVerifiedSeller) return '/seller';
+        if (profile.isCustomer) {
+          return _resolveCustomerNextPath(state.uri.queryParameters['next']);
+        }
         return '/account-status';
       }
 
@@ -110,6 +132,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: '/basket',
+        builder: (context, state) => const CustomerBasketScreen(),
+      ),
+      GoRoute(
         path: '/shops/:shopId',
         builder: (context, state) => CustomerShopDetailScreen(
           shopId: state.pathParameters['shopId'] ?? '',
@@ -123,7 +149,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => LoginScreen(
+          nextPath: state.uri.queryParameters['next'],
+          initialRegister: state.uri.queryParameters['mode'] == 'register',
+        ),
       ),
       GoRoute(
         path: '/account-status',

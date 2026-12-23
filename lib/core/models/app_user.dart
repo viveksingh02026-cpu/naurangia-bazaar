@@ -26,6 +26,7 @@ class AppUser {
   final DateTime? updatedAt;
 
   bool get isAdmin => role == UserRole.admin && isActive;
+  bool get isCustomer => role == UserRole.customer && isActive;
   bool get isVerifiedSeller =>
       role == UserRole.seller &&
       isActive &&
@@ -33,7 +34,7 @@ class AppUser {
       shopId!.trim().isNotEmpty;
 
   factory AppUser.fromMap(Map<String, dynamic> map, {String? documentId}) {
-    final parsedRole = UserRole.tryParse(map['role']) ?? UserRole.seller;
+    final parsedRole = UserRole.tryParse(map['role']) ?? UserRole.customer;
     final rawShopId = (map['shopId'] as String?)?.trim();
     return AppUser(
       uid: (map['uid'] as String?)?.trim().isNotEmpty == true

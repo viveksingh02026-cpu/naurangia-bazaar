@@ -24,9 +24,9 @@ class AccountStatusScreen extends ConsumerWidget {
             : 'Shop Verification Pending';
 
     final description = profile == null
-        ? 'Your sign-in (${authUser?.email ?? ''}) is not assigned to an active Admin or Seller role. Please ask the Naurangia Bazaar Market Admin to assign your seller profile.'
+        ? 'Your sign-in (${authUser?.email ?? ''}) is not linked to an active profile yet. Customers can sign in with Google or create an account on the Login screen.'
         : !profile.isActive
-            ? 'Your seller account is currently suspended. Please contact the Market Admin for assistance.'
+            ? 'This account is currently suspended. Please contact the Market Admin for assistance.'
             : 'Your seller account is missing a verified shop assignment. Please contact the Market Admin.';
 
     return Scaffold(

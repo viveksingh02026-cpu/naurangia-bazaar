@@ -33,6 +33,10 @@ final auditLogRepositoryProvider = Provider<AuditLogRepository>(
   (ref) => FirestoreAuditLogRepository(),
 );
 
+final basketRepositoryProvider = Provider<BasketRepository>(
+  (ref) => FirestoreBasketRepository(),
+);
+
 final firebaseAuthStateProvider = StreamProvider<User?>((ref) {
   return ref.watch(authRepositoryProvider).authStateChanges();
 });
@@ -43,6 +47,24 @@ final currentUserProfileProvider = StreamProvider<AppUser?>((ref) {
     return Stream<AppUser?>.value(null);
   }
   return ref.watch(authRepositoryProvider).watchUserProfile(authUser.uid);
+});
+
+final userBasketProvider = StreamProvider<List<BasketItem>>((ref) {
+  final profile = ref.watch(currentUserProfileProvider).value;
+  if (profile == null || !profile.isActive) {
+    return Stream<List<BasketItem>>.value(const <BasketItem>[]);
+  }
+  return ref.watch(basketRepositoryProvider).watchBasket(profile.uid);
+});
+
+final basketByProductIdProvider = Provider<Map<String, BasketItem>>((ref) {
+  final items = ref.watch(userBasketProvider).value ?? const <BasketItem>[];
+  return <String, BasketItem>{for (final item in items) item.productId: item};
+});
+
+final basketItemCountProvider = Provider<int>((ref) {
+  final items = ref.watch(userBasketProvider).value ?? const <BasketItem>[];
+  return items.length;
 });
 
 final publicSettingsProvider = StreamProvider<AppSettings>((ref) {

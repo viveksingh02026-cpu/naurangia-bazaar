@@ -105,7 +105,57 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AppUser?> signInWithGoogle() async {
+  Future<AppUser?> registerCustomerWithEmailAndPassword({
+    required String email,
+    required String password,
+    required String displayName,
+    String phone = '',
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final cleanName = displayName.trim();
+    if (normalizedEmail == 'viveksingh02026@gmail.com') {
+      throw const AuthActionException(
+        'reserved-email',
+        'Please sign in with Google for the admin account.',
+      );
+    }
+    try {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: normalizedEmail,
+        password: password,
+      );
+      final user = credential.user;
+      if (user == null) return null;
+      if (cleanName.isNotEmpty) {
+        await user.updateDisplayName(cleanName);
+      }
+      final customerUser = AppUser(
+        uid: user.uid,
+        email: normalizedEmail,
+        displayName:
+            cleanName.isNotEmpty ? cleanName : normalizedEmail.split('@').first,
+        phone: phone.trim(),
+        role: UserRole.customer,
+        shopId: null,
+        isActive: true,
+      );
+      await _users.doc(user.uid).set(customerUser.toCreateFirestoreMap());
+      return customerUser;
+    } on FirebaseAuthException catch (e) {
+      throw AuthActionException(e.code, _friendlyAuthError(e));
+    } catch (err) {
+      if (err is AuthActionException) rethrow;
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.create,
+        'users',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<AppUser?> signInWithGoogle({bool createCustomerIfMissing = true}) async {
     try {
       final provider = GoogleAuthProvider()
         ..setCustomParameters(
@@ -114,9 +164,33 @@ class FirebaseAuthRepository implements AuthRepository {
       final credential = kIsWeb
           ? await _auth.signInWithPopup(provider)
           : await _auth.signInWithProvider(provider);
-      final uid = credential.user?.uid;
-      if (uid == null) return null;
-      return await ensureBootstrapAdminProfile();
+      final user = credential.user;
+      if (user == null) return null;
+
+      final existing = await ensureBootstrapAdminProfile();
+      if (existing != null || !createCustomerIfMissing) {
+        return existing;
+      }
+
+      final normalizedEmail = (user.email ?? '').trim().toLowerCase();
+      if (normalizedEmail.isEmpty ||
+          normalizedEmail == 'viveksingh02026@gmail.com') {
+        return null;
+      }
+
+      final cleanName = (user.displayName ?? '').trim();
+      final customerUser = AppUser(
+        uid: user.uid,
+        email: normalizedEmail,
+        displayName:
+            cleanName.isNotEmpty ? cleanName : normalizedEmail.split('@').first,
+        phone: (user.phoneNumber ?? '').trim(),
+        role: UserRole.customer,
+        shopId: null,
+        isActive: true,
+      );
+      await _users.doc(user.uid).set(customerUser.toCreateFirestoreMap());
+      return customerUser;
     } on FirebaseAuthException catch (e) {
       throw AuthActionException(e.code, _friendlyAuthError(e));
     }
@@ -1060,5 +1134,198 @@ class FirestoreAuditLogRepository implements AuditLogRepository {
         auth: _auth,
       );
     });
+  }
+}
+
+class FirestoreBasketRepository implements BasketRepository {
+  FirestoreBasketRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> _basketCol(String uid) =>
+      _firestore.collection('users').doc(uid).collection('basket');
+
+  @override
+  Stream<List<BasketItem>> watchBasket(String uid) {
+    return _basketCol(uid)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(BasketItem.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'users/$uid/basket',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<void> addOrIncrementItem({
+    required String uid,
+    required Product product,
+    required Shop? shop,
+    int quantityDelta = 1,
+  }) async {
+    final docRef = _basketCol(uid).doc(product.productId);
+    try {
+      final snap = await docRef.get();
+      if (snap.exists) {
+        final existingQty =
+            (snap.data()?['quantityCount'] as num?)?.toInt() ?? 1;
+        final nextQty = (existingQty + quantityDelta).clamp(1, 999);
+        await docRef.update(<String, dynamic>{
+          'quantityCount': nextQty,
+          'isChecked': false,
+          'productName': product.name.trim(),
+          'productNameHi': product.nameHi.trim(),
+          'brand': product.brand.trim(),
+          'shopName': (shop?.name ?? '').trim(),
+          'shopNameHi': (shop?.nameHi ?? '').trim(),
+          'unitLabel': product.formattedPack.trim(),
+          'savedPrice': product.price,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        final item = BasketItem(
+          productId: product.productId,
+          shopId: product.shopId,
+          quantityCount: quantityDelta.clamp(1, 999),
+          isChecked: false,
+          note: '',
+          productName: product.name,
+          productNameHi: product.nameHi,
+          brand: product.brand,
+          shopName: shop?.name ?? '',
+          shopNameHi: shop?.nameHi ?? '',
+          unitLabel: product.formattedPack,
+          savedPrice: product.price,
+        );
+        await docRef.set(item.toCreateFirestoreMap());
+      }
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.write,
+        'users/$uid/basket/${product.productId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> setQuantity({
+    required String uid,
+    required String productId,
+    required int quantityCount,
+  }) async {
+    if (quantityCount <= 0) {
+      await removeItem(uid: uid, productId: productId);
+      return;
+    }
+    try {
+      await _basketCol(uid).doc(productId).update(<String, dynamic>{
+        'quantityCount': quantityCount.clamp(1, 999),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'users/$uid/basket/$productId',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> toggleChecked({
+    required String uid,
+    required String productId,
+    required bool isChecked,
+  }) async {
+    try {
+      await _basketCol(uid).doc(productId).update(<String, dynamic>{
+        'isChecked': isChecked,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'users/$uid/basket/$productId',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> setNote({
+    required String uid,
+    required String productId,
+    required String note,
+  }) async {
+    final trimmed = note.trim();
+    final bounded = trimmed.length > 120 ? trimmed.substring(0, 120) : trimmed;
+    try {
+      await _basketCol(uid).doc(productId).update(<String, dynamic>{
+        'note': bounded,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'users/$uid/basket/$productId',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> removeItem({
+    required String uid,
+    required String productId,
+  }) async {
+    try {
+      await _basketCol(uid).doc(productId).delete();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'users/$uid/basket/$productId',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> clearItems({
+    required String uid,
+    required List<String> productIds,
+  }) async {
+    if (productIds.isEmpty) return;
+    try {
+      final batch = _firestore.batch();
+      for (final id in productIds) {
+        if (id.trim().isNotEmpty) {
+          batch.delete(_basketCol(uid).doc(id.trim()));
+        }
+      }
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'users/$uid/basket',
+        auth: _auth,
+      );
+    }
   }
 }

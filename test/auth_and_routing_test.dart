@@ -25,7 +25,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.text('Sign In').last);
     await tester.pumpAndSettle();
     expect(find.text('Enter a valid email address'), findsOneWidget);
     expect(find.text('Password is required'), findsOneWidget);
@@ -38,7 +38,7 @@ void main() {
       find.byType(TextFormField).at(1),
       'wrongpass',
     );
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.text('Sign In').last);
     await tester.pumpAndSettle();
 
     expect(fakeAuth.lastSignedInEmail, equals('seller@naurangia.in'));
@@ -65,6 +65,7 @@ void main() {
           productRepositoryProvider.overrideWithValue(FakeProductRepository()),
           settingsRepositoryProvider
               .overrideWithValue(FakeSettingsRepository()),
+          basketRepositoryProvider.overrideWithValue(FakeBasketRepository()),
           firebaseAuthStateProvider
               .overrideWith((ref) => Stream<User?>.value(null)),
           currentUserProfileProvider
@@ -75,11 +76,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Shop / Admin Login'), findsOneWidget);
-    await tester.tap(find.text('Shop / Admin Login'));
+    expect(find.text('Sign In'), findsOneWidget);
+    await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Seller & Admin Portal'), findsOneWidget);
+    expect(find.text('Naurangia Bazaar Account'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
   });
 
   test('FirebaseAuthRepository maps Android cert hash errors to actionable copy',

@@ -67,7 +67,30 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AppUser?> signInWithGoogle() async => _currentProfile;
+  Future<AppUser?> registerCustomerWithEmailAndPassword({
+    required String email,
+    required String password,
+    required String displayName,
+    String phone = '',
+  }) async {
+    final created = AppUser(
+      uid: 'cust-${_users.length + 1}',
+      email: email.trim().toLowerCase(),
+      displayName: displayName.trim(),
+      phone: phone.trim(),
+      role: UserRole.customer,
+      shopId: null,
+      isActive: true,
+    );
+    _users.add(created);
+    _usersController.add(List<AppUser>.from(_users));
+    setProfile(created);
+    return created;
+  }
+
+  @override
+  Future<AppUser?> signInWithGoogle({bool createCustomerIfMissing = true}) async =>
+      _currentProfile;
 
   @override
   Future<void> changePassword({
@@ -430,5 +453,129 @@ class FakeAuditLogRepository implements AuditLogRepository {
   @override
   Stream<List<AuditLog>> watchShopAuditLogs(String shopId, {int limit = 100}) async* {
     yield _logs.where((l) => l.shopId == shopId).take(limit).toList();
+  }
+}
+
+class FakeBasketRepository implements BasketRepository {
+  FakeBasketRepository([List<BasketItem> initial = const <BasketItem>[]])
+      : _items = List<BasketItem>.from(initial);
+
+  final List<BasketItem> _items;
+  final _controller = StreamController<List<BasketItem>>.broadcast();
+
+  void _emit() => _controller.add(List<BasketItem>.from(_items));
+
+  @override
+  Stream<List<BasketItem>> watchBasket(String uid) async* {
+    yield List<BasketItem>.from(_items);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<void> addOrIncrementItem({
+    required String uid,
+    required Product product,
+    required Shop? shop,
+    int quantityDelta = 1,
+  }) async {
+    final idx = _items.indexWhere((i) => i.productId == product.productId);
+    if (idx >= 0) {
+      final cur = _items[idx];
+      _items[idx] = cur.copyWith(
+        quantityCount: (cur.quantityCount + quantityDelta).clamp(1, 999),
+        isChecked: false,
+        productName: product.name,
+        productNameHi: product.nameHi,
+        brand: product.brand,
+        shopName: shop?.name ?? cur.shopName,
+        shopNameHi: shop?.nameHi ?? cur.shopNameHi,
+        unitLabel: product.formattedPack,
+        savedPrice: product.price,
+      );
+    } else {
+      _items.insert(
+        0,
+        BasketItem(
+          productId: product.productId,
+          shopId: product.shopId,
+          quantityCount: quantityDelta.clamp(1, 999),
+          isChecked: false,
+          note: '',
+          productName: product.name,
+          productNameHi: product.nameHi,
+          brand: product.brand,
+          shopName: shop?.name ?? '',
+          shopNameHi: shop?.nameHi ?? '',
+          unitLabel: product.formattedPack,
+          savedPrice: product.price,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+    _emit();
+  }
+
+  @override
+  Future<void> setQuantity({
+    required String uid,
+    required String productId,
+    required int quantityCount,
+  }) async {
+    if (quantityCount <= 0) {
+      await removeItem(uid: uid, productId: productId);
+      return;
+    }
+    final idx = _items.indexWhere((i) => i.productId == productId);
+    if (idx >= 0) {
+      _items[idx] = _items[idx].copyWith(quantityCount: quantityCount.clamp(1, 999));
+      _emit();
+    }
+  }
+
+  @override
+  Future<void> toggleChecked({
+    required String uid,
+    required String productId,
+    required bool isChecked,
+  }) async {
+    final idx = _items.indexWhere((i) => i.productId == productId);
+    if (idx >= 0) {
+      _items[idx] = _items[idx].copyWith(isChecked: isChecked);
+      _emit();
+    }
+  }
+
+  @override
+  Future<void> setNote({
+    required String uid,
+    required String productId,
+    required String note,
+  }) async {
+    final idx = _items.indexWhere((i) => i.productId == productId);
+    if (idx >= 0) {
+      final bounded =
+          note.trim().length > 120 ? note.trim().substring(0, 120) : note.trim();
+      _items[idx] = _items[idx].copyWith(note: bounded);
+      _emit();
+    }
+  }
+
+  @override
+  Future<void> removeItem({
+    required String uid,
+    required String productId,
+  }) async {
+    _items.removeWhere((i) => i.productId == productId);
+    _emit();
+  }
+
+  @override
+  Future<void> clearItems({
+    required String uid,
+    required List<String> productIds,
+  }) async {
+    _items.removeWhere((i) => productIds.contains(i.productId));
+    _emit();
   }
 }

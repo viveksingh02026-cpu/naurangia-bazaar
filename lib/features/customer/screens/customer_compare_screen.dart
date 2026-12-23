@@ -10,6 +10,7 @@ import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/utils/price_comparison.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
 
 class CustomerCompareScreen extends ConsumerStatefulWidget {
   const CustomerCompareScreen({super.key});
@@ -179,132 +180,153 @@ class _CustomerCompareScreenState extends ConsumerState<CustomerCompareScreen> {
                                       : entry.shop.phone;
                               return Padding(
                                 padding: const EdgeInsets.only(top: 10),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    Expanded(
-                                      child: InkWell(
-                                        onTap: () => context.go(
-                                          '/products/${entry.product.productId}',
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: () => context.go(
+                                              '/products/${entry.product.productId}',
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
-                                                Flexible(
-                                                  child: Text(
-                                                    entry.shop.localizedName(
-                                                      strings.languageCode,
-                                                    ),
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                                if (entry.isLowestPrice) ...[
-                                                  const SizedBox(width: 6),
-                                                  Container(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: AppColors
-                                                          .secondarySoft,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              6),
-                                                    ),
-                                                    child: Text(
-                                                      strings.lowestPrice,
-                                                      style: const TextStyle(
-                                                        fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color:
-                                                            AppColors.secondary,
+                                                Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: Text(
+                                                        entry.shop
+                                                            .localizedName(
+                                                          strings.languageCode,
+                                                        ),
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
                                                       ),
                                                     ),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                            const SizedBox(height: 3),
-                                            Wrap(
-                                              spacing: 6,
-                                              runSpacing: 4,
-                                              crossAxisAlignment:
-                                                  WrapCrossAlignment.center,
-                                              children: [
-                                                StockBadge(
-                                                  status: entry
-                                                      .product.stockStatus,
-                                                  strings: strings,
-                                                ),
-                                                Text(
-                                                  AppFormatters
-                                                      .formatRelativeTime(
-                                                    entry.product.updatedAt,
-                                                    languageCode:
-                                                        strings.languageCode,
-                                                  ),
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .labelSmall
-                                                      ?.copyWith(
+                                                    if (entry.isLowestPrice) ...[
+                                                      const SizedBox(width: 6),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
                                                           color: AppColors
-                                                              .textMuted),
+                                                              .secondarySoft,
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(6),
+                                                        ),
+                                                        child: Text(
+                                                          strings.lowestPrice,
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 10,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: AppColors
+                                                                .secondary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 3),
+                                                Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 4,
+                                                  crossAxisAlignment:
+                                                      WrapCrossAlignment.center,
+                                                  children: [
+                                                    StockBadge(
+                                                      status: entry
+                                                          .product.stockStatus,
+                                                      strings: strings,
+                                                    ),
+                                                    Text(
+                                                      AppFormatters
+                                                          .formatRelativeTime(
+                                                        entry.product.updatedAt,
+                                                        languageCode: strings
+                                                            .languageCode,
+                                                      ),
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .labelSmall
+                                                          ?.copyWith(
+                                                              color: AppColors
+                                                                  .textMuted),
+                                                    ),
+                                                  ],
                                                 ),
                                               ],
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      AppFormatters.formatPrice(
-                                        entry.product.price,
-                                      ),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                            color: entry.isLowestPrice
-                                                ? AppColors.inStock
-                                                : AppColors.textPrimary,
                                           ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          AppFormatters.formatPrice(
+                                            entry.product.price,
+                                          ),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                color: entry.isLowestPrice
+                                                    ? AppColors.inStock
+                                                    : AppColors.textPrimary,
+                                              ),
+                                        ),
+                                        IconButton(
+                                          tooltip: strings.callShop,
+                                          onPressed: () =>
+                                              ContactLauncher.callPhone(
+                                            entry.shop.phone,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.call_outlined,
+                                            size: 20,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: strings.whatsappShop,
+                                          onPressed: () =>
+                                              ContactLauncher.openWhatsApp(
+                                            waNum,
+                                            message:
+                                                'Namaste ${entry.shop.name}, is ${entry.product.brand} ${entry.product.name} (${entry.product.formattedPack}) available?',
+                                          ),
+                                          icon: const Icon(
+                                            Icons.chat_outlined,
+                                            size: 20,
+                                            color: AppColors.whatsapp,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    IconButton(
-                                      tooltip: strings.callShop,
-                                      onPressed: () =>
-                                          ContactLauncher.callPhone(
-                                        entry.shop.phone,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.call_outlined,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: strings.whatsappShop,
-                                      onPressed: () =>
-                                          ContactLauncher.openWhatsApp(
-                                        waNum,
-                                        message:
-                                            'Namaste ${entry.shop.name}, is ${entry.product.brand} ${entry.product.name} (${entry.product.formattedPack}) available?',
-                                      ),
-                                      icon: const Icon(
-                                        Icons.chat_outlined,
-                                        size: 20,
-                                        color: AppColors.whatsapp,
+                                    const SizedBox(height: 6),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: BasketSaveControl(
+                                        product: entry.product,
+                                        shop: entry.shop,
+                                        strings: strings,
+                                        compact: true,
                                       ),
                                     ),
                                   ],

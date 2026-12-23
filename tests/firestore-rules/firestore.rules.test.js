@@ -747,4 +747,167 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
   });
+
+  test('Customers can self-register only as customer and strictly manage own basket', async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const custDb = customerContext('cust-uid', 'customer@gmail.com').firestore();
+    const otherCustDb = customerContext('cust-2-uid', 'other@gmail.com').firestore();
+
+    // Self-registration as seller must fail; self-registration as customer succeeds.
+    await assertFails(
+      setDoc(doc(custDb, 'users/cust-uid'), {
+        uid: 'cust-uid',
+        email: 'customer@gmail.com',
+        displayName: 'Customer Pretending Seller',
+        phone: '9876543210',
+        role: 'seller',
+        shopId: 'shopA',
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      setDoc(doc(custDb, 'users/cust-uid'), {
+        uid: 'cust-uid',
+        email: 'wrong@gmail.com',
+        displayName: 'Forged Email',
+        phone: '9876543210',
+        role: 'customer',
+        shopId: null,
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      setDoc(doc(custDb, 'users/cust-uid'), {
+        uid: 'cust-uid',
+        email: 'customer@gmail.com',
+        displayName: 'Ananya Verma',
+        phone: '9876543215',
+        role: 'customer',
+        shopId: null,
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Customer can update displayName/phone only, not role/isActive/shopId.
+    await assertSucceeds(
+      updateDoc(doc(custDb, 'users/cust-uid'), {
+        displayName: 'Ananya V.',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(custDb, 'users/cust-uid'), {
+        role: 'admin',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Customer creates and queries own basket item for active public product.
+    await assertSucceeds(
+      setDoc(doc(custDb, 'users/cust-uid/basket/prodA1'), {
+        productId: 'prodA1',
+        shopId: 'shopA',
+        quantityCount: 2,
+        isChecked: false,
+        note: 'Sealed pack',
+        productName: 'Mustard Oil',
+        productNameHi: 'सरसों का तेल',
+        brand: 'Fortune',
+        shopName: 'Sharma Kirana Store',
+        shopNameHi: 'शर्मा किराना स्टोर',
+        unitLabel: '1 Litre',
+        savedPrice: 145,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(custDb, 'users/cust-uid/basket'),
+          orderBy('createdAt', 'desc'),
+        ),
+      ),
+    );
+    await assertSucceeds(
+      updateDoc(doc(custDb, 'users/cust-uid/basket/prodA1'), {
+        quantityCount: 3,
+        isChecked: true,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Cannot spoof shopId, add hidden/inactive product, or access another user's basket.
+    await assertFails(
+      setDoc(doc(custDb, 'users/cust-uid/basket/prodB1'), {
+        productId: 'prodB1',
+        shopId: 'shopA',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Mustard Oil',
+        productNameHi: '',
+        brand: 'Fortune',
+        shopName: 'Sharma Kirana Store',
+        shopNameHi: '',
+        unitLabel: '1 Litre',
+        savedPrice: 142,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      setDoc(doc(custDb, 'users/cust-uid/basket/prodHidden'), {
+        productId: 'prodHidden',
+        shopId: 'shopB',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Draft Item',
+        productNameHi: '',
+        brand: 'Test',
+        shopName: 'Verma General Store',
+        shopNameHi: '',
+        unitLabel: '1 pcs',
+        savedPrice: 50,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(custDb, 'users/cust-uid/basket/prodA1'), {
+        shopId: 'shopB',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(getDoc(doc(otherCustDb, 'users/cust-uid/basket/prodA1')));
+    await assertFails(getDoc(doc(anonDb, 'users/cust-uid/basket/prodA1')));
+    await assertFails(
+      setDoc(doc(otherCustDb, 'users/cust-uid/basket/prodB1'), {
+        productId: 'prodB1',
+        shopId: 'shopB',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Mustard Oil',
+        productNameHi: '',
+        brand: 'Fortune',
+        shopName: 'Verma General Store',
+        shopNameHi: '',
+        unitLabel: '1 Litre',
+        savedPrice: 142,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Owner can delete from own basket.
+    await assertSucceeds(deleteDoc(doc(custDb, 'users/cust-uid/basket/prodA1')));
+  });
 });

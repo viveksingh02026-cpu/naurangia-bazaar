@@ -11,6 +11,7 @@ import 'package:naurangia_bazaar/core/utils/price_comparison.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
 
 class CustomerProductDetailScreen extends ConsumerWidget {
   const CustomerProductDetailScreen({
@@ -73,6 +74,7 @@ class CustomerProductDetailScreen extends ConsumerWidget {
             onPressed: () => ref.read(localeProvider.notifier).toggle(),
             child: Text(strings.isHindi ? 'English' : 'हिन्दी'),
           ),
+          BasketAppBarButton(strings: strings),
         ],
       ),
       body: Center(
@@ -168,6 +170,29 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                         const SizedBox(height: 14),
                         Text(product.description),
                       ],
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          BasketSaveControl(
+                            product: product,
+                            shop: shop,
+                            strings: strings,
+                          ),
+                          if (ref.watch(basketByProductIdProvider)
+                              .containsKey(product.productId))
+                            TextButton.icon(
+                              onPressed: () => context.go('/basket'),
+                              icon: const Icon(
+                                Icons.shopping_basket_outlined,
+                                size: 18,
+                              ),
+                              label: Text(strings.viewBasket),
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.all(12),
