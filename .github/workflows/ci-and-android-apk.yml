@@ -1,0 +1,87 @@
+name: CI, Security Tests & Android APK Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  analyze-and-test:
+    name: Flutter Analyze, Tests & Firestore Rules
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run Flutter unit & widget tests
+        run: flutter test
+
+      - name: Set up Node.js & Java for Firestore Emulator tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install rules test dependencies
+        working-directory: tests/firestore-rules
+        run: npm ci
+
+      - name: Run Firestore Security Rules Emulator tests
+        working-directory: tests/firestore-rules
+        run: ./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore --project gentle-seat-dlcf1 "npm test"
+
+  build-artifacts:
+    name: Build Android Release APK & Web Bundle
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build Android Release APK (universal)
+        run: flutter build apk --release
+
+      - name: Build Android Split-ABI APKs (low-end device optimized)
+        run: flutter build apk --release --split-per-abi
+
+      - name: Build Responsive Web Bundle
+        run: flutter build web --release
+
+      - name: Upload Android Release APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: naurangia-bazaar-android-apks
+          path: build/app/outputs/flutter-apk/*.apk
+          retention-days: 30
