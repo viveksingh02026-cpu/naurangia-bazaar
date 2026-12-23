@@ -91,11 +91,23 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          BazaarImage(
-                            imageUrl: product.imageUrl,
-                            width: 92,
-                            height: 92,
-                            fallbackIcon: Icons.shopping_bag_outlined,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: product.imageUrl.trim().isEmpty
+                                ? null
+                                : () => showBazaarImagePreviewDialog(
+                                      context,
+                                      imageUrl: product.imageUrl,
+                                      title:
+                                          '${product.brand} ${product.localizedName(strings.languageCode)}',
+                                      subtitle: product.formattedPack,
+                                    ),
+                            child: BazaarImage(
+                              imageUrl: product.imageUrl,
+                              width: 92,
+                              height: 92,
+                              fallbackIcon: Icons.shopping_bag_outlined,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(

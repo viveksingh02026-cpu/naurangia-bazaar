@@ -4,7 +4,8 @@ import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
-import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
+import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 
 Future<void> showSellerProductFormDialog({
   required BuildContext context,
@@ -229,18 +230,13 @@ Future<void> showSellerProductFormDialog({
                               : 'Description (Optional)',
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      TextFormField(
+                      const SizedBox(height: 12),
+                      BazaarImagePickerField(
+                        slot: BazaarImageSlot.productPhoto,
                         controller: imageCtrl,
-                        decoration: InputDecoration(
-                          labelText: strings.isHindi
-                              ? 'फोटो HTTPS लिंक (वैकल्पिक)'
-                              : 'Product Photo HTTPS URL (Optional)',
-                        ),
-                        validator: (v) =>
-                            ContactLauncher.isValidImageUrl(v ?? '')
-                                ? null
-                                : 'Enter a valid http/https URL or leave blank',
+                        strings: strings,
+                        enabled: !saving,
+                        onChanged: () => setDialogState(() {}),
                       ),
                       const SizedBox(height: 8),
                       SwitchListTile(

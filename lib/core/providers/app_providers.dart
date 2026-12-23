@@ -3,6 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/repositories/firestore_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
+import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
+
+final bazaarImageServiceProvider = Provider<BazaarImageService>(
+  (ref) => BazaarImageService(),
+);
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => FirebaseAuthRepository(),

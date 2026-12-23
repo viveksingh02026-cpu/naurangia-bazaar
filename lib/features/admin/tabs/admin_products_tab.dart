@@ -6,6 +6,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
 
@@ -110,6 +111,12 @@ class _AdminProductsTabState extends ConsumerState<AdminProductsTab> {
                   return Card(
                     child: ListTile(
                       contentPadding: const EdgeInsets.all(14),
+                      leading: BazaarImage(
+                        imageUrl: p.imageUrl,
+                        width: 52,
+                        height: 52,
+                        fallbackIcon: Icons.shopping_bag_outlined,
+                      ),
                       title: Text(
                         '${p.brand} ${p.name} (${p.formattedPack})',
                         style: const TextStyle(fontWeight: FontWeight.w700),

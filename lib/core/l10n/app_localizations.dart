@@ -63,6 +63,8 @@ class AppStrings {
   String get openNow => isHindi ? 'खुली है' : 'Open';
   String get closedNow => isHindi ? 'बंद है' : 'Closed';
   String get shopDetails => isHindi ? 'दुकान का विवरण' : 'Shop Details';
+  String get shopPoster => isHindi ? 'दुकान का पोस्टर' : 'Shop Poster';
+  String get tapToZoom => isHindi ? 'बड़ा देखें' : 'Tap to zoom';
   String get productDetails => isHindi ? 'उत्पाद विवरण' : 'Product Details';
   String get productsInShop => isHindi ? 'दुकान के उत्पाद' : 'Products in this Shop';
   String get openingHours => isHindi ? 'दुकान का समय' : 'Opening Hours';

@@ -7,12 +7,15 @@ rules_version = '2';
 // 2. shops/{shopId} -> shopId: string (immutable), name: string (<= 120), nameHi: string (<= 120),
 //    ownerName: string (<= 100), phone: string (<= 20), whatsapp: string (<= 20), address: string (<= 240),
 //    landmark: string (<= 120), description: string (<= 500), openingHours: string (<= 100),
-//    imageUrl: string (<= 500), isOpen: bool, isApproved: bool, isActive: bool,
+//    imageUrl: string (HTTP/HTTPS <= 500 or raster Data URI <= 140000),
+//    posterUrl: string (HTTP/HTTPS <= 500 or raster Data URI <= 280000),
+//    isOpen: bool, isApproved: bool, isActive: bool,
 //    sellerUid: string | null (>= 1 char if string), createdAt: timestamp (immutable), updatedAt: timestamp
 // 3. products/{productId} -> productId: string (immutable), shopId: string (immutable),
 //    name: string (<= 140), nameHi: string (<= 140), brand: string (<= 80), categoryId: string (<= 128),
 //    price: number (0..10000000), quantity: number (>0..100000), unit: enum string,
-//    stockStatus: 'in_stock' | 'low_stock' | 'out_of_stock', imageUrl: string (<= 500),
+//    stockStatus: 'in_stock' | 'low_stock' | 'out_of_stock',
+//    imageUrl: string (HTTP/HTTPS <= 500 or raster Data URI <= 140000),
 //    description: string (<= 500), comparisonKey: string (<= 240), isActive: bool,
 //    isModeratedBlocked: bool (required, admin-only mutable), shopPublic: bool (required, synced with shop visibility),
 //    createdAt: timestamp (immutable), updatedAt: timestamp
@@ -99,10 +102,25 @@ service cloud.firestore {
         && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
     }
 
-    function isValidOptionalUrl(url) {
+    function isValidRasterDataUri(url, maxDataUriSize) {
       return url is string
-        && url.size() <= 500
-        && (url == '' || url.matches("^https://.*") || url.matches("^http://.*"));
+        && url.size() >= 27
+        && url.size() <= maxDataUriSize
+        && (
+          url[0:23] == 'data:image/jpeg;base64,'
+          || url[0:23] == 'data:image/webp;base64,'
+          || url[0:22] == 'data:image/png;base64,'
+          || url[0:22] == 'data:image/jpg;base64,'
+        );
+    }
+
+    function isValidImageValue(url, maxDataUriSize) {
+      return url is string
+        && (
+          url == ''
+          || (url.size() <= 500 && (url.matches("^https://.*") || url.matches("^http://.*")))
+          || isValidRasterDataUri(url, maxDataUriSize)
+        );
     }
 
     function isValidUnit(unit) {
@@ -137,7 +155,7 @@ service cloud.firestore {
 
     function isValidShop(data, shopId) {
       return data.keys().hasAll(['shopId', 'name', 'ownerName', 'phone', 'whatsapp', 'address', 'isOpen', 'isApproved', 'isActive', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['shopId', 'name', 'nameHi', 'ownerName', 'phone', 'whatsapp', 'address', 'landmark', 'description', 'openingHours', 'imageUrl', 'isOpen', 'isApproved', 'isActive', 'sellerUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['shopId', 'name', 'nameHi', 'ownerName', 'phone', 'whatsapp', 'address', 'landmark', 'description', 'openingHours', 'imageUrl', 'posterUrl', 'isOpen', 'isApproved', 'isActive', 'sellerUid', 'createdAt', 'updatedAt'])
         && data.shopId == shopId
         && data.name is string
         && data.name.size() >= 2
@@ -157,7 +175,8 @@ service cloud.firestore {
         && (!('landmark' in data) || (data.landmark is string && data.landmark.size() <= 120))
         && (!('description' in data) || (data.description is string && data.description.size() <= 500))
         && (!('openingHours' in data) || (data.openingHours is string && data.openingHours.size() <= 100))
-        && (!('imageUrl' in data) || isValidOptionalUrl(data.imageUrl))
+        && (!('imageUrl' in data) || isValidImageValue(data.imageUrl, 140000))
+        && (!('posterUrl' in data) || isValidImageValue(data.posterUrl, 280000))
         && data.isOpen is bool
         && data.isApproved is bool
         && data.isActive is bool
@@ -191,7 +210,7 @@ service cloud.firestore {
         && data.quantity <= 100000
         && isValidUnit(data.unit)
         && isValidStockStatus(data.stockStatus)
-        && isValidOptionalUrl(data.imageUrl)
+        && isValidImageValue(data.imageUrl, 140000)
         && (!('description' in data) || (data.description is string && data.description.size() <= 500))
         && (!('comparisonKey' in data) || (data.comparisonKey is string && data.comparisonKey.size() <= 240))
         && data.isActive is bool
@@ -323,7 +342,7 @@ service cloud.firestore {
             isAssignedShopSeller(shopId)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'phone', 'whatsapp', 'address', 'landmark', 'description',
-              'openingHours', 'imageUrl', 'isOpen', 'updatedAt'
+              'openingHours', 'imageUrl', 'posterUrl', 'isOpen', 'updatedAt'
             ])
           )
         );

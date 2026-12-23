@@ -90,93 +90,172 @@ class _CustomerShopDetailScreenState
             padding: const EdgeInsets.all(16),
             children: [
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          BazaarImage(
-                            imageUrl: shop.imageUrl,
-                            width: 72,
-                            height: 72,
-                            fallbackIcon: Icons.storefront_rounded,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  shop.localizedName(strings.languageCode),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${strings.owner}: ${shop.ownerName}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(
-                                          color: AppColors.textSecondary),
-                                ),
-                                const SizedBox(height: 6),
-                                Chip(
-                                  label: Text(
-                                    shop.isOpen
-                                        ? strings.openNow
-                                        : strings.closedNow,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (shop.posterUrl.trim().isNotEmpty)
+                      InkWell(
+                        onTap: () => showBazaarImagePreviewDialog(
+                          context,
+                          imageUrl: shop.posterUrl,
+                          title: shop.localizedName(strings.languageCode),
+                          subtitle: strings.shopPoster,
+                        ),
+                        child: Stack(
+                          children: [
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 280),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: AspectRatio(
+                                  aspectRatio: 16 / 9,
+                                  child: BazaarImage(
+                                    imageUrl: shop.posterUrl,
+                                    borderRadius: 0,
+                                    fit: BoxFit.cover,
+                                    fallbackIcon: Icons.panorama_outlined,
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text('${strings.address}: ${shop.address}'),
-                      if (shop.landmark.isNotEmpty)
-                        Text('${strings.landmark}: ${shop.landmark}'),
-                      Text('${strings.openingHours}: ${shop.openingHours}'),
-                      if (shop.description.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          shop.description,
-                          style: const TextStyle(color: AppColors.textSecondary),
+                            Positioned(
+                              right: 12,
+                              bottom: 12,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.62),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.zoom_out_map_rounded,
+                                      size: 14,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      strings.tapToZoom,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                ContactLauncher.callPhone(shop.phone),
-                            icon: const Icon(Icons.call_rounded),
-                            label: Text('${strings.callShop}: ${shop.phone}'),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: shop.imageUrl.trim().isEmpty
+                                    ? null
+                                    : () => showBazaarImagePreviewDialog(
+                                          context,
+                                          imageUrl: shop.imageUrl,
+                                          title: shop.localizedName(
+                                              strings.languageCode),
+                                        ),
+                                child: BazaarImage(
+                                  imageUrl: shop.imageUrl,
+                                  width: 72,
+                                  height: 72,
+                                  fallbackIcon: Icons.storefront_rounded,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      shop.localizedName(strings.languageCode),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(fontWeight: FontWeight.w800),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${strings.owner}: ${shop.ownerName}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                              color: AppColors.textSecondary),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Chip(
+                                      label: Text(
+                                        shop.isOpen
+                                            ? strings.openNow
+                                            : strings.closedNow,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.whatsapp,
+                          const SizedBox(height: 14),
+                          Text('${strings.address}: ${shop.address}'),
+                          if (shop.landmark.isNotEmpty)
+                            Text('${strings.landmark}: ${shop.landmark}'),
+                          Text('${strings.openingHours}: ${shop.openingHours}'),
+                          if (shop.description.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              shop.description,
+                              style:
+                                  const TextStyle(color: AppColors.textSecondary),
                             ),
-                            onPressed: () => ContactLauncher.openWhatsApp(
-                              waNumber,
-                              message:
-                                  'Namaste ${shop.name}, contacting from Naurangia Bazaar.',
-                            ),
-                            icon: const Icon(Icons.chat_rounded),
-                            label: Text(strings.whatsappShop),
+                          ],
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    ContactLauncher.callPhone(shop.phone),
+                                icon: const Icon(Icons.call_rounded),
+                                label: Text('${strings.callShop}: ${shop.phone}'),
+                              ),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.whatsapp,
+                                ),
+                                onPressed: () => ContactLauncher.openWhatsApp(
+                                  waNumber,
+                                  message:
+                                      'Namaste ${shop.name}, contacting from Naurangia Bazaar.',
+                                ),
+                                icon: const Icon(Icons.chat_rounded),
+                                label: Text(strings.whatsappShop),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 18),

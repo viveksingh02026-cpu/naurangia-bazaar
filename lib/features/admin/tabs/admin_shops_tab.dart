@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
-import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
 
 class AdminShopsTab extends ConsumerStatefulWidget {
@@ -93,6 +96,13 @@ class _AdminShopsTabState extends ConsumerState<AdminShopsTab> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              BazaarImage(
+                                imageUrl: shop.imageUrl,
+                                width: 52,
+                                height: 52,
+                                fallbackIcon: Icons.storefront_rounded,
+                              ),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,7 +143,14 @@ class _AdminShopsTabState extends ConsumerState<AdminShopsTab> {
                               ),
                               Wrap(
                                 spacing: 6,
+                                runSpacing: 6,
                                 children: [
+                                  if (shop.posterUrl.isNotEmpty)
+                                    const _StatusChip(
+                                      label: 'Poster',
+                                      bg: AppColors.primarySoft,
+                                      fg: AppColors.primaryDark,
+                                    ),
                                   _StatusChip(
                                     label: shop.isApproved
                                         ? 'Approved'
@@ -234,6 +251,7 @@ class _AdminShopsTabState extends ConsumerState<AdminShopsTab> {
     required String adminUid,
     Shop? existing,
   }) async {
+    final strings = ref.read(appStringsProvider);
     final formKey = GlobalKey<FormState>();
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final nameHiCtrl = TextEditingController(text: existing?.nameHi ?? '');
@@ -247,6 +265,7 @@ class _AdminShopsTabState extends ConsumerState<AdminShopsTab> {
     );
     final descCtrl = TextEditingController(text: existing?.description ?? '');
     final imageCtrl = TextEditingController(text: existing?.imageUrl ?? '');
+    final posterCtrl = TextEditingController(text: existing?.posterUrl ?? '');
     var isApproved = existing?.isApproved ?? true;
     var isActive = existing?.isActive ?? true;
     var isOpen = existing?.isOpen ?? true;
@@ -340,15 +359,21 @@ class _AdminShopsTabState extends ConsumerState<AdminShopsTab> {
                             labelText: 'Description',
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        TextFormField(
+                        const SizedBox(height: 12),
+                        BazaarImagePickerField(
+                          slot: BazaarImageSlot.shopLogo,
                           controller: imageCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Shop Photo HTTPS URL (Optional)',
-                          ),
-                          validator: (v) => ContactLauncher.isValidImageUrl(v ?? '')
-                              ? null
-                              : 'Enter valid http/https URL or leave empty',
+                          strings: strings,
+                          enabled: !saving,
+                          onChanged: () => setDialogState(() {}),
+                        ),
+                        const SizedBox(height: 12),
+                        BazaarImagePickerField(
+                          slot: BazaarImageSlot.shopPoster,
+                          controller: posterCtrl,
+                          strings: strings,
+                          enabled: !saving,
+                          onChanged: () => setDialogState(() {}),
                         ),
                         const SizedBox(height: 8),
                         SwitchListTile(
@@ -399,6 +424,7 @@ class _AdminShopsTabState extends ConsumerState<AdminShopsTab> {
                               description: descCtrl.text.trim(),
                               openingHours: hoursCtrl.text.trim(),
                               imageUrl: imageCtrl.text.trim(),
+                              posterUrl: posterCtrl.text.trim(),
                               isOpen: isOpen,
                               isApproved: isApproved,
                               isActive: isActive,

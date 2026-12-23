@@ -50,9 +50,22 @@ class ContactLauncher {
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  static bool isValidImageUrl(String url) {
+  static bool isValidImageUrl(
+    String url, {
+    int maxDataUriLength = 320000,
+  }) {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return true;
+    if (trimmed.startsWith('data:image/')) {
+      if (trimmed.length > maxDataUriLength) return false;
+      final match = RegExp(
+        r'^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$',
+      ).firstMatch(trimmed);
+      if (match == null) return false;
+      final payload = match.group(2) ?? '';
+      return payload.length >= 4 && payload.length % 4 == 0;
+    }
+    if (trimmed.length > 500) return false;
     final parsed = Uri.tryParse(trimmed);
     return parsed != null &&
         parsed.hasScheme &&

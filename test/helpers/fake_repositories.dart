@@ -175,6 +175,7 @@ class FakeShopRepository implements ShopRepository {
       description: shop.description,
       openingHours: shop.openingHours,
       imageUrl: shop.imageUrl,
+      posterUrl: shop.posterUrl,
       isOpen: shop.isOpen,
       isApproved: shop.isApproved,
       isActive: shop.isActive,

@@ -504,12 +504,30 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       ),
     );
 
-    // Permitted shop fields succeed.
+    // Permitted shop fields including shop imageUrl & posterUrl succeed.
+    const validLogoDataUri = 'data:image/jpeg;base64,' + 'A'.repeat(256);
+    const validPosterDataUri = 'data:image/jpeg;base64,' + 'B'.repeat(200000);
     await assertSucceeds(
       updateDoc(doc(sellerADb, 'shops/shopA'), {
         phone: '9876543219',
         openingHours: '07:00 AM - 10:00 PM',
+        imageUrl: validLogoDataUri,
+        posterUrl: validPosterDataUri,
         isOpen: false,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Unsafe SVG data URI or oversized poster fails validation.
+    await assertFails(
+      updateDoc(doc(sellerADb, 'shops/shopA'), {
+        posterUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(sellerADb, 'shops/shopA'), {
+        posterUrl: 'data:image/jpeg;base64,' + 'C'.repeat(290000),
         updatedAt: serverTimestamp(),
       }),
     );
@@ -530,7 +548,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
 
-    // Seller creates valid product for own shopA.
+    // Seller creates valid product with compressed JPEG data URI for own shopA.
     await assertSucceeds(
       setDoc(doc(sellerADb, 'products/prodA2'), {
         productId: 'prodA2',
@@ -542,7 +560,28 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         quantity: 1,
         unit: 'kg',
         stockStatus: 'in_stock',
-        imageUrl: 'https://example.com/dal.jpg',
+        imageUrl: validLogoDataUri,
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Oversized or unsafe product data URI fails validation.
+    await assertFails(
+      setDoc(doc(sellerADb, 'products/prodUnsafeImg'), {
+        productId: 'prodUnsafeImg',
+        shopId: 'shopA',
+        name: 'Unsafe Dal',
+        brand: 'Tata',
+        categoryId: 'cat-grocery',
+        price: 100,
+        quantity: 1,
+        unit: 'kg',
+        stockStatus: 'in_stock',
+        imageUrl: 'data:text/html;base64,PGh0bWw+',
         isActive: true,
         isModeratedBlocked: false,
         shopPublic: true,

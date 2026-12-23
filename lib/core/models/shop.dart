@@ -14,6 +14,7 @@ class Shop {
     this.description = '',
     this.openingHours = '08:00 AM - 09:00 PM',
     this.imageUrl = '',
+    this.posterUrl = '',
     required this.isOpen,
     required this.isApproved,
     required this.isActive,
@@ -33,6 +34,7 @@ class Shop {
   final String description;
   final String openingHours;
   final String imageUrl;
+  final String posterUrl;
   final bool isOpen;
   final bool isApproved;
   final bool isActive;
@@ -66,6 +68,7 @@ class Shop {
       openingHours:
           (map['openingHours'] as String? ?? '08:00 AM - 09:00 PM').trim(),
       imageUrl: (map['imageUrl'] as String? ?? '').trim(),
+      posterUrl: (map['posterUrl'] as String? ?? '').trim(),
       isOpen: parseBool(map['isOpen'], fallback: true),
       isApproved: parseBool(map['isApproved'], fallback: false),
       isActive: parseBool(map['isActive'], fallback: true),
@@ -93,6 +96,7 @@ class Shop {
       'description': description,
       'openingHours': openingHours,
       'imageUrl': imageUrl,
+      'posterUrl': posterUrl,
       'isOpen': isOpen,
       'isApproved': isApproved,
       'isActive': isActive,
@@ -112,6 +116,7 @@ class Shop {
       'description': description,
       'openingHours': openingHours,
       'imageUrl': imageUrl,
+      'posterUrl': posterUrl,
       'isOpen': isOpen,
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -130,6 +135,7 @@ class Shop {
       'description': description,
       'openingHours': openingHours,
       'imageUrl': imageUrl,
+      'posterUrl': posterUrl,
       'isOpen': isOpen,
       'isApproved': isApproved,
       'isActive': isActive,
@@ -150,6 +156,7 @@ class Shop {
     String? description,
     String? openingHours,
     String? imageUrl,
+    String? posterUrl,
     bool? isOpen,
     bool? isApproved,
     bool? isActive,
@@ -170,6 +177,7 @@ class Shop {
       description: description ?? this.description,
       openingHours: openingHours ?? this.openingHours,
       imageUrl: imageUrl ?? this.imageUrl,
+      posterUrl: posterUrl ?? this.posterUrl,
       isOpen: isOpen ?? this.isOpen,
       isApproved: isApproved ?? this.isApproved,
       isActive: isActive ?? this.isActive,

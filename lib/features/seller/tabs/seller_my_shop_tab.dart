@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/features/seller/seller_providers.dart';
 
 class SellerMyShopTab extends ConsumerStatefulWidget {
@@ -32,6 +35,7 @@ class _SellerMyShopTabState extends ConsumerState<SellerMyShopTab> {
   final _hoursCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _imageCtrl = TextEditingController();
+  final _posterCtrl = TextEditingController();
   bool _isOpen = true;
   bool _hydrated = false;
   bool _saving = false;
@@ -45,6 +49,7 @@ class _SellerMyShopTabState extends ConsumerState<SellerMyShopTab> {
     _hoursCtrl.dispose();
     _descCtrl.dispose();
     _imageCtrl.dispose();
+    _posterCtrl.dispose();
     super.dispose();
   }
 
@@ -58,6 +63,7 @@ class _SellerMyShopTabState extends ConsumerState<SellerMyShopTab> {
     _hoursCtrl.text = shop.openingHours;
     _descCtrl.text = shop.description;
     _imageCtrl.text = shop.imageUrl;
+    _posterCtrl.text = shop.posterUrl;
     _isOpen = shop.isOpen;
   }
 
@@ -73,6 +79,7 @@ class _SellerMyShopTabState extends ConsumerState<SellerMyShopTab> {
         openingHours: _hoursCtrl.text.trim(),
         description: _descCtrl.text.trim(),
         imageUrl: _imageCtrl.text.trim(),
+        posterUrl: _posterCtrl.text.trim(),
         isOpen: _isOpen,
       );
       await ref.read(shopRepositoryProvider).updateShopBySeller(
@@ -124,56 +131,105 @@ class _SellerMyShopTabState extends ConsumerState<SellerMyShopTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            shop.localizedName(strings.languageCode),
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${strings.owner}: ${shop.ownerName}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(color: AppColors.textSecondary),
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              Chip(
-                                label: Text(
-                                  shop.isPubliclyVisible
-                                      ? (strings.isHindi
-                                          ? 'स्वीकृत व सक्रिय'
-                                          : 'Approved & Live')
-                                      : (strings.isHindi
-                                          ? 'प्रशासक समीक्षा लंबित'
-                                          : 'Pending / Suspended'),
-                                ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (shop.posterUrl.isNotEmpty)
+                          InkWell(
+                            onTap: () => showBazaarImagePreviewDialog(
+                              context,
+                              imageUrl: shop.posterUrl,
+                              title: shop.localizedName(strings.languageCode),
+                              subtitle: strings.isHindi
+                                  ? 'दुकान का पोस्टर'
+                                  : 'Shop Poster',
+                            ),
+                            child: AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: BazaarImage(
+                                imageUrl: shop.posterUrl,
+                                borderRadius: 0,
+                                fallbackIcon: Icons.panorama_outlined,
                               ),
-                              ActionChip(
-                                avatar: const Icon(Icons.password_rounded, size: 18),
-                                label: Text(
-                                  strings.isHindi
-                                      ? 'पासवर्ड बदलें'
-                                      : 'Change Password',
-                                ),
-                                onPressed: () =>
-                                    context.push('/change-password'),
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  BazaarImage(
+                                    imageUrl: shop.imageUrl,
+                                    width: 56,
+                                    height: 56,
+                                    fallbackIcon: Icons.storefront_rounded,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          shop.localizedName(
+                                              strings.languageCode),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleLarge
+                                              ?.copyWith(
+                                                  fontWeight: FontWeight.w800),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${strings.owner}: ${shop.ownerName}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                  color:
+                                                      AppColors.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  Chip(
+                                    label: Text(
+                                      shop.isPubliclyVisible
+                                          ? (strings.isHindi
+                                              ? 'स्वीकृत व सक्रिय'
+                                              : 'Approved & Live')
+                                          : (strings.isHindi
+                                              ? 'प्रशासक समीक्षा लंबित'
+                                              : 'Pending / Suspended'),
+                                    ),
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(Icons.password_rounded,
+                                        size: 18),
+                                    label: Text(
+                                      strings.isHindi
+                                          ? 'पासवर्ड बदलें'
+                                          : 'Change Password',
+                                    ),
+                                    onPressed: () =>
+                                        context.push('/change-password'),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -262,16 +318,21 @@ class _SellerMyShopTabState extends ConsumerState<SellerMyShopTab> {
                                     : 'Shop Description',
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            TextFormField(
+                            const SizedBox(height: 14),
+                            BazaarImagePickerField(
+                              slot: BazaarImageSlot.shopLogo,
                               controller: _imageCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Shop Photo HTTPS URL (Optional)',
-                              ),
-                              validator: (v) =>
-                                  ContactLauncher.isValidImageUrl(v ?? '')
-                                      ? null
-                                      : 'Valid http/https URL or empty',
+                              strings: strings,
+                              enabled: shop.isPubliclyVisible && !_saving,
+                              onChanged: () => setState(() {}),
+                            ),
+                            const SizedBox(height: 12),
+                            BazaarImagePickerField(
+                              slot: BazaarImageSlot.shopPoster,
+                              controller: _posterCtrl,
+                              strings: strings,
+                              enabled: shop.isPubliclyVisible && !_saving,
+                              onChanged: () => setState(() {}),
                             ),
                             const SizedBox(height: 16),
                             FilledButton.icon(
