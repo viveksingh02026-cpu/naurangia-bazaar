@@ -7,7 +7,7 @@
 - [x] Firestore Security Rules independently audited (score >= 4/5) and released to `naurangia-bazaar-db`.
 - [x] Zero hardcoded secrets, zero plaintext passwords in Firestore, zero fake shop/product seed data in production UI.
 - [x] Production Web bundle (`flutter build web --release`) built and deployed to Cloud Run.
-- [ ] Production Android APK (`flutter build apk --release`) built on local machine/CI (cloud VM hit upstream Maven Central HTTP 429 rate limit) and smoke-tested on a physical Android phone.
+- [x] Production Android APK (`flutter build apk --release` + split-ABI) built in GitHub Actions with registered release SHA-1/SHA-256 fingerprints; install and smoke-test updated APK on physical Android phone.
 - [ ] Email/Password sign-in provider enabled in Firebase Console → Authentication → Sign-in method (for Seller credentials).
 - [x] Composite Firestore indexes issued on `naurangia-bazaar-db`.
 

@@ -70,11 +70,39 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      - name: Decode persistent Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ runner.temp }}/naurangia-release.jks"
+            echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/naurangia-release.jks" >> "$GITHUB_ENV"
+            echo "Configured persistent release keystore."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret set; falling back to debug keystore."
+          fi
+
       - name: Build Android Release APK (universal)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build apk --release
 
       - name: Build Android Split-ABI APKs (low-end device optimized)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build apk --release --split-per-abi
+
+      - name: Verify APK signing certificate
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+          if [ -n "${ANDROID_KEYSTORE_PATH:-}" ]; then
+            "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -qi "c2e98142b390ca0336a0ae77c126d026ba316166"
+          fi
 
       - name: Build Responsive Web Bundle
         run: flutter build web --release

@@ -107,7 +107,10 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<AppUser?> signInWithGoogle() async {
     try {
-      final provider = GoogleAuthProvider();
+      final provider = GoogleAuthProvider()
+        ..setCustomParameters(
+          const <String, String>{'prompt': 'select_account'},
+        );
       final credential = kIsWeb
           ? await _auth.signInWithPopup(provider)
           : await _auth.signInWithProvider(provider);
@@ -315,6 +318,10 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  @visibleForTesting
+  static String mapFirebaseAuthError(FirebaseAuthException e) =>
+      _friendlyAuthError(e);
+
   static String _friendlyAuthError(FirebaseAuthException e) {
     switch (e.code) {
       case 'invalid-credential':
@@ -340,8 +347,15 @@ class FirebaseAuthRepository implements AuthRepository {
         return 'This domain is not yet authorized for sign-in.';
       case 'requires-recent-login':
         return 'Please verify your current password to continue.';
+      case 'invalid-cert-hash':
+        return 'Android app signing certificate SHA-1 is not registered in Firebase for this build.';
       default:
-        return e.message ?? 'Authentication failed (${e.code}).';
+        final msg = e.message ?? '';
+        if (msg.contains('package certificate hash') ||
+            msg.contains('INVALID_CERT_HASH')) {
+          return 'Android app signing certificate SHA-1 does not match Firebase configuration. Use the official CI release APK or register your local keystore SHA-1.';
+        }
+        return msg.isNotEmpty ? msg : 'Authentication failed (${e.code}).';
     }
   }
 }

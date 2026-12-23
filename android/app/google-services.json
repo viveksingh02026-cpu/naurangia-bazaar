@@ -12,7 +12,28 @@
           "package_name": "com.naurangiabazaar.naurangia_bazaar"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "948627089034-9e5itm9mhl30tblnkkrknc0hg7ck406s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.naurangiabazaar.naurangia_bazaar",
+            "certificate_hash": "c2e98142b390ca0336a0ae77c126d026ba316166"
+          }
+        },
+        {
+          "client_id": "948627089034-i8hka9voafmqdslar9pukichbi75oqg5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.naurangiabazaar.naurangia_bazaar",
+            "certificate_hash": "6f933552bb8b35a43b3b3418a6ebf40504c3608f"
+          }
+        },
+        {
+          "client_id": "948627089034-ph352r0f1g6h27pdml4t0ogdhhta1ihi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBayjvzPy_KCd9jwmTQ4MRUJPo-BjiuUSc"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "948627089034-ph352r0f1g6h27pdml4t0ogdhhta1ihi.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

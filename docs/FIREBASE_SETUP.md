@@ -52,3 +52,11 @@ gcloud alpha firebase security-rules release "cloud.firestore/naurangia-bazaar-d
   --quiet
 ```
 Create any required composite indexes in `firestore.indexes.json` via Firebase Console or `gcloud firestore indexes composite create` when queried in production.
+
+---
+
+## 6. Android Signing & SHA Certificate Fingerprints
+- Android package: `com.naurangiabazaar.naurangia_bazaar` (Firebase Android App ID: `1:948627089034:android:d71a53735c7345490cef73`).
+- GitHub Actions release builds sign every APK with a persistent PKCS12 release keystore stored in encrypted GitHub Actions Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) with SHA-1 `c2:e9:81:42:b3:90:ca:03:36:a0:ae:77:c1:26:d0:26:ba:31:61:66` and SHA-256 `cf:72:29:d3:d6:91:fd:ab:fd:79:ca:2a:69:3d:b0:60:95:80:29:e1:aa:ee:9c:b0:36:98:0a:ec:54:7a:c3:c5` registered in Firebase.
+- If building an APK on a new local workstation with a local debug or upload keystore, register that keystore's SHA-1 and SHA-256 fingerprints in Firebase Project Settings and refresh `android/app/google-services.json`, otherwise Android OAuth / reCAPTCHA flows fail with `INVALID_CERT_HASH`.
+

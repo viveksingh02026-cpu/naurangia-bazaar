@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/app.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/repositories/firestore_repositories.dart';
 import 'package:naurangia_bazaar/features/auth/login_screen.dart';
 
 import 'helpers/fake_repositories.dart';
@@ -79,5 +80,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Seller & Admin Portal'), findsOneWidget);
+  });
+
+  test('FirebaseAuthRepository maps Android cert hash errors to actionable copy',
+      () {
+    expect(
+      FirebaseAuthRepository.mapFirebaseAuthError(
+        FirebaseAuthException(
+          code: 'unknown',
+          message:
+              'There was an error while trying to get your package certificate hash.',
+        ),
+      ),
+      contains('SHA-1'),
+    );
+    expect(
+      FirebaseAuthRepository.mapFirebaseAuthError(
+        FirebaseAuthException(code: 'invalid-cert-hash'),
+      ),
+      contains('SHA-1'),
+    );
   });
 }

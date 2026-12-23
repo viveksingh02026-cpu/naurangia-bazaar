@@ -55,3 +55,9 @@ ui-debug.log*
 node_modules/
 tests/firestore-rules/node_modules/
 .env*
+
+# Android signing secrets
+/android/key.properties
+*.jks
+*.keystore
+
