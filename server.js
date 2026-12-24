@@ -224,7 +224,202 @@ function renderDownloadPageHtml() {
       3. If prompted, enable <strong>Allow from this source</strong> (अज्ञात स्रोत की अनुमति दें) and tap <strong>Install</strong>.
     </div>
 
-    <div class="url-pill">${CANONICAL_DOWNLOAD_URL}</div>
+    <div class="url-pill">
+      ${CANONICAL_DOWNLOAD_URL} •
+      <a href="/privacy-policy" style="color:inherit;">Privacy Policy</a>
+    </div>
+  </main>
+</body>
+</html>`;
+}
+
+function renderPrivacyPolicyHtml() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — NAURANGIA BAZAAR (नौरंगिया बाज़ार)</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --primary: #D95D24;
+      --primary-dark: #B34312;
+      --bg: #FFF9F4;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #475569;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 28px 16px 48px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 28px rgba(30, 41, 59, 0.06);
+    }
+    .badge {
+      display: inline-block;
+      background: #FFEDD5;
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    h1 {
+      margin: 12px 0 4px;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+    .meta {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    h2 {
+      margin: 24px 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    p, li {
+      color: var(--muted);
+      font-size: 15px;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0 12px;
+    }
+    li { margin-bottom: 6px; }
+    .hi-box {
+      background: #FFF7ED;
+      border: 1px solid #FED7AA;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-top: 24px;
+    }
+    .hi-box h2 {
+      margin-top: 0;
+      border-bottom-color: #FED7AA;
+      color: var(--primary-dark);
+    }
+    .nav-links {
+      margin-top: 24px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #FFFFFF;
+    }
+    .nav-links a.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <span class="badge">NAURANGIA BAZAAR • PRIVACY POLICY</span>
+    <h1>Privacy Policy</h1>
+    <p class="meta">
+      <strong>App Name:</strong> NAURANGIA BAZAAR (<code>com.naurangiabazaar.naurangia_bazaar</code>)<br />
+      <strong>Service Area:</strong> Naurangia Chauraha, Uttar Pradesh, India<br />
+      <strong>Effective Date:</strong> December 24, 2026<br />
+      <strong>Website:</strong> <a href="https://naurangia-bazaar.cloud.run">https://naurangia-bazaar.cloud.run</a>
+    </p>
+
+    <p>
+      NAURANGIA BAZAAR ("we", "our", or "the Platform") operates a hyperlocal product discovery and price comparison catalog for participating shops in Naurangia Chauraha, Uttar Pradesh. Version 1 is strictly a product catalog and price inquiry platform — we do not process online payments, card/UPI transactions, orders, or deliveries.
+    </p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Public Browsing (No Login Required):</strong> Customers can browse participating shops, products, listed prices, stock availability, and shop contact details without signing in or creating an account.</li>
+      <li><strong>Customer Account &amp; Saved Basket (Optional):</strong> If you choose to register or sign in (via Email/Password or Google Sign-In) to save or mark products in <em>My Basket</em>, we collect and store your display name, email address, optional phone number, and your private saved basket checklist items.</li>
+      <li><strong>Shopkeeper (Seller) Profiles &amp; Catalog Listings:</strong> Authorized shopkeepers assigned by the Market Admin provide business details including shop name, shopkeeper name, business phone and WhatsApp number, shop address, landmark, opening hours, and product details.</li>
+      <li><strong>Photos Selected by Sellers or Admin:</strong> Authorized sellers and admins may upload a shop logo photo, shop poster banner, or product photo using the device camera or photo gallery. Selected photos are compressed on-device and stored with the public catalog listing. We never access photos or camera streams in the background.</li>
+    </ul>
+
+    <h2>2. Device Permissions &amp; External Actions</h2>
+    <ul>
+      <li><strong>Internet Access:</strong> Used to fetch live shop and product catalog listings from Google Cloud Firestore and authenticate user sessions.</li>
+      <li><strong>Phone Dialer &amp; WhatsApp Launch:</strong> When you tap <em>Call</em> or <em>WhatsApp</em> on a shop or product page, the app opens your device's Phone dialer (<code>tel:</code>) or WhatsApp with the shopkeeper's public business contact number. We do not access call logs, contacts, or WhatsApp message history.</li>
+      <li><strong>No Background Location, Ads, or Payment Collection:</strong> We do not track device GPS location, display third-party ad networks, or collect financial/payment details.</li>
+    </ul>
+
+    <h2>3. How We Use Information</h2>
+    <ul>
+      <li>To display accurate, up-to-date local shop and product listings to shoppers in Naurangia Chauraha.</li>
+      <li>To sync your personal <em>My Basket</em> shopping checklist across sessions when signed in.</li>
+      <li>To authenticate shopkeepers and administrators, enforce role-based access controls, and maintain marketplace integrity logs.</li>
+      <li>To provide customer or shopkeeper technical support when contacted.</li>
+    </ul>
+
+    <h2>4. Data Sharing &amp; Third-Party Services</h2>
+    <p>
+      We do not sell, rent, or trade personal data to advertisers or third parties. The Platform runs on Google Firebase Authentication, Google Cloud Firestore, and Google Cloud Run solely for authentication, database storage, and hosting. Public shop profiles and active product listings are visible to marketplace visitors; private customer basket checklists (<code>users/{uid}/basket</code>) are readable and writable only by the signed-in account owner.
+    </p>
+
+    <h2>5. Data Security, Retention &amp; Account Deletion</h2>
+    <p>
+      All data in transit is encrypted via HTTPS/TLS. Passwords are handled exclusively by Firebase Authentication and are never stored in plaintext in Firestore. You can remove items or clear your Saved Basket directly inside the app anytime. To request deletion or correction of your account or shop profile data, contact us at <a href="mailto:viveksingh02026@gmail.com">viveksingh02026@gmail.com</a>.
+    </p>
+
+    <h2>6. Children's Privacy</h2>
+    <p>
+      NAURANGIA BAZAAR is a general-audience local marketplace catalog and is not directed to children under the age of 13. We do not knowingly collect personal information from children.
+    </p>
+
+    <h2>7. Changes &amp; Contact</h2>
+    <p>
+      Updates to this Privacy Policy will be posted on this page with a revised effective date. For any privacy questions, account requests, or support inquiries, please contact:
+      <br />
+      <strong>Operator:</strong> Naurangia Bazaar Marketplace Support<br />
+      <strong>Email:</strong> <a href="mailto:viveksingh02026@gmail.com">viveksingh02026@gmail.com</a>
+    </p>
+
+    <section class="hi-box" lang="hi">
+      <h2>गोपनीयता नीति का संक्षिप्त विवरण (हिन्दी)</h2>
+      <p>
+        <strong>नौरंगिया बाज़ार</strong> नौरंगिया चौराहा की स्थानीय दुकानों और सामान के दाम देखने का एक डिजिटल कैटलॉग है। इसमें कोई ऑनलाइन पेमेंट, कार्ड/UPI लेनदेन या ऑर्डर डिलीवरी नहीं होती।
+      </p>
+      <ul>
+        <li>ग्राहक बिना लॉगिन किए सभी स्वीकृत दुकानें और ताज़ा दाम देख सकते हैं।</li>
+        <li><em>मेरी टोकरी (My Basket)</em> में सामान सेव और मार्क करने के लिए यदि आप खाता बनाते हैं, तो केवल आपका नाम, ईमेल, वैकल्पिक फ़ोन नंबर और आपकी निजी टोकरी सूची सुरक्षित रखी जाती है।</li>
+        <li>कॉल या व्हाट्सऐप बटन दबाने पर केवल दुकानदार से संपर्क करने के लिए फ़ोन डायलर या व्हाट्सऐप खुलता है। हम आपका लोकेशन ट्रैक नहीं करते और न ही आपका डेटा किसी तीसरे पक्ष को बेचते हैं।</li>
+        <li>खाता हटाने या सहायता के लिए ईमेल करें: <strong>viveksingh02026@gmail.com</strong></li>
+      </ul>
+    </section>
+
+    <div class="nav-links">
+      <a class="primary" href="/">Open Naurangia Bazaar</a>
+      <a href="/download">Download Android App (.apk)</a>
+    </div>
   </main>
 </body>
 </html>`;
@@ -249,6 +444,19 @@ const server = http.createServer((req, res) => {
       'X-Content-Type-Options': 'nosniff',
     });
     res.end(renderDownloadPageHtml());
+    return;
+  }
+  if (
+    relPath === '/privacy-policy' ||
+    relPath === '/privacy' ||
+    relPath === '/privacy-policy.html'
+  ) {
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(renderPrivacyPolicyHtml());
     return;
   }
 

@@ -391,6 +391,23 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               ],
             ),
           ],
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              onPressed: () => launchUrl(
+                Uri.parse(
+                  'https://naurangia-bazaar.cloud.run/privacy-policy',
+                ),
+                mode: kIsWeb
+                    ? LaunchMode.platformDefault
+                    : LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.privacy_tip_outlined, size: 17),
+              label: Text(
+                strings.isHindi ? 'गोपनीयता नीति (Privacy Policy)' : 'Privacy Policy',
+              ),
+            ),
+          ),
         ],
       ),
     );
