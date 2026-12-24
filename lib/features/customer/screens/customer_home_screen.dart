@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:naurangia_bazaar/core/utils/price_comparison.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/customer_cards.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class CustomerHomeScreen extends ConsumerStatefulWidget {
   const CustomerHomeScreen({super.key});
@@ -357,6 +359,38 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               textAlign: TextAlign.center,
             ),
           ),
+          if (kIsWeb) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => launchUrl(
+                    Uri.parse('/app.apk'),
+                    webOnlyWindowName: '_self',
+                  ),
+                  icon: const Icon(Icons.android_rounded, size: 18),
+                  label: Text(
+                    strings.isHindi
+                        ? 'एंड्रॉइड ऐप (.apk) डाउनलोड करें'
+                        : 'Download Android App (.apk)',
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse('/download'),
+                    webOnlyWindowName: '_self',
+                  ),
+                  icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                  label: Text(
+                    strings.isHindi ? 'ऐप QR पोस्टर देखें' : 'App Download QR',
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
