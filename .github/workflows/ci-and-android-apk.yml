@@ -39,13 +39,17 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Install Cloud Functions dependencies & run tests
+        working-directory: functions
+        run: npm ci && npm run build && npm test
+
       - name: Install rules test dependencies
         working-directory: tests/firestore-rules
         run: npm ci
 
-      - name: Run Firestore Security Rules Emulator tests
+      - name: Run Firestore & Storage Security Rules Emulator tests
         working-directory: tests/firestore-rules
-        run: ./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore --project gentle-seat-dlcf1 "npm test"
+        run: ./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore,storage --project gentle-seat-dlcf1 "npm test"
 
   build-artifacts:
     name: Build Android Release APK & Web Bundle

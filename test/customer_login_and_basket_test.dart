@@ -55,7 +55,9 @@ void main() {
           categoryRepositoryProvider
               .overrideWithValue(FakeCategoryRepository()),
         ],
-        child: const MaterialApp(home: LoginScreen()),
+        child: const MaterialApp(
+          home: LoginScreen(enablePhoneOtpOverride: true),
+        ),
       ),
     );
     await tester.pumpAndSettle();

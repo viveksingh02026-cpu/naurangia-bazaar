@@ -1,0 +1,129 @@
+rules_version = '2';
+
+// Storage Security Rules for Naurangia Bazaar AI Product Listing Assistant.
+// Uses Firebase Auth custom claims (role, shopId, sellerApproved, active) synced by
+// Cloud Functions from `naurangia-bazaar-db` (Storage rules do not support reading
+// non-default named Firestore databases via firestore.get()).
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isBootstrapAdmin() {
+      return request.auth != null
+        && request.auth.token.get('email', '') is string
+        && request.auth.token.get('email', '').lower() == 'viveksingh02026@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (
+          isAuthenticated()
+          && request.auth.token.get('role', '') in ['super_admin', 'admin']
+          && request.auth.token.get('active', false) == true
+        );
+    }
+
+    function isApprovedShopSeller(shopId) {
+      return isAuthenticated()
+        && shopId is string
+        && shopId.size() > 0
+        && shopId.size() <= 128
+        && !shopId.matches('(?s).*[/\\\\].*')
+        && request.auth.token.get('role', '') == 'seller'
+        && request.auth.token.get('sellerApproved', false) == true
+        && request.auth.token.get('active', false) == true
+        && request.auth.token.get('shopId', '') == shopId;
+    }
+
+    function isAllowedImportContentType(ct) {
+      return ct != null
+        && (
+          ct == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          || ct == 'text/csv'
+          || ct == 'application/csv'
+          || ct == 'application/pdf'
+          || ct == 'text/plain'
+          || ct == 'application/zip'
+          || ct == 'application/x-zip-compressed'
+          || ct == 'image/jpeg'
+          || ct == 'image/png'
+          || ct == 'image/webp'
+        );
+    }
+
+    function isAllowedImageContentType(ct) {
+      return ct != null
+        && (ct == 'image/jpeg' || ct == 'image/png' || ct == 'image/webp');
+    }
+
+    function isSafePathSegment(seg, maxLen) {
+      return seg is string
+        && seg.size() >= 1
+        && seg.size() <= maxLen
+        && !(seg in ['.', '..'])
+        && !seg.matches('(?s).*(\\.\\.|[/\\\\]).*');
+    }
+
+    // 1. Raw bulk uploads (XLSX, CSV, PDF, TXT, ZIP, JPG/PNG/WEBP). Max 25 MB.
+    // Write-once create by verified seller for their own shop; strictly blocks client metadata tokens & overwrites.
+    match /shops/{shopId}/imports/{jobId}/raw/{fileName} {
+      allow read: if isAdmin() || isApprovedShopSeller(shopId);
+      allow create: if resource == null
+        && isApprovedShopSeller(shopId)
+        && isSafePathSegment(jobId, 128)
+        && isSafePathSegment(fileName, 180)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 25 * 1024 * 1024
+        && isAllowedImportContentType(request.resource.contentType)
+        && request.resource.metadata != null
+        && request.resource.metadata.keys().hasOnly(['sellerUid', 'shopId', 'jobId'])
+        && request.resource.metadata.get('sellerUid', '') == request.auth.uid
+        && request.resource.metadata.get('shopId', '') == shopId
+        && !('firebaseStorageDownloadTokens' in request.resource.metadata);
+      allow update, delete: if false;
+    }
+
+    // 2. Original product images (immutable originals, max 10 MB per image).
+    match /shops/{shopId}/imports/{jobId}/original-images/{itemId}/{fileName} {
+      allow read: if isAdmin() || isApprovedShopSeller(shopId);
+      allow create: if resource == null
+        && isApprovedShopSeller(shopId)
+        && isSafePathSegment(jobId, 128)
+        && isSafePathSegment(itemId, 128)
+        && isSafePathSegment(fileName, 180)
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && isAllowedImageContentType(request.resource.contentType)
+        && request.resource.metadata != null
+        && request.resource.metadata.keys().hasOnly(['sellerUid', 'shopId', 'jobId', 'itemId'])
+        && request.resource.metadata.get('sellerUid', '') == request.auth.uid
+        && request.resource.metadata.get('shopId', '') == shopId
+        && !('firebaseStorageDownloadTokens' in request.resource.metadata);
+      allow update, delete: if false;
+    }
+
+    // 3. Backend-enhanced WebP images (readable by owning seller & admin; backend write only).
+    match /shops/{shopId}/imports/{jobId}/enhanced-images/{itemId}/{fileName} {
+      allow read: if isAdmin() || isApprovedShopSeller(shopId);
+      allow write: if false;
+    }
+
+    // 4. Published marketplace product images (public get for catalog URLs; directory list restricted).
+    match /shops/{shopId}/products/{productId}/{fileName} {
+      allow get: if true;
+      allow list: if isAdmin() || isApprovedShopSeller(shopId);
+      allow write: if false;
+    }
+
+    // Default-deny everything else.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

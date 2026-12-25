@@ -50,3 +50,32 @@ final adminNotificationsProvider =
 final adminTicketsProvider = StreamProvider<List<SupportTicket>>((ref) {
   return ref.watch(supportTicketRepositoryProvider).watchAllTickets();
 });
+
+final adminAllImportJobsProvider =
+    StreamProvider<List<ProductImportJob>>((ref) {
+  return ref.watch(aiListingRepositoryProvider).watchAllImportJobs();
+});
+
+final adminAiReviewQueueProvider =
+    StreamProvider<List<ProductImportItem>>((ref) {
+  return ref.watch(aiListingRepositoryProvider).watchAdminReviewQueue();
+});
+
+final adminProductAuditLogsProvider =
+    StreamProvider<List<ProductAuditLogEntry>>((ref) {
+  return ref.watch(aiListingRepositoryProvider).watchProductAuditLogs();
+});
+
+final adminAiConfigProvider = StreamProvider<AiRuntimeConfigModel>((ref) {
+  return ref.watch(aiListingRepositoryProvider).watchAiConfig();
+});
+
+final adminAiMonthlyUsageProvider =
+    StreamProvider<List<AiMonthlyUsageModel>>((ref) {
+  return ref.watch(aiListingRepositoryProvider).watchMonthlyUsage();
+});
+
+final adminAllFeedItemsProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
+  return ref.watch(bazaarFeedRepositoryProvider).watchAllFeedItems();
+});
+

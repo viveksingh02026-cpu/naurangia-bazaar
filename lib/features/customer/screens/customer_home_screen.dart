@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/community_discovery_widgets.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
@@ -163,6 +164,10 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
         ref.invalidate(activeCategoriesProvider);
         ref.invalidate(activeBannersProvider);
         ref.invalidate(activeAreasProvider);
+        ref.invalidate(dailySpotlightProvider);
+        ref.invalidate(sellerStoriesProvider);
+        ref.invalidate(localUpdatesProvider);
+        ref.invalidate(howToUseVideosProvider);
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
@@ -585,6 +590,9 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               ),
             ),
 
+          const DailySpotlightSection(),
+          const SellerStoriesStrip(),
+
           // 7. Featured Products Section
           const SizedBox(height: 20),
           Row(
@@ -820,6 +828,8 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               },
             ),
           ],
+          const LocalUpdatesHomeSection(),
+          const CompactHowToUseCard(),
         ],
       ),
     );

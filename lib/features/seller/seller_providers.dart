@@ -25,3 +25,22 @@ final sellerReviewsProvider =
     StreamProvider.family<List<Review>, String>((ref, shopId) {
   return ref.watch(reviewRepositoryProvider).watchPublicShopReviews(shopId);
 });
+
+final sellerImportJobsProvider =
+    StreamProvider.family<List<ProductImportJob>, String>((ref, shopId) {
+  return ref.watch(aiListingRepositoryProvider).watchShopImportJobs(shopId);
+});
+
+final sellerImportJobItemsProvider =
+    StreamProvider.family<List<ProductImportItem>, String>((ref, jobId) {
+  return ref.watch(aiListingRepositoryProvider).watchJobItems(jobId);
+});
+
+final sellerAiQuotaProvider =
+    StreamProvider.family<AiUsageQuotaModel?, String>((ref, shopId) {
+  return ref.watch(aiListingRepositoryProvider).watchShopQuota(shopId);
+});
+
+final sellerAiConfigProvider = StreamProvider<AiRuntimeConfigModel>((ref) {
+  return ref.watch(aiListingRepositoryProvider).watchAiConfig();
+});

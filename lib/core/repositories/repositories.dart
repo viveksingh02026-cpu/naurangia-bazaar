@@ -423,3 +423,33 @@ abstract class SupportTicketRepository {
     required TicketStatus status,
   });
 }
+
+abstract class SpotlightRepository {
+  Stream<DailySpotlight> watchDailySpotlight();
+
+  Future<void> saveDailySpotlight({
+    required String adminUid,
+    required DailySpotlight spotlight,
+  });
+}
+
+abstract class BazaarFeedRepository {
+  Stream<List<BazaarFeedItem>> watchPublishedFeedByType(
+    BazaarFeedType type, {
+    int limit = 25,
+  });
+
+  Stream<List<BazaarFeedItem>> watchAllFeedItems({int limit = 100});
+
+  Future<String> saveFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+    required bool isNew,
+  });
+
+  Future<void> deleteFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+  });
+}
+

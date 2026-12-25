@@ -2235,3 +2235,272 @@ class FirestoreBasketRepository implements BasketRepository {
     }
   }
 }
+
+class FirestoreSpotlightRepository implements SpotlightRepository {
+  FirestoreSpotlightRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  DocumentReference<Map<String, dynamic>> get _spotlightDoc =>
+      _firestore.collection('settings').doc('daily_spotlight');
+  CollectionReference<Map<String, dynamic>> get _logs =>
+      _firestore.collection('auditLogs');
+
+  @override
+  Stream<DailySpotlight> watchDailySpotlight() {
+    return _spotlightDoc.snapshots().map((snap) {
+      if (!snap.exists) return const DailySpotlight();
+      return DailySpotlight.fromDocument(snap);
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.get,
+        'settings/daily_spotlight',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<void> saveDailySpotlight({
+    required String adminUid,
+    required DailySpotlight spotlight,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.set(_spotlightDoc, spotlight.toFirestoreMap());
+
+      final logRef = _logs.doc();
+      final parts = <String>[
+        if (spotlight.shopOfTheDay.isActive)
+          'Shop=${spotlight.shopOfTheDay.shopName}',
+        if (spotlight.productOfTheDay.isActive)
+          'Product=${spotlight.productOfTheDay.productName}',
+      ];
+      final summary = parts.isEmpty
+          ? 'Cleared/paused daily spotlight'
+          : 'Updated daily spotlight: ${parts.join(', ')}';
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: 'spotlight_update',
+          entityType: 'settings',
+          entityId: 'daily_spotlight',
+          summary: summary.length > 290
+              ? '${summary.substring(0, 287)}...'
+              : summary,
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.write,
+        'settings/daily_spotlight',
+        auth: _auth,
+      );
+    }
+  }
+}
+
+class NoopSpotlightRepository implements SpotlightRepository {
+  @override
+  Stream<DailySpotlight> watchDailySpotlight() =>
+      Stream<DailySpotlight>.value(const DailySpotlight());
+
+  @override
+  Future<void> saveDailySpotlight({
+    required String adminUid,
+    required DailySpotlight spotlight,
+  }) async {}
+}
+
+class FirestoreBazaarFeedRepository implements BazaarFeedRepository {
+  FirestoreBazaarFeedRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _feed =>
+      _firestore.collection('bazaar_feed');
+  CollectionReference<Map<String, dynamic>> get _logs =>
+      _firestore.collection('auditLogs');
+
+  @override
+  Stream<List<BazaarFeedItem>> watchPublishedFeedByType(
+    BazaarFeedType type, {
+    int limit = 25,
+  }) {
+    return _feed
+        .where('type', isEqualTo: type.value)
+        .where('isPublished', isEqualTo: true)
+        .orderBy('priority', descending: true)
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snap) => snap.docs.map(BazaarFeedItem.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'bazaar_feed(${type.value})',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<BazaarFeedItem>> watchAllFeedItems({int limit = 100}) {
+    return _feed
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snap) => snap.docs.map(BazaarFeedItem.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'bazaar_feed(all)',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<String> saveFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+    required bool isNew,
+  }) async {
+    try {
+      final docRef = isNew || item.feedId.trim().isEmpty
+          ? _feed.doc()
+          : _feed.doc(item.feedId.trim());
+      final toSave = BazaarFeedItem(
+        feedId: docRef.id,
+        type: item.type,
+        title: item.title,
+        titleHi: item.titleHi,
+        summary: item.summary,
+        content: item.content,
+        imageUrl: item.imageUrl,
+        youtubeUrl: item.youtubeUrl,
+        linkedShopId: item.linkedShopId,
+        area: item.area,
+        isPublished: item.isPublished,
+        priority: item.priority,
+      );
+
+      final batch = _firestore.batch();
+      if (isNew) {
+        batch.set(docRef, toSave.toCreateFirestoreMap());
+      } else {
+        batch.update(docRef, toSave.toUpdateFirestoreMap());
+      }
+
+      final logRef = _logs.doc();
+      final summary =
+          '${isNew ? "Created" : "Updated"} ${toSave.type.value}: ${toSave.title}';
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: isNew ? 'feed_create' : 'feed_update',
+          entityType: 'bazaar_feed',
+          entityId: docRef.id,
+          shopId: toSave.linkedShopId.isEmpty ? null : toSave.linkedShopId,
+          summary: summary.length > 290
+              ? '${summary.substring(0, 287)}...'
+              : summary,
+          newValue: 'published=${toSave.isPublished}, area=${toSave.area}',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+      return docRef.id;
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.write,
+        'bazaar_feed',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.delete(_feed.doc(item.feedId));
+      final logRef = _logs.doc();
+      final summary = 'Deleted ${item.type.value}: ${item.title}';
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: 'feed_delete',
+          entityType: 'bazaar_feed',
+          entityId: item.feedId,
+          summary: summary.length > 290
+              ? '${summary.substring(0, 287)}...'
+              : summary,
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'bazaar_feed/${item.feedId}',
+        auth: _auth,
+      );
+    }
+  }
+}
+
+class NoopBazaarFeedRepository implements BazaarFeedRepository {
+  @override
+  Stream<List<BazaarFeedItem>> watchPublishedFeedByType(
+    BazaarFeedType type, {
+    int limit = 25,
+  }) =>
+      Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+
+  @override
+  Stream<List<BazaarFeedItem>> watchAllFeedItems({int limit = 100}) =>
+      Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+
+  @override
+  Future<String> saveFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+    required bool isNew,
+  }) async =>
+      item.feedId;
+
+  @override
+  Future<void> deleteFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+  }) async {}
+}
+

@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/community_discovery_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
@@ -143,11 +144,21 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
                 );
               }
 
+              final stories =
+                  ref.watch(sellerStoriesProvider).value ??
+                  const <BazaarFeedItem>[];
+              final showStoriesHeader = stories.isNotEmpty;
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
-                itemCount: filtered.length,
+                itemCount: filtered.length + (showStoriesHeader ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
+                itemBuilder: (context, rawIndex) {
+                  if (showStoriesHeader && rawIndex == 0) {
+                    return const SellerStoriesStrip(
+                      padding: EdgeInsets.only(top: 2, bottom: 4),
+                    );
+                  }
+                  final index = showStoriesHeader ? rawIndex - 1 : rawIndex;
                   final s = filtered[index];
                   final count = products
                       .where((p) => p.shopId == s.shopId && p.isPubliclyVisible)

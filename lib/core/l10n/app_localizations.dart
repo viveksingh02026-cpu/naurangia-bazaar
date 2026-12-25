@@ -217,9 +217,44 @@ class AppStrings {
         return isHindi ? 'सुधार आवश्यक' : 'Needs Changes';
     }
   }
+
+  // Auth & Community Discovery Strings
+  String get continueWithGoogle =>
+      isHindi ? 'Google (Gmail) से जारी रखें' : 'Continue with Google';
+  String get googleLoginSubtitle => isHindi
+      ? 'ऑर्डर करने, कार्ट सेव करने और बाज़ार अपडेट पाने के लिए अपने Google (Gmail) खाते से तुरंत जुड़ें।'
+      : 'Sign in in one tap with your Google (Gmail) account to save your cart, place orders, and stay updated.';
+
+  String get todaysHighlights =>
+      isHindi ? 'आज का ख़ास' : "Today's Highlights";
+  String get shopOfTheDay =>
+      isHindi ? 'आज की ख़ास दुकान' : 'Shop of the Day';
+  String get productOfTheDay =>
+      isHindi ? 'आज का ख़ास सामान' : 'Product of the Day';
+  String get shopOfDayIntro => isHindi
+      ? 'प्रतिदिन एक स्थानीय दुकान का परिचय'
+      : 'Daily showcase of a local Naurangia shop';
+  String get visitShop => isHindi ? 'दुकान देखें' : 'Visit Shop';
+
+  String get sellerStories =>
+      isHindi ? 'दुकानदारों की कहानी' : 'Seller Stories';
+  String get howToUseApp =>
+      isHindi ? 'ऐप कैसे चलाएं' : 'How to Use App';
+  String get howToUseSubtitle => isHindi
+      ? 'दुकान, सामान और ऑर्डर के छोटे वीडियो गाइड देखें'
+      : 'Quick video guides for shops, price comparison & orders';
+  String get watchVideo => isHindi ? 'वीडियो देखें' : 'Watch Video';
+
+  String get localUpdatesTitle =>
+      isHindi ? 'बाज़ार अपडेट्स' : 'Local Updates';
+  String get localUpdatesSubtitle => isHindi
+      ? 'बाज़ार की नई दुकानें और व्यावसायिक अपडेट'
+      : 'New local shops & Naurangia market announcements';
+  String get seeAll => isHindi ? 'सभी देखें' : 'See All';
 }
 
 final appStringsProvider = Provider<AppStrings>((ref) {
   final locale = ref.watch(localeProvider);
   return AppStrings(locale.languageCode);
 });
+

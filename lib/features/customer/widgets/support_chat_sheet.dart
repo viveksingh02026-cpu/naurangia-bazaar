@@ -229,6 +229,19 @@ class _SupportChatSheetBodyState extends ConsumerState<_SupportChatSheetBody> {
                     ),
                 ],
               ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  router.push('/how-to-use');
+                },
+                icon: const Icon(Icons.ondemand_video_rounded, size: 18),
+                label: Text('${strings.howToUseApp} • ${strings.watchVideo}'),
+              ),
+            ),
             const SizedBox(height: 14),
             if (profile == null) ...[
               Container(

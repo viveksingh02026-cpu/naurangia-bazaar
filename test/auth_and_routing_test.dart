@@ -24,7 +24,9 @@ void main() {
           areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
           categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
         ],
-        child: const MaterialApp(home: LoginScreen()),
+        child: const MaterialApp(
+          home: LoginScreen(enablePhoneOtpOverride: true),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -106,10 +108,43 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Open Account tab and tap Sign In / Register.
+    // Open Account tab and verify Google-only sign-in entry when phone OTP is hidden.
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Register'));
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Google'), findsOneWidget);
+  });
+
+  testWidgets('Preserved Seller Registration form works when phone OTP override is enabled',
+      (tester) async {
+    final fakeAuth = FakeAuthRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuth),
+          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+          categoryRepositoryProvider.overrideWithValue(
+            FakeCategoryRepository([
+              const MarketCategory(
+                categoryId: 'cat-grocery',
+                nameEn: 'Grocery',
+                nameHi: 'किराना',
+                iconKey: 'grocery',
+                sortOrder: 1,
+                isActive: true,
+              ),
+            ]),
+          ),
+        ],
+        child: const MaterialApp(
+          home: LoginScreen(
+            initialRegister: true,
+            enablePhoneOtpOverride: true,
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Seller / Shop'), findsOneWidget);

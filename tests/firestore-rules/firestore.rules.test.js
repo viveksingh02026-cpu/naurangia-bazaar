@@ -1906,4 +1906,134 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertFails(getDoc(doc(anonDb, 'users/cust-uid/basket/prodA1')));
     await assertSucceeds(deleteDoc(doc(custDb, 'users/cust-uid/basket/prodA1')));
   });
+
+  it('enforces public read / admin-only write on daily_spotlight and bazaar_feed', async () => {
+    const adminDb = adminContext().firestore();
+    const custDb = customerContext().firestore();
+    const sellerDb = sellerContext().firestore();
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+
+    const validSpotlight = {
+      shopOfTheDay: {
+        shopId: 'shopA',
+        shopName: 'Sharma Kirana Store',
+        area: 'Naurangia',
+        tagline: 'Trusted daily essentials',
+        taglineHi: 'प्रतिदिन की विश्वसनीय दुकान',
+        imageUrl: '',
+        isActive: true,
+        updatedAt: serverTimestamp(),
+      },
+      productOfTheDay: {
+        productId: 'prodA1',
+        shopId: 'shopA',
+        shopName: 'Sharma Kirana Store',
+        productName: 'Fortune Mustard Oil',
+        price: 145,
+        mrp: 165,
+        imageUrl: '',
+        area: 'Naurangia',
+        isActive: true,
+        updatedAt: serverTimestamp(),
+      },
+      updatedAt: serverTimestamp(),
+    };
+
+    // Only admin can write settings/daily_spotlight
+    await assertFails(
+      setDoc(doc(custDb, 'settings/daily_spotlight'), validSpotlight),
+    );
+    await assertFails(
+      setDoc(doc(sellerDb, 'settings/daily_spotlight'), validSpotlight),
+    );
+    await assertFails(
+      setDoc(doc(anonDb, 'settings/daily_spotlight'), validSpotlight),
+    );
+    await assertSucceeds(
+      setDoc(doc(adminDb, 'settings/daily_spotlight'), validSpotlight),
+    );
+
+    // Public/customer/seller can read settings/daily_spotlight
+    await assertSucceeds(getDoc(doc(anonDb, 'settings/daily_spotlight')));
+    await assertSucceeds(getDoc(doc(custDb, 'settings/daily_spotlight')));
+    await assertSucceeds(getDoc(doc(sellerDb, 'settings/daily_spotlight')));
+
+    // bazaar_feed: published item readable by all; unpublished readable only by admin
+    const publishedStory = {
+      type: 'seller_story',
+      title: 'Sharma Ji 25 Year Journey',
+      titleHi: 'शर्मा जी की 25 साल की यात्रा',
+      summary: 'Serving Naurangia families since 2001.',
+      content: 'Full story text.',
+      imageUrl: '',
+      youtubeUrl: '',
+      linkedShopId: 'shopA',
+      area: 'Naurangia',
+      isPublished: true,
+      priority: 5,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    const draftUpdate = {
+      type: 'local_update',
+      title: 'Unpublished Draft Market Update',
+      titleHi: '',
+      summary: 'Draft only',
+      content: 'Hidden until approved',
+      imageUrl: '',
+      youtubeUrl: '',
+      linkedShopId: '',
+      area: 'all',
+      isPublished: false,
+      priority: 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await assertFails(
+      setDoc(doc(custDb, 'bazaar_feed/story-1'), publishedStory),
+    );
+    await assertFails(
+      setDoc(doc(sellerDb, 'bazaar_feed/story-1'), publishedStory),
+    );
+    await assertSucceeds(
+      setDoc(doc(adminDb, 'bazaar_feed/story-1'), publishedStory),
+    );
+    await assertSucceeds(
+      setDoc(doc(adminDb, 'bazaar_feed/draft-1'), draftUpdate),
+    );
+
+    // Invalid feed type should be rejected even for admin
+    await assertFails(
+      setDoc(doc(adminDb, 'bazaar_feed/bad-type'), {
+        ...publishedStory,
+        type: 'unknown_type',
+      }),
+    );
+
+    // Customer & anon can read published feed item and query published items
+    await assertSucceeds(getDoc(doc(anonDb, 'bazaar_feed/story-1')));
+    await assertSucceeds(getDoc(doc(custDb, 'bazaar_feed/story-1')));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(anonDb, 'bazaar_feed'),
+          where('type', '==', 'seller_story'),
+          where('isPublished', '==', true),
+        ),
+      ),
+    );
+
+    // Customer & anon cannot read or query unpublished feed items; admin can
+    await assertFails(getDoc(doc(anonDb, 'bazaar_feed/draft-1')));
+    await assertFails(getDoc(doc(custDb, 'bazaar_feed/draft-1')));
+    await assertFails(getDocs(collection(custDb, 'bazaar_feed')));
+    await assertSucceeds(getDoc(doc(adminDb, 'bazaar_feed/draft-1')));
+    await assertSucceeds(getDocs(collection(adminDb, 'bazaar_feed')));
+
+    // Only admin can delete feed items
+    await assertFails(deleteDoc(doc(custDb, 'bazaar_feed/story-1')));
+    await assertSucceeds(deleteDoc(doc(adminDb, 'bazaar_feed/draft-1')));
+  });
 });
+

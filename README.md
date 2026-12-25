@@ -118,6 +118,10 @@ gcloud alpha firebase security-rules release "cloud.firestore/naurangia-bazaar-d
 ---
 
 ## Documentation Index
+- [Project Analysis Report (Phase 1)](SKILL.md)
+- [AI Assistant Architecture & Runbook (`SKILL.md`)](SKILL.md)
+- [AI Cost Control & Deployment Guide](docs/AI_COST_AND_DEPLOYMENT_GUIDE.md)
+- [Cloud Functions Environment Template](functions/.env.example)
 - [Firebase Setup & Configuration Guide](docs/FIREBASE_SETUP.md)
 - [Test Cases & Verification Matrix](docs/TEST_CASES.md)
 - [Production Launch Checklist](docs/LAUNCH_CHECKLIST.md)

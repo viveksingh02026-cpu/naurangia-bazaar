@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
+import 'package:naurangia_bazaar/core/config/auth_config.dart';
 import 'package:naurangia_bazaar/core/config/web_host_normalizer.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
@@ -24,16 +25,20 @@ class LoginScreen extends ConsumerStatefulWidget {
     super.key,
     this.nextPath,
     this.initialRegister = false,
+    @visibleForTesting this.enablePhoneOtpOverride,
   });
 
   final String? nextPath;
   final bool initialRegister;
+  final bool? enablePhoneOtpOverride;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  bool get _enablePhoneOtp =>
+      widget.enablePhoneOtpOverride ?? kEnablePhoneOtpLogin;
   final _formKey = GlobalKey<FormState>();
 
   // Common / Sign-In Controllers
@@ -584,40 +589,129 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      // Sign In / Create Account Toggle
-                      SegmentedButton<bool>(
-                        segments: [
-                          ButtonSegment<bool>(
-                            value: false,
-                            icon: const Icon(Icons.login_rounded, size: 17),
-                            label: Text(strings.isHindi ? 'साइन इन' : 'Sign In'),
-                          ),
-                          ButtonSegment<bool>(
-                            value: true,
-                            icon: const Icon(
-                              Icons.person_add_outlined,
-                              size: 17,
+                      const SizedBox(height: 18),
+                      if (!_enablePhoneOtp) ...[
+                        Text(
+                          strings.googleLoginSubtitle,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                color: AppColors.textSecondary,
+                                height: 1.45,
+                              ),
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.verified_user_outlined,
+                                    size: 14,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    strings.isHindi
+                                        ? 'सुरक्षित Gmail लॉगिन'
+                                        : 'Secure Gmail Sign-In',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            label: Text(
-                              strings.isHindi ? 'नया पंजीकरण' : 'Create Account',
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.secondarySoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.bolt_rounded,
+                                    size: 14,
+                                    color: AppColors.inStock,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    strings.isHindi
+                                        ? 'तुरंत खाता सेटअप'
+                                        : 'One-Tap Access',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.inStock,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                        selected: <bool>{_isRegisterMode},
-                        onSelectionChanged: _submitting
-                            ? null
-                            : (selection) {
-                                setState(() {
-                                  _isRegisterMode = selection.first;
-                                  _errorMessage = null;
-                                  _infoMessage = null;
-                                  _otpChallenge = null;
-                                  _formKey.currentState?.reset();
-                                });
-                              },
-                      ),
-                      const SizedBox(height: 16),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                      ] else ...[
+                        // Sign In / Create Account Toggle
+                        SegmentedButton<bool>(
+                          segments: [
+                            ButtonSegment<bool>(
+                              value: false,
+                              icon: const Icon(Icons.login_rounded, size: 17),
+                              label: Text(
+                                strings.isHindi ? 'साइन इन' : 'Sign In',
+                              ),
+                            ),
+                            ButtonSegment<bool>(
+                              value: true,
+                              icon: const Icon(
+                                Icons.person_add_outlined,
+                                size: 17,
+                              ),
+                              label: Text(
+                                strings.isHindi
+                                    ? 'नया पंजीकरण'
+                                    : 'Create Account',
+                              ),
+                            ),
+                          ],
+                          selected: <bool>{_isRegisterMode},
+                          onSelectionChanged: _submitting
+                              ? null
+                              : (selection) {
+                                  setState(() {
+                                    _isRegisterMode = selection.first;
+                                    _errorMessage = null;
+                                    _infoMessage = null;
+                                    _otpChallenge = null;
+                                    _formKey.currentState?.reset();
+                                  });
+                                },
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       if (_errorMessage != null) ...[
                         _StatusAlertBanner(
@@ -634,7 +728,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 14),
                       ],
 
-                      if (!_isRegisterMode) ...[
+                      if (_enablePhoneOtp) ...[
+                        if (!_isRegisterMode) ...[
                         // SIGN IN MODE
                         Row(
                           children: [
@@ -1132,33 +1227,114 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                         ),
                       ],
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          const Expanded(child: Divider()),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Text(
-                              strings.isHindi ? 'या' : 'OR',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(color: AppColors.textSecondary),
+                      ],
+                      if (_enablePhoneOtp) ...[
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            const Expanded(child: Divider()),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              child: Text(
+                                strings.isHindi ? 'या' : 'OR',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(color: AppColors.textSecondary),
+                              ),
+                            ),
+                            const Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        OutlinedButton.icon(
+                          onPressed: _submitting ? null : _handleGoogleSignIn,
+                          icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
+                          label: Text(
+                            strings.isHindi
+                                ? 'Google से जारी रखें'
+                                : 'Sign in with Google',
+                          ),
+                        ),
+                      ] else ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.verified_user_outlined,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  strings.googleLoginSubtitle,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.textSecondary,
+                                        height: 1.35,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: FilledButton.icon(
+                            onPressed: _submitting ? null : _handleGoogleSignIn,
+                            icon: _submitting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const Text(
+                                      'G',
+                                      style: TextStyle(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 15,
+                                        height: 1,
+                                      ),
+                                    ),
+                                  ),
+                            label: Text(
+                              strings.continueWithGoogle,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          const Expanded(child: Divider()),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      OutlinedButton.icon(
-                        onPressed: _submitting ? null : _handleGoogleSignIn,
-                        icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
-                        label: Text(
-                          strings.isHindi
-                              ? 'Google से जारी रखें'
-                              : 'Sign in with Google',
                         ),
-                      ),
+                        const SizedBox(height: 6),
+                      ],
                       if ((embeddedPreview || _showEmbeddedPopupFallback) &&
                           browserUrl.isNotEmpty) ...[
                         const SizedBox(height: 10),

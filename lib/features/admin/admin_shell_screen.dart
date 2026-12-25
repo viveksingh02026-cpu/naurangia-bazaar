@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_spotlight_and_feed_tab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
@@ -8,6 +9,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_ai_review_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_areas_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_banners_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_categories_tab.dart';
@@ -96,6 +98,8 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
         ref.watch(adminTicketsProvider).value ?? const <SupportTicket>[];
     final notifications =
         ref.watch(adminNotificationsProvider).value ?? const <AppNotification>[];
+    final aiReviewItems =
+        ref.watch(adminAiReviewQueueProvider).value ?? const <ProductImportItem>[];
 
     final pendingShopCount = shops
         .where((s) =>
@@ -110,6 +114,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
             t.status == TicketStatus.open || t.status == TicketStatus.inProgress)
         .length;
     final unreadCount = notifications.where((n) => !n.isRead).length;
+    final aiReviewQueueCount = aiReviewItems.length;
 
     final isDesktop = MediaQuery.sizeOf(context).width >= 960;
 
@@ -142,6 +147,16 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
         badge: unreadCount > 0 ? unreadCount : null
       ),
       (label: 'Settings', icon: Icons.settings_rounded, badge: null),
+      (
+        label: 'AI Product Review',
+        icon: Icons.auto_awesome_rounded,
+        badge: aiReviewQueueCount > 0 ? aiReviewQueueCount : null
+      ),
+      (
+        label: 'Bazaar Spotlight & Feed',
+        icon: Icons.auto_stories_rounded,
+        badge: null,
+      ),
     ];
 
     final activePage = switch (_selectedIndex) {
@@ -158,7 +173,9 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       8 => const AdminReviewsTab(),
       9 => const AdminSupportTicketsTab(),
       10 => const AdminNotificationsTab(),
-      _ => const AdminSettingsTab(),
+      11 => const AdminSettingsTab(),
+      12 => const AdminAiReviewTab(),
+      _ => const AdminSpotlightAndFeedTab(),
     };
 
     Widget buildSidebar({bool isDrawer = false}) {

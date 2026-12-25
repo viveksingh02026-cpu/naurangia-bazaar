@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
+import 'package:naurangia_bazaar/core/repositories/ai_listing_repository.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 
 class FakeAuthRepository implements AuthRepository {
@@ -1540,3 +1541,470 @@ class FakeSupportTicketRepository implements SupportTicketRepository {
     }
   }
 }
+
+class FakeAiListingRepository implements AiListingRepository {
+  FakeAiListingRepository({
+    List<ProductImportJob> initialJobs = const <ProductImportJob>[],
+    Map<String, List<ProductImportItem>>? initialItemsByJob,
+    List<ProductAuditLogEntry> initialLogs = const <ProductAuditLogEntry>[],
+  })  : _jobs = List<ProductImportJob>.from(initialJobs),
+        _itemsByJob = <String, List<ProductImportItem>>{
+          if (initialItemsByJob != null)
+            for (final e in initialItemsByJob.entries)
+              e.key: List<ProductImportItem>.from(e.value),
+        },
+        _logs = List<ProductAuditLogEntry>.from(initialLogs);
+
+  final List<ProductImportJob> _jobs;
+  final Map<String, List<ProductImportItem>> _itemsByJob;
+  final List<ProductAuditLogEntry> _logs;
+  AiRuntimeConfigModel _config = const AiRuntimeConfigModel();
+
+  final _jobsCtrl = StreamController<List<ProductImportJob>>.broadcast();
+  final _itemsCtrl =
+      StreamController<Map<String, List<ProductImportItem>>>.broadcast();
+  final _logsCtrl = StreamController<List<ProductAuditLogEntry>>.broadcast();
+  final _configCtrl = StreamController<AiRuntimeConfigModel>.broadcast();
+
+  void _emit() {
+    _jobsCtrl.add(List<ProductImportJob>.unmodifiable(_jobs));
+    _itemsCtrl.add(Map<String, List<ProductImportItem>>.unmodifiable(_itemsByJob));
+    _logsCtrl.add(List<ProductAuditLogEntry>.unmodifiable(_logs));
+    _configCtrl.add(_config);
+  }
+
+  List<ProductImportItem> _allPendingItems() {
+    return _itemsByJob.values
+        .expand((l) => l)
+        .where((i) => i.status == ImportJobStatus.pendingAdminReview)
+        .toList();
+  }
+
+  @override
+  Stream<List<ProductImportJob>> watchShopImportJobs(
+    String shopId, {
+    int limit = 25,
+  }) async* {
+    yield _jobs.where((j) => j.shopId == shopId).toList();
+    await for (final list in _jobsCtrl.stream) {
+      yield list.where((j) => j.shopId == shopId).toList();
+    }
+  }
+
+  @override
+  Stream<List<ProductImportJob>> watchAllImportJobs({int limit = 50}) async* {
+    yield List<ProductImportJob>.unmodifiable(_jobs);
+    yield* _jobsCtrl.stream;
+  }
+
+  @override
+  Stream<List<ProductImportItem>> watchJobItems(
+    String jobId, {
+    int limit = 150,
+  }) async* {
+    yield List<ProductImportItem>.unmodifiable(
+      _itemsByJob[jobId] ?? const <ProductImportItem>[],
+    );
+    await for (final map in _itemsCtrl.stream) {
+      yield List<ProductImportItem>.unmodifiable(
+        map[jobId] ?? const <ProductImportItem>[],
+      );
+    }
+  }
+
+  @override
+  Stream<List<ProductImportItem>> watchAdminReviewQueue({
+    int limit = 120,
+  }) async* {
+    yield _allPendingItems();
+    await for (final _ in _itemsCtrl.stream) {
+      yield _allPendingItems();
+    }
+  }
+
+  @override
+  Stream<List<ProductAuditLogEntry>> watchProductAuditLogs({
+    String? shopId,
+    String? jobId,
+    int limit = 60,
+  }) async* {
+    yield List<ProductAuditLogEntry>.unmodifiable(_logs);
+    yield* _logsCtrl.stream;
+  }
+
+  @override
+  Stream<AiUsageQuotaModel?> watchShopQuota(String shopId) =>
+      Stream<AiUsageQuotaModel?>.value(
+        AiUsageQuotaModel(
+          shopId: shopId,
+          dayKey: '2026-12-25',
+          jobsToday: _jobs.length,
+          aiItemsToday: _itemsByJob.values.fold(0, (t, l) => t + l.length),
+          enhancementsToday: 0,
+          tokensUsedAllTime: 1200,
+          estimatedCostUsdAllTime: 0.002,
+        ),
+      );
+
+  @override
+  Stream<AiRuntimeConfigModel> watchAiConfig() async* {
+    yield _config;
+    yield* _configCtrl.stream;
+  }
+
+  @override
+  Stream<List<AiMonthlyUsageModel>> watchMonthlyUsage({int limit = 6}) =>
+      Stream<List<AiMonthlyUsageModel>>.value(const [
+        AiMonthlyUsageModel(
+          monthKey: '2026-12',
+          totalJobs: 1,
+          totalTokens: 1200,
+          totalCostUsd: 0.002,
+          totalEnhancements: 1,
+          lastModelUsed: 'gemini-helium',
+        ),
+      ]);
+
+  @override
+  Future<({String jobId, int totalItems, List<String> warnings})>
+      createAndProcessImportJob({
+    required String shopId,
+    required List<AiUploadFileInput> files,
+    String sellerNotes = '',
+    bool enhanceImages = true,
+    bool whiteBackground = true,
+    bool useAiBackgroundRemoval = false,
+    void Function(double progress)? onProgress,
+  }) async {
+    onProgress?.call(1.0);
+    final jobId = 'job-${_jobs.length + 1}';
+    _jobs.insert(
+      0,
+      ProductImportJob(
+        jobId: jobId,
+        sellerUid: 'seller-1',
+        shopId: shopId,
+        status: ImportJobStatus.draft,
+        sourceType: 'csv',
+        files: const [],
+        totalItems: 1,
+        draftCount: 1,
+        confirmedCount: 0,
+        approvedCount: 0,
+        publishedCount: 0,
+        rejectedCount: 0,
+        needsCorrectionCount: 0,
+        missingInfoCount: 0,
+        duplicateAlertCount: 0,
+        retryCount: 0,
+        maxRetries: 3,
+        errorMessage: '',
+        aiModelUsed: 'gemini-helium',
+        estimatedTokens: 320,
+        estimatedCostUsd: 0.001,
+        sellerNotes: sellerNotes,
+        adminReviewNote: '',
+      ),
+    );
+    _itemsByJob[jobId] = [
+      ProductImportItem(
+        itemId: 'item-1',
+        jobId: jobId,
+        sellerUid: 'seller-1',
+        shopId: shopId,
+        status: ImportJobStatus.draft,
+        name: 'Sharbati Atta',
+        nameHi: 'शरबती आटा',
+        brand: 'Aashirvaad',
+        categoryId: 'cat-1',
+        suggestedCategoryName: 'Grocery',
+        categoryConfidence: 0.92,
+        price: 245,
+        mrp: 280,
+        discountPercent: 13,
+        quantity: 5,
+        unit: 'kg',
+        availableStockCount: 20,
+        stockStatus: StockStatus.inStock,
+        description: 'Whole wheat chapati flour.',
+        comparisonKey: 'aashirvaad_sharbati-atta_5_kg',
+        originalImagePaths: const [],
+        originalImageUrls: const [],
+        enhancedImagePath: '',
+        enhancedImageUrl: '',
+        selectedImageMode: 'original',
+        imageEnhancementStatus: 'none',
+        imageMatchConfidence: 0,
+        imageWidth: 0,
+        imageHeight: 0,
+        imageSizeBytes: 0,
+        missingFields: const ['image'],
+        validationErrors: const [],
+        duplicateCandidates: const [],
+        sellerConfirmed: false,
+        adminApproved: false,
+        adminNote: '',
+        publishedProductId: '',
+      ),
+    ];
+    _emit();
+    return (jobId: jobId, totalItems: 1, warnings: const <String>[]);
+  }
+
+  @override
+  Future<({String jobId, int totalItems, List<String> warnings})>
+      retryFailedImportJob({
+    required String jobId,
+    bool enhanceImages = true,
+    bool whiteBackground = true,
+    bool useAiBackgroundRemoval = false,
+  }) async {
+    return (jobId: jobId, totalItems: 1, warnings: const <String>[]);
+  }
+
+  @override
+  Future<({String enhancedImageUrl, bool usedAiBgRemoval, List<String> warnings})>
+      enhanceImportItemImage({
+    required String jobId,
+    required String itemId,
+    bool whiteBackground = true,
+    bool useAiBackgroundRemoval = false,
+  }) async {
+    return (
+      enhancedImageUrl: 'https://example.com/enhanced.webp',
+      usedAiBgRemoval: useAiBackgroundRemoval,
+      warnings: const <String>[],
+    );
+  }
+
+  @override
+  Future<SellerAiChatTurnResult> sendSellerAiChat({
+    required String message,
+    bool createDraftJob = false,
+    List<AiUploadFileInput> images = const <AiUploadFileInput>[],
+  }) async {
+    return SellerAiChatTurnResult(
+      replyEn: 'Prepared draft for "$message".',
+      replyHi: '"$message" के लिए ड्राफ़्ट तैयार है।',
+      createdJobId: createDraftJob ? 'job-chat-1' : null,
+      extractedCount: 1,
+      suggestedNames: const ['Amul Gold Milk'],
+    );
+  }
+
+  @override
+  Future<void> updateDraftItem({
+    required String sellerUid,
+    required ProductImportItem item,
+    required ProductImportItem previous,
+  }) async {
+    final list = _itemsByJob[item.jobId];
+    if (list == null) return;
+    final idx = list.indexWhere((e) => e.itemId == item.itemId);
+    if (idx >= 0) {
+      list[idx] = item;
+      _emit();
+    }
+  }
+
+  @override
+  Future<void> archiveImportJob({
+    required String sellerUid,
+    required ProductImportJob job,
+  }) async {}
+
+  @override
+  Future<({int submittedCount, List<String> rejectedSummaries})>
+      submitJobForReview({
+    required String jobId,
+    List<String>? itemIds,
+  }) async {
+    final list = _itemsByJob[jobId] ?? const <ProductImportItem>[];
+    int count = 0;
+    for (int i = 0; i < list.length; i++) {
+      final it = list[i];
+      if (itemIds == null || itemIds.contains(it.itemId)) {
+        list[i] = it.copyWith(
+          status: ImportJobStatus.pendingAdminReview,
+          sellerConfirmed: true,
+        );
+        count++;
+      }
+    }
+    _emit();
+    return (submittedCount: count, rejectedSummaries: const <String>[]);
+  }
+
+  @override
+  Future<({int processedCount, List<String> publishedProductIds})>
+      adminReviewItems({
+    required String jobId,
+    required String action,
+    required List<String> itemIds,
+    String note = '',
+  }) async {
+    final list = _itemsByJob[jobId] ?? const <ProductImportItem>[];
+    final nextStatus = switch (action) {
+      'approve_and_publish' => ImportJobStatus.published,
+      'approve_only' => ImportJobStatus.approved,
+      'reject' => ImportJobStatus.rejected,
+      _ => ImportJobStatus.needsCorrection,
+    };
+    int count = 0;
+    final pubIds = <String>[];
+    for (int i = 0; i < list.length; i++) {
+      final it = list[i];
+      if (itemIds.contains(it.itemId)) {
+        list[i] = it.copyWith(status: nextStatus);
+        count++;
+        if (nextStatus == ImportJobStatus.published) {
+          pubIds.add('prod-ai-${it.itemId}');
+        }
+      }
+    }
+    _logs.insert(
+      0,
+      ProductAuditLogEntry(
+        logId: 'log-${_logs.length + 1}',
+        jobId: jobId,
+        shopId: list.isNotEmpty ? list.first.shopId : 'shop-1',
+        actorUid: 'admin-1',
+        actorRole: 'admin',
+        action: 'admin_$action',
+        fromStatus: 'PENDING_ADMIN_REVIEW',
+        toStatus: nextStatus.value,
+        details: 'Moderated $count item(s).',
+        timestamp: DateTime.now(),
+      ),
+    );
+    _emit();
+    return (processedCount: count, publishedProductIds: pubIds);
+  }
+
+  @override
+  Future<({int processedCount, List<String> publishedProductIds})>
+      publishApprovedItems({
+    required String jobId,
+    List<String>? itemIds,
+  }) async =>
+      adminReviewItems(
+        jobId: jobId,
+        action: 'approve_and_publish',
+        itemIds: itemIds ?? const <String>[],
+      );
+
+  @override
+  Future<void> saveAiConfig(AiRuntimeConfigModel config) async {
+    _config = config;
+    _emit();
+  }
+}
+
+class FakeSpotlightRepository implements SpotlightRepository {
+  FakeSpotlightRepository([DailySpotlight? initial])
+      : _current = initial ?? const DailySpotlight();
+
+  DailySpotlight _current;
+  final _controller = StreamController<DailySpotlight>.broadcast();
+
+  @override
+  Stream<DailySpotlight> watchDailySpotlight() async* {
+    yield _current;
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<void> saveDailySpotlight({
+    required String adminUid,
+    required DailySpotlight spotlight,
+  }) async {
+    _current = spotlight;
+    _controller.add(_current);
+  }
+}
+
+class FakeBazaarFeedRepository implements BazaarFeedRepository {
+  FakeBazaarFeedRepository([List<BazaarFeedItem> initial = const []])
+      : _items = List<BazaarFeedItem>.from(initial);
+
+  final List<BazaarFeedItem> _items;
+  final _controller = StreamController<List<BazaarFeedItem>>.broadcast();
+
+  void _emit() => _controller.add(List<BazaarFeedItem>.from(_items));
+
+  List<BazaarFeedItem> _sortedByType(BazaarFeedType type, int limit) {
+    final list = _items
+        .where((item) => item.type == type && item.isPublished)
+        .toList()
+      ..sort((a, b) {
+        final prio = b.priority.compareTo(a.priority);
+        if (prio != 0) return prio;
+        final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
+    return list.take(limit).toList();
+  }
+
+  @override
+  Stream<List<BazaarFeedItem>> watchPublishedFeedByType(
+    BazaarFeedType type, {
+    int limit = 25,
+  }) async* {
+    yield _sortedByType(type, limit);
+    yield* _controller.stream.map((_) => _sortedByType(type, limit));
+  }
+
+  @override
+  Stream<List<BazaarFeedItem>> watchAllFeedItems({int limit = 100}) async* {
+    yield _items.take(limit).toList();
+    yield* _controller.stream.map((_) => _items.take(limit).toList());
+  }
+
+  @override
+  Future<String> saveFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+    required bool isNew,
+  }) async {
+    final id = item.feedId.trim().isEmpty
+        ? 'feed-${_items.length + 1}'
+        : item.feedId.trim();
+    final saved = item.feedId.trim().isEmpty
+        ? BazaarFeedItem(
+            feedId: id,
+            type: item.type,
+            title: item.title,
+            titleHi: item.titleHi,
+            summary: item.summary,
+            content: item.content,
+            imageUrl: item.imageUrl,
+            youtubeUrl: item.youtubeUrl,
+            linkedShopId: item.linkedShopId,
+            area: item.area,
+            isPublished: item.isPublished,
+            priority: item.priority,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+          )
+        : item;
+    final idx = _items.indexWhere((e) => e.feedId == id);
+    if (idx >= 0) {
+      _items[idx] = saved;
+    } else {
+      _items.insert(0, saved);
+    }
+    _emit();
+    return id;
+  }
+
+  @override
+  Future<void> deleteFeedItem({
+    required String adminUid,
+    required BazaarFeedItem item,
+  }) async {
+    _items.removeWhere((e) => e.feedId == item.feedId);
+    _emit();
+  }
+}
+

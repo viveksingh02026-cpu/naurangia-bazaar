@@ -8,6 +8,7 @@ import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
+import 'package:naurangia_bazaar/features/seller/ai/seller_ai_assistant_screen.dart';
 import 'package:naurangia_bazaar/features/seller/seller_product_form_dialog.dart';
 import 'package:naurangia_bazaar/features/seller/seller_providers.dart';
 
@@ -89,33 +90,68 @@ class _SellerProductsTabState extends ConsumerState<SellerProductsTab> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
           child: Column(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      decoration: InputDecoration(
-                        hintText: strings.searchHint,
-                        prefixIcon: const Icon(Icons.search_rounded),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final stacked = constraints.maxWidth < 520;
+                  final searchBox = TextField(
+                    decoration: InputDecoration(
+                      hintText: strings.searchHint,
+                      prefixIcon: const Icon(Icons.search_rounded),
+                    ),
+                    onChanged: (v) =>
+                        setState(() => _search = v.trim().toLowerCase()),
+                  );
+                  final actionButtons = Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SellerAiAssistantScreen(
+                              overrideSellerUid: widget.sellerUid,
+                              overrideShopId: widget.shopId,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                        label: Text(
+                          strings.isHindi ? 'AI अपलोड' : 'AI Assist',
+                        ),
                       ),
-                      onChanged: (v) =>
-                          setState(() => _search = v.trim().toLowerCase()),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton.icon(
-                    onPressed: () => showSellerProductFormDialog(
-                      context: context,
-                      ref: ref,
-                      sellerUid: widget.sellerUid,
-                      shopId: widget.shopId,
-                      categories: categories,
-                    ),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(
-                      strings.isHindi ? 'नया जोड़ें' : 'Add New Product',
-                    ),
-                  ),
-                ],
+                      FilledButton.icon(
+                        onPressed: () => showSellerProductFormDialog(
+                          context: context,
+                          ref: ref,
+                          sellerUid: widget.sellerUid,
+                          shopId: widget.shopId,
+                          categories: categories,
+                        ),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(
+                          strings.isHindi ? 'नया जोड़ें' : 'Add New Product',
+                        ),
+                      ),
+                    ],
+                  );
+                  if (stacked) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        searchBox,
+                        const SizedBox(height: 8),
+                        actionButtons,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: searchBox),
+                      const SizedBox(width: 8),
+                      actionButtons,
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 8),
               SingleChildScrollView(

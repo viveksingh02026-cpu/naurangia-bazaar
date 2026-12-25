@@ -54,7 +54,10 @@ firestore-debug.log*
 ui-debug.log*
 node_modules/
 tests/firestore-rules/node_modules/
+functions/node_modules/
+functions/lib/
 .env*
+!functions/.env.example
 
 # Android signing secrets
 /android/key.properties

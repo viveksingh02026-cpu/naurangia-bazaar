@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/core/models/models.dart';
+import 'package:naurangia_bazaar/features/customer/screens/community_feed_screens.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/features/admin/admin_shell_screen.dart';
 import 'package:naurangia_bazaar/features/auth/account_status_screen.dart';
@@ -17,6 +19,7 @@ import 'package:naurangia_bazaar/features/customer/screens/customer_product_deta
 import 'package:naurangia_bazaar/features/customer/screens/customer_search_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_shop_detail_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_shops_screen.dart';
+import 'package:naurangia_bazaar/features/seller/ai/seller_ai_assistant_screen.dart';
 import 'package:naurangia_bazaar/features/seller/seller_shell_screen.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
@@ -156,7 +159,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/compare',
             builder: (context, state) => const CustomerCompareScreen(),
           ),
+          GoRoute(
+            path: '/how-to-use',
+            builder: (context, state) => const CustomerTutorialsScreen(),
+          ),
+          GoRoute(
+            path: '/updates',
+            builder: (context, state) => const CustomerLocalUpdatesScreen(),
+          ),
         ],
+      ),
+      GoRoute(
+        path: '/stories/:feedId',
+        builder: (context, state) {
+          final feedId = state.pathParameters['feedId'] ?? '';
+          final extra = state.extra;
+          return CustomerStoryReaderScreen(
+            feedId: feedId,
+            initialStory: extra is BazaarFeedItem ? extra : null,
+          );
+        },
       ),
       GoRoute(
         path: '/orders/:orderId',
@@ -205,6 +227,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/seller',
         builder: (context, state) => const SellerShellScreen(),
+      ),
+      GoRoute(
+        path: '/seller/ai-assistant',
+        builder: (context, state) => const SellerAiAssistantScreen(),
       ),
     ],
   );

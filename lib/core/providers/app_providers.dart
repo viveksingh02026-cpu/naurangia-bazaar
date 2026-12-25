@@ -1,10 +1,18 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
+import 'package:naurangia_bazaar/core/repositories/ai_listing_repository.dart';
 import 'package:naurangia_bazaar/core/repositories/commerce_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/firestore_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
+
+final aiListingRepositoryProvider = Provider<AiListingRepository>(
+  (ref) => Firebase.apps.isEmpty
+      ? NoopAiListingRepository()
+      : FirebaseAiListingRepository(),
+);
 
 final bazaarImageServiceProvider = Provider<BazaarImageService>(
   (ref) => BazaarImageService(),
@@ -202,3 +210,47 @@ final shopRatingsByShopIdProvider =
       ),
   };
 });
+
+final spotlightRepositoryProvider = Provider<SpotlightRepository>(
+  (ref) => Firebase.apps.isEmpty
+      ? NoopSpotlightRepository()
+      : FirestoreSpotlightRepository(),
+);
+
+final bazaarFeedRepositoryProvider = Provider<BazaarFeedRepository>(
+  (ref) => Firebase.apps.isEmpty
+      ? NoopBazaarFeedRepository()
+      : FirestoreBazaarFeedRepository(),
+);
+
+final dailySpotlightProvider = StreamProvider<DailySpotlight>((ref) {
+  return ref.watch(spotlightRepositoryProvider).watchDailySpotlight();
+});
+
+final sellerStoriesProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
+  return ref
+      .watch(bazaarFeedRepositoryProvider)
+      .watchPublishedFeedByType(BazaarFeedType.sellerStory, limit: 20);
+});
+
+final localUpdatesProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
+  return ref
+      .watch(bazaarFeedRepositoryProvider)
+      .watchPublishedFeedByType(BazaarFeedType.localUpdate, limit: 25);
+});
+
+final areaFilteredLocalUpdatesProvider = Provider<List<BazaarFeedItem>>((ref) {
+  final all = ref.watch(localUpdatesProvider).value ?? const <BazaarFeedItem>[];
+  final selectedArea = ref.watch(selectedAreaIdProvider);
+  if (selectedArea == 'all' || selectedArea.trim().isEmpty) {
+    return all;
+  }
+  return all.where((item) => item.matchesArea(selectedArea)).toList();
+});
+
+final howToUseVideosProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
+  return ref
+      .watch(bazaarFeedRepositoryProvider)
+      .watchPublishedFeedByType(BazaarFeedType.howToUse, limit: 25);
+});
+

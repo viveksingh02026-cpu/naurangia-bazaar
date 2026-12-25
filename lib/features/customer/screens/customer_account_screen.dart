@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/core/config/auth_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
@@ -186,25 +187,35 @@ class CustomerAccountScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      FilledButton.icon(
+                  if (!kEnablePhoneOtpLogin)
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
                         onPressed: () => context.go('/login?next=%2Faccount'),
-                        icon: const Icon(Icons.login_rounded, size: 18),
-                        label: Text(strings.staffLogin),
+                        icon: const Icon(Icons.g_mobiledata_rounded, size: 22),
+                        label: Text(strings.continueWithGoogle),
                       ),
-                      const SizedBox(width: 10),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            context.go('/register?next=%2Faccount'),
-                        icon: const Icon(Icons.person_add_outlined, size: 18),
-                        label: Text(
-                          strings.isHindi ? 'नया खाता' : 'Register',
+                    )
+                  else
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () => context.go('/login?next=%2Faccount'),
+                          icon: const Icon(Icons.login_rounded, size: 18),
+                          label: Text(strings.staffLogin),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 10),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              context.go('/register?next=%2Faccount'),
+                          icon: const Icon(Icons.person_add_outlined, size: 18),
+                          label: Text(
+                            strings.isHindi ? 'नया खाता' : 'Register',
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -462,6 +473,36 @@ class CustomerAccountScreen extends ConsumerWidget {
         Card(
           child: Column(
             children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.ondemand_video_rounded,
+                  color: AppColors.primary,
+                ),
+                title: Text(strings.howToUseApp),
+                subtitle: Text(
+                  strings.howToUseSubtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/how-to-use'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.campaign_rounded,
+                  color: AppColors.primary,
+                ),
+                title: Text(strings.localUpdatesTitle),
+                subtitle: Text(
+                  strings.localUpdatesSubtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/updates'),
+              ),
+              const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.support_agent_rounded, color: AppColors.primary),
                 title: Text(strings.helpSupport),

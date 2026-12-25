@@ -107,7 +107,12 @@
     "/reviews/{reviewId}": { "schema": "Review", "description": "Shop ratings & customer reviews" },
     "/notifications/{notificationId}": { "schema": "Notification", "description": "In-app notifications" },
     "/supportTickets/{ticketId}": { "schema": "SupportTicket", "description": "Help & complaint tickets" },
-    "/settings/{docId}": { "description": "Public market configuration" },
-    "/auditLogs/{logId}": { "description": "Immutable operational & price update audit log" }
+    "/settings/{docId}": { "description": "Public market configuration and Admin AI config" },
+    "/auditLogs/{logId}": { "description": "Immutable operational & price update audit log" },
+    "/product_import_jobs/{jobId}": { "description": "Seller AI bulk import & listing jobs with state machine" },
+    "/product_import_jobs/{jobId}/items/{itemId}": { "description": "Extracted product drafts, image variants, duplicate/missing alerts, and approval state" },
+    "/product_audit_logs/{logId}": { "description": "Immutable AI extraction, image enhancement, confirmation, and publishing audit trail" },
+    "/ai_usage_quotas/{shopId}": { "description": "Server-managed per-shop daily AI & upload rate limits" },
+    "/ai_monthly_usage/{monthKey}": { "description": "Server-managed platform monthly AI token & USD spend tracker" }
   }
 }

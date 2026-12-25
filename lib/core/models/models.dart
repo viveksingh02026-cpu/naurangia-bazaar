@@ -1,10 +1,13 @@
+export 'ai_import_models.dart';
 export 'app_settings.dart';
 export 'app_user.dart';
 export 'area.dart';
 export 'audit_log.dart';
 export 'banner.dart';
 export 'basket_item.dart';
+export 'bazaar_feed_item.dart';
 export 'category.dart';
+export 'daily_spotlight.dart';
 export 'notification_item.dart';
 export 'order.dart';
 export 'product.dart';
