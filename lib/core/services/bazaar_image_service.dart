@@ -20,6 +20,21 @@ enum BazaarImageSlot {
     maxDimension: 720,
     pickMaxDimension: 1000,
     maxEncodedLength: 135000,
+  ),
+  adBanner(
+    maxDimension: 1280,
+    pickMaxDimension: 1600,
+    maxEncodedLength: 250000,
+  ),
+  verificationDoc(
+    maxDimension: 900,
+    pickMaxDimension: 1200,
+    maxEncodedLength: 110000,
+  ),
+  upiQr(
+    maxDimension: 600,
+    pickMaxDimension: 900,
+    maxEncodedLength: 90000,
   );
 
   const BazaarImageSlot({

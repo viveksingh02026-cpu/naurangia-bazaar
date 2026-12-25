@@ -91,6 +91,14 @@ class _BazaarImagePickerFieldState
         return hi ? 'दुकान का फ़ोटो / लोगो' : 'Shop Photo / Logo';
       case BazaarImageSlot.productPhoto:
         return hi ? 'सामान का फ़ोटो' : 'Product Photo';
+      case BazaarImageSlot.adBanner:
+        return hi ? 'ऑफ़र / विज्ञापन बैनर फ़ोटो' : 'Promotional Banner Image';
+      case BazaarImageSlot.verificationDoc:
+        return hi
+            ? 'दुकान सत्यापन दस्तावेज़ फ़ोटो'
+            : 'Shop Verification Document Photo';
+      case BazaarImageSlot.upiQr:
+        return hi ? 'UPI पेमेंट QR कोड फ़ोटो' : 'Shop UPI QR Code Photo';
     }
   }
 
@@ -109,6 +117,18 @@ class _BazaarImagePickerFieldState
         return hi
             ? 'सामान की लाइव फ़ोटो खींचें या गैलरी से अपलोड करें'
             : 'Take a live camera photo or choose a product photo from gallery';
+      case BazaarImageSlot.adBanner:
+        return hi
+            ? 'होम पेज स्लाइडर के लिए चौड़ा बैनर फ़ोटो अपलोड करें'
+            : 'Upload a wide promotional banner photo for the Home slider';
+      case BazaarImageSlot.verificationDoc:
+        return hi
+            ? 'दुकान लाइसेंस, आधार या GST दस्तावेज़ की साफ़ फ़ोटो अपलोड करें'
+            : 'Upload clear photo of shop registration, GST/Udyam, or owner ID';
+      case BazaarImageSlot.upiQr:
+        return hi
+            ? 'ग्राहकों के ऑनलाइन UPI पेमेंट के लिए अपना QR कोड अपलोड करें'
+            : 'Upload your PhonePe / GPay / Paytm QR image for customer checkout';
     }
   }
 

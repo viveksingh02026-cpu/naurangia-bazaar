@@ -19,5 +19,34 @@ final adminProductsProvider = StreamProvider<List<Product>>((ref) {
 });
 
 final adminAuditLogsProvider = StreamProvider<List<AuditLog>>((ref) {
-  return ref.watch(auditLogRepositoryProvider).watchAllAuditLogs(limit: 200);
+  return ref.watch(auditLogRepositoryProvider).watchAllAuditLogs();
+});
+
+final adminAreasProvider = StreamProvider<List<MarketArea>>((ref) {
+  return ref.watch(areaRepositoryProvider).watchAllAreas();
+});
+
+final adminBannersProvider = StreamProvider<List<AdBanner>>((ref) {
+  return ref.watch(bannerRepositoryProvider).watchAllBanners();
+});
+
+final adminOrdersProvider = StreamProvider<List<BazaarOrder>>((ref) {
+  return ref.watch(orderRepositoryProvider).watchAllOrders();
+});
+
+final adminPaymentsProvider = StreamProvider<List<PaymentRecord>>((ref) {
+  return ref.watch(orderRepositoryProvider).watchAllPayments();
+});
+
+final adminReviewsProvider = StreamProvider<List<Review>>((ref) {
+  return ref.watch(reviewRepositoryProvider).watchAllReviews();
+});
+
+final adminNotificationsProvider =
+    StreamProvider<List<AppNotification>>((ref) {
+  return ref.watch(notificationRepositoryProvider).watchAllNotifications();
+});
+
+final adminTicketsProvider = StreamProvider<List<SupportTicket>>((ref) {
+  return ref.watch(supportTicketRepositoryProvider).watchAllTickets();
 });

@@ -15,3 +15,13 @@ final sellerAuditLogsProvider =
     StreamProvider.family<List<AuditLog>, String>((ref, shopId) {
   return ref.watch(auditLogRepositoryProvider).watchShopAuditLogs(shopId);
 });
+
+final sellerOrdersProvider =
+    StreamProvider.family<List<BazaarOrder>, String>((ref, shopId) {
+  return ref.watch(orderRepositoryProvider).watchShopOrders(shopId);
+});
+
+final sellerReviewsProvider =
+    StreamProvider.family<List<Review>, String>((ref, shopId) {
+  return ref.watch(reviewRepositoryProvider).watchPublicShopReviews(shopId);
+});

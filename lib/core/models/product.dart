@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:naurangia_bazaar/core/models/firestore_helpers.dart';
 import 'package:naurangia_bazaar/core/models/stock_status.dart';
+import 'package:naurangia_bazaar/core/models/verification_status.dart';
 
 class Product {
   const Product({
@@ -20,6 +21,13 @@ class Product {
     required this.isActive,
     this.isModeratedBlocked = false,
     this.shopPublic = true,
+    this.mrp,
+    this.availableStockCount = 25,
+    this.imageUrls = const <String>[],
+    this.approvalStatus = ProductApprovalStatus.approved,
+    this.approvalNote = '',
+    this.isFeatured = false,
+    this.orderCount = 0,
     this.createdAt,
     this.updatedAt,
   });
@@ -40,8 +48,40 @@ class Product {
   final bool isActive;
   final bool isModeratedBlocked;
   final bool shopPublic;
+  final double? mrp;
+  final int availableStockCount;
+  final List<String> imageUrls;
+  final ProductApprovalStatus approvalStatus;
+  final String approvalNote;
+  final bool isFeatured;
+  final int orderCount;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  double get effectiveMrp => (mrp != null && mrp! > price) ? mrp! : price;
+  bool get hasDiscount => effectiveMrp > price && price >= 0;
+  int get discountPercent {
+    if (!hasDiscount || effectiveMrp <= 0) return 0;
+    return (((effectiveMrp - price) / effectiveMrp) * 100).round().clamp(1, 95);
+  }
+
+  bool get isPubliclyVisible =>
+      isActive &&
+      !isModeratedBlocked &&
+      shopPublic &&
+      approvalStatus == ProductApprovalStatus.approved;
+
+  List<String> get allImageUrls {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final raw in <String>[imageUrl, ...imageUrls]) {
+      final clean = raw.trim();
+      if (clean.isNotEmpty && seen.add(clean)) {
+        result.add(clean);
+      }
+    }
+    return result;
+  }
 
   String localizedName(String languageCode) {
     if (languageCode == 'hi' && nameHi.trim().isNotEmpty) {
@@ -129,6 +169,23 @@ class Product {
     final quantity = parseDouble(map['quantity'], fallback: 1);
     final unit = (map['unit'] as String? ?? 'pcs').trim();
     final rawKey = (map['comparisonKey'] as String? ?? '').trim();
+    final price = parseDouble(map['price']);
+    final rawMrp = map['mrp'] != null ? parseDouble(map['mrp'], fallback: price) : null;
+    final stockStatus = StockStatus.fromString(map['stockStatus']);
+    final defaultStock = stockStatus == StockStatus.outOfStock
+        ? 0
+        : (stockStatus == StockStatus.lowStock ? 4 : 25);
+    final parsedStock =
+        parseInt(map['availableStockCount'], fallback: defaultStock);
+    final extraImages = (map['imageUrls'] as List<dynamic>? ?? const <dynamic>[])
+        .whereType<String>()
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final approval = ProductApprovalStatus.tryParse(map['approvalStatus']) ??
+        (parseBool(map['isModeratedBlocked'], fallback: false)
+            ? ProductApprovalStatus.rejected
+            : ProductApprovalStatus.pending);
 
     return Product(
       productId: (map['productId'] as String?)?.trim().isNotEmpty == true
@@ -139,10 +196,10 @@ class Product {
       nameHi: (map['nameHi'] as String? ?? '').trim(),
       brand: brand,
       categoryId: (map['categoryId'] as String? ?? '').trim(),
-      price: parseDouble(map['price']),
+      price: price,
       quantity: quantity <= 0 ? 1 : quantity,
       unit: unit.isEmpty ? 'pcs' : unit,
-      stockStatus: StockStatus.fromString(map['stockStatus']),
+      stockStatus: stockStatus,
       imageUrl: (map['imageUrl'] as String? ?? '').trim(),
       description: (map['description'] as String? ?? '').trim(),
       comparisonKey: rawKey.isNotEmpty
@@ -156,6 +213,13 @@ class Product {
       isActive: parseBool(map['isActive'], fallback: true),
       isModeratedBlocked: parseBool(map['isModeratedBlocked'], fallback: false),
       shopPublic: parseBool(map['shopPublic'], fallback: true),
+      mrp: rawMrp != null && rawMrp > price ? rawMrp : null,
+      availableStockCount: parsedStock < 0 ? 0 : parsedStock,
+      imageUrls: extraImages,
+      approvalStatus: approval,
+      approvalNote: (map['approvalNote'] as String? ?? '').trim(),
+      isFeatured: parseBool(map['isFeatured'], fallback: false),
+      orderCount: parseInt(map['orderCount'], fallback: 0),
       createdAt: parseFirestoreDate(map['createdAt']),
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
@@ -177,15 +241,23 @@ class Product {
       'brand': brand,
       'categoryId': categoryId,
       'price': price,
+      'mrp': effectiveMrp,
+      'discountPercent': discountPercent,
       'quantity': quantity,
       'unit': unit,
+      'availableStockCount': availableStockCount,
       'stockStatus': stockStatus.value,
       'imageUrl': imageUrl,
+      'imageUrls': imageUrls,
       'description': description,
       'comparisonKey': effectiveComparisonKey,
       'isActive': isActive,
       'isModeratedBlocked': isModeratedBlocked,
       'shopPublic': shopPublic,
+      'approvalStatus': approvalStatus.value,
+      'approvalNote': approvalNote,
+      'isFeatured': isFeatured,
+      'orderCount': orderCount,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -198,14 +270,21 @@ class Product {
       'brand': brand,
       'categoryId': categoryId,
       'price': price,
+      'mrp': effectiveMrp,
+      'discountPercent': discountPercent,
       'quantity': quantity,
       'unit': unit,
+      'availableStockCount': availableStockCount,
       'stockStatus': stockStatus.value,
       'imageUrl': imageUrl,
+      'imageUrls': imageUrls,
       'description': description,
       'comparisonKey': effectiveComparisonKey,
       'isActive': isActive,
       'shopPublic': shopPublic,
+      'approvalStatus': approvalStatus.value,
+      'approvalNote': approvalNote,
+      'isFeatured': isFeatured,
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -219,15 +298,23 @@ class Product {
       'brand': brand,
       'categoryId': categoryId,
       'price': price,
+      'mrp': effectiveMrp,
+      'discountPercent': discountPercent,
       'quantity': quantity,
       'unit': unit,
+      'availableStockCount': availableStockCount,
       'stockStatus': stockStatus.value,
       'imageUrl': imageUrl,
+      'imageUrls': imageUrls,
       'description': description,
       'comparisonKey': effectiveComparisonKey,
       'isActive': isActive,
       'isModeratedBlocked': isModeratedBlocked,
       'shopPublic': shopPublic,
+      'approvalStatus': approvalStatus.value,
+      'approvalNote': approvalNote,
+      'isFeatured': isFeatured,
+      'orderCount': orderCount,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -239,15 +326,23 @@ class Product {
     String? brand,
     String? categoryId,
     double? price,
+    double? mrp,
+    bool clearMrp = false,
     double? quantity,
     String? unit,
+    int? availableStockCount,
     StockStatus? stockStatus,
     String? imageUrl,
+    List<String>? imageUrls,
     String? description,
     String? comparisonKey,
     bool? isActive,
     bool? isModeratedBlocked,
     bool? shopPublic,
+    ProductApprovalStatus? approvalStatus,
+    String? approvalNote,
+    bool? isFeatured,
+    int? orderCount,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -263,10 +358,13 @@ class Product {
       brand: nextBrand,
       categoryId: categoryId ?? this.categoryId,
       price: price ?? this.price,
+      mrp: clearMrp ? null : (mrp ?? this.mrp),
       quantity: nextQuantity,
       unit: nextUnit,
+      availableStockCount: availableStockCount ?? this.availableStockCount,
       stockStatus: stockStatus ?? this.stockStatus,
       imageUrl: imageUrl ?? this.imageUrl,
+      imageUrls: imageUrls ?? this.imageUrls,
       description: description ?? this.description,
       comparisonKey: comparisonKey ??
           buildComparisonKey(
@@ -278,6 +376,10 @@ class Product {
       isActive: isActive ?? this.isActive,
       isModeratedBlocked: isModeratedBlocked ?? this.isModeratedBlocked,
       shopPublic: shopPublic ?? this.shopPublic,
+      approvalStatus: approvalStatus ?? this.approvalStatus,
+      approvalNote: approvalNote ?? this.approvalNote,
+      isFeatured: isFeatured ?? this.isFeatured,
+      orderCount: orderCount ?? this.orderCount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

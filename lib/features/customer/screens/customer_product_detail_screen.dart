@@ -12,6 +12,7 @@ import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 
 class CustomerProductDetailScreen extends ConsumerWidget {
   const CustomerProductDetailScreen({
@@ -61,6 +62,7 @@ class CustomerProductDetailScreen extends ConsumerWidget {
         shop.whatsapp.trim().isNotEmpty ? shop.whatsapp : shop.phone;
     final inquiryMessage =
         'Namaste ${shop.name}, is ${product.brand} ${product.name} (${product.formattedPack}) at ${AppFormatters.formatPrice(product.price)} available? (Naurangia Bazaar)';
+    final galleryImages = product.allImageUrls;
 
     return Scaffold(
       appBar: AppBar(
@@ -70,19 +72,23 @@ class CustomerProductDetailScreen extends ConsumerWidget {
         ),
         title: Text(strings.productDetails),
         actions: [
-          TextButton(
+          IconButton(
             onPressed: () => ref.read(localeProvider.notifier).toggle(),
-            child: Text(strings.isHindi ? 'English' : 'हिन्दी'),
+            icon: Text(
+              strings.isHindi ? 'EN' : 'हि',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
           ),
           BasketAppBarButton(strings: strings),
         ],
       ),
+      floatingActionButton: const SupportChatFab(),
       body: Center(
         child: ConstrainedBox(
           constraints:
               const BoxConstraints(maxWidth: AppBreakpoints.maxContentWidth),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
             children: [
               Card(
                 child: Padding(
@@ -90,103 +96,88 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: product.imageUrl.trim().isEmpty
-                                ? null
-                                : () => showBazaarImagePreviewDialog(
-                                      context,
-                                      imageUrl: product.imageUrl,
-                                      title:
-                                          '${product.brand} ${product.localizedName(strings.languageCode)}',
-                                      subtitle: product.formattedPack,
-                                    ),
-                            child: BazaarImage(
-                              imageUrl: product.imageUrl,
-                              width: 92,
-                              height: 92,
-                              fallbackIcon: Icons.shopping_bag_outlined,
+                      if (galleryImages.length > 1)
+                        SizedBox(
+                          height: 200,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: galleryImages.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 10),
+                            itemBuilder: (context, i) => InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => showBazaarImagePreviewDialog(
+                                context,
+                                imageUrl: galleryImages[i],
+                                title: product.localizedName(strings.languageCode),
+                              ),
+                              child: BazaarImage(
+                                imageUrl: galleryImages[i],
+                                width: 220,
+                                height: 200,
+                                borderRadius: 14,
+                                fallbackIcon: Icons.shopping_bag_outlined,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  product.brand,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelLarge
-                                      ?.copyWith(color: AppColors.textSecondary),
-                                ),
-                                Text(
-                                  product.localizedName(strings.languageCode),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  '${AppFormatters.formatPrice(product.price)} / ${product.formattedPack}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primaryDark,
+                        )
+                      else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: product.imageUrl.trim().isEmpty
+                                  ? null
+                                  : () => showBazaarImagePreviewDialog(
+                                        context,
+                                        imageUrl: product.imageUrl,
+                                        title:
+                                            '${product.brand} ${product.localizedName(strings.languageCode)}',
+                                        subtitle: product.formattedPack,
                                       ),
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    StockBadge(
-                                      status: product.stockStatus,
-                                      strings: strings,
-                                    ),
-                                    Text(
-                                      '${strings.lastUpdated}: ${AppFormatters.formatRelativeTime(product.updatedAt, languageCode: strings.languageCode)}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                              color: AppColors.textSecondary),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                              child: BazaarImage(
+                                imageUrl: product.imageUrl,
+                                width: 104,
+                                height: 104,
+                                borderRadius: 14,
+                                fallbackIcon: Icons.shopping_bag_outlined,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _ProductHeaderInfo(
+                                product: product,
+                                strings: strings,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (galleryImages.length > 1) ...[
+                        const SizedBox(height: 14),
+                        _ProductHeaderInfo(product: product, strings: strings),
+                      ],
                       if (product.description.isNotEmpty) ...[
                         const SizedBox(height: 14),
                         Text(product.description),
                       ],
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       Wrap(
                         spacing: 10,
                         runSpacing: 10,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          BasketSaveControl(
+                          BasketActionButton(
                             product: product,
                             shop: shop,
                             strings: strings,
                           ),
-                          if (ref.watch(basketByProductIdProvider)
+                          if (ref
+                              .watch(basketByProductIdProvider)
                               .containsKey(product.productId))
                             TextButton.icon(
-                              onPressed: () => context.go('/basket'),
+                              onPressed: () => context.go('/cart'),
                               icon: const Icon(
-                                Icons.shopping_basket_outlined,
+                                Icons.shopping_cart_outlined,
                                 size: 18,
                               ),
                               label: Text(strings.viewBasket),
@@ -197,41 +188,29 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted,
-                          borderRadius: BorderRadius.circular(10),
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(
-                          strings.priceNote,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: AppColors.textSecondary),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.storefront_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                '${shop.localizedName(strings.languageCode)} • ${shop.areaName} (${shop.address})',
+                                style: const TextStyle(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        shop.localizedName(strings.languageCode),
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        shop.landmark.isNotEmpty
-                            ? '${shop.address} • ${shop.landmark}'
-                            : shop.address,
-                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 12),
                       Wrap(
@@ -239,8 +218,7 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                         runSpacing: 10,
                         children: [
                           OutlinedButton.icon(
-                            onPressed: () =>
-                                ContactLauncher.callPhone(shop.phone),
+                            onPressed: () => ContactLauncher.callPhone(shop.phone),
                             icon: const Icon(Icons.call_rounded),
                             label: Text('${strings.callShop}: ${shop.phone}'),
                           ),
@@ -257,7 +235,7 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                           ),
                           TextButton.icon(
                             onPressed: () =>
-                                context.go('/shops/${shop.shopId}'),
+                                context.push('/shops/${shop.shopId}'),
                             icon: const Icon(Icons.storefront_outlined),
                             label: Text(strings.shopDetails),
                           ),
@@ -287,12 +265,12 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                         onTap: isCurrent
                             ? null
                             : () => context
-                                .go('/products/${entry.product.productId}'),
+                                .push('/products/${entry.product.productId}'),
                         title: Row(
                           children: [
                             Expanded(
                               child: Text(
-                                entry.shop.localizedName(strings.languageCode),
+                                '${entry.shop.localizedName(strings.languageCode)} (${entry.shop.areaName})',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -313,7 +291,7 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.secondary,
+                                    color: AppColors.inStock,
                                   ),
                                 ),
                               ),
@@ -331,7 +309,7 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                                 fontWeight: FontWeight.w800,
                                 color: entry.isLowestPrice
                                     ? AppColors.inStock
-                                    : AppColors.textPrimary,
+                                    : AppColors.primary,
                               ),
                         ),
                       ),
@@ -343,6 +321,91 @@ class CustomerProductDetailScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ProductHeaderInfo extends StatelessWidget {
+  const _ProductHeaderInfo({required this.product, required this.strings});
+
+  final Product product;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          product.brand,
+          style: Theme.of(context)
+              .textTheme
+              .labelLarge
+              ?.copyWith(color: AppColors.textSecondary),
+        ),
+        Text(
+          product.localizedName(strings.languageCode),
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              '${AppFormatters.formatPrice(product.price)} / ${product.formattedPack}',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.primary,
+                  ),
+            ),
+            if (product.hasDiscount) ...[
+              Text(
+                AppFormatters.formatPrice(product.effectiveMrp),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  decoration: TextDecoration.lineThrough,
+                  fontSize: 14,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.secondary,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${product.discountPercent}% ${strings.offLabel}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            StockBadge(status: product.stockStatus, strings: strings),
+            Text(
+              '${strings.lastUpdated}: ${AppFormatters.formatRelativeTime(product.updatedAt, languageCode: strings.languageCode)}',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

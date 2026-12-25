@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -22,6 +24,19 @@ class FirebaseAuthRepository implements AuthRepository {
       _firestore.collection('shops');
   CollectionReference<Map<String, dynamic>> get _logs =>
       _firestore.collection('auditLogs');
+  CollectionReference<Map<String, dynamic>> get _notifications =>
+      _firestore.collection('notifications');
+
+  String _resolveLoginEmail(String identifier) {
+    final trimmed = identifier.trim();
+    if (trimmed.contains('@')) {
+      return trimmed.toLowerCase();
+    }
+    if (AppConfig.isValidMobile10(trimmed)) {
+      return AppConfig.mobileAuthEmail(trimmed);
+    }
+    return trimmed;
+  }
 
   @override
   Stream<User?> authStateChanges() => _auth.authStateChanges();
@@ -68,17 +83,18 @@ class FirebaseAuthRepository implements AuthRepository {
     if (existing != null) return existing;
 
     final email = (user.email ?? '').trim().toLowerCase();
-    if (email == 'viveksingh02026@gmail.com' && user.emailVerified) {
+    if (email == AppConfig.superAdminEmail && user.emailVerified) {
       final adminUser = AppUser(
         uid: user.uid,
         email: email,
         displayName: (user.displayName ?? '').trim().isNotEmpty
             ? user.displayName!.trim()
-            : 'Market Admin',
+            : 'Market Super Admin',
         phone: user.phoneNumber ?? '',
-        role: UserRole.admin,
+        role: UserRole.superAdmin,
         shopId: null,
         isActive: true,
+        verificationStatus: VerificationStatus.approved,
       );
       await _users.doc(user.uid).set(adminUser.toCreateFirestoreMap());
       return adminUser;
@@ -91,9 +107,10 @@ class FirebaseAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    final resolvedEmail = _resolveLoginEmail(email);
     try {
       final credential = await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
+        email: resolvedEmail,
         password: password,
       );
       final uid = credential.user?.uid;
@@ -110,18 +127,32 @@ class FirebaseAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     String phone = '',
+    String areaId = 'naurangia',
+    String areaName = 'Naurangia',
   }) async {
-    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedPhone = AppConfig.normalizeMobile10(phone);
+    final rawEmail = email.trim().toLowerCase();
+    final effectiveEmail = rawEmail.isNotEmpty
+        ? rawEmail
+        : (AppConfig.isValidMobile10(normalizedPhone)
+            ? AppConfig.mobileAuthEmail(normalizedPhone)
+            : '');
     final cleanName = displayName.trim();
-    if (normalizedEmail == 'viveksingh02026@gmail.com') {
+    if (effectiveEmail == AppConfig.superAdminEmail) {
       throw const AuthActionException(
         'reserved-email',
         'Please sign in with Google for the admin account.',
       );
     }
+    if (effectiveEmail.isEmpty || !effectiveEmail.contains('@')) {
+      throw const AuthActionException(
+        'invalid-email',
+        'Please provide a valid 10-digit mobile number or email address.',
+      );
+    }
     try {
       final credential = await _auth.createUserWithEmailAndPassword(
-        email: normalizedEmail,
+        email: effectiveEmail,
         password: password,
       );
       final user = credential.user;
@@ -131,13 +162,16 @@ class FirebaseAuthRepository implements AuthRepository {
       }
       final customerUser = AppUser(
         uid: user.uid,
-        email: normalizedEmail,
+        email: effectiveEmail,
         displayName:
-            cleanName.isNotEmpty ? cleanName : normalizedEmail.split('@').first,
-        phone: phone.trim(),
+            cleanName.isNotEmpty ? cleanName : effectiveEmail.split('@').first,
+        phone: normalizedPhone.isNotEmpty ? normalizedPhone : phone.trim(),
         role: UserRole.customer,
         shopId: null,
         isActive: true,
+        areaId: areaId.trim().isEmpty ? 'naurangia' : areaId.trim(),
+        areaName: areaName.trim().isEmpty ? 'Naurangia' : areaName.trim(),
+        verificationStatus: VerificationStatus.approved,
       );
       await _users.doc(user.uid).set(customerUser.toCreateFirestoreMap());
       return customerUser;
@@ -151,6 +185,253 @@ class FirebaseAuthRepository implements AuthRepository {
         'users',
         auth: _auth,
       );
+    }
+  }
+
+  @override
+  Future<AppUser> registerSellerApplication({
+    required String ownerName,
+    required String phone,
+    String email = '',
+    required String password,
+    required String shopName,
+    required String shopAddress,
+    required String areaId,
+    required String areaName,
+    required String categoryId,
+    required String categoryName,
+    String shopPhotoUrl = '',
+    List<String> verificationDocs = const <String>[],
+  }) async {
+    final normalizedPhone = AppConfig.normalizeMobile10(phone);
+    final rawEmail = email.trim().toLowerCase();
+    final effectiveEmail = rawEmail.isNotEmpty
+        ? rawEmail
+        : AppConfig.mobileAuthEmail(normalizedPhone);
+    if (effectiveEmail == AppConfig.superAdminEmail) {
+      throw const AuthActionException(
+        'reserved-email',
+        'Admin email cannot be used for seller registration.',
+      );
+    }
+    try {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: effectiveEmail,
+        password: password,
+      );
+      final user = credential.user;
+      if (user == null) {
+        throw const AuthActionException(
+          'register-failed',
+          'Could not create seller authentication account.',
+        );
+      }
+      await user.updateDisplayName(ownerName.trim());
+
+      final shopRef = _shops.doc();
+      final shopId = shopRef.id;
+      final sellerUser = AppUser(
+        uid: user.uid,
+        email: effectiveEmail,
+        displayName: ownerName.trim(),
+        phone: normalizedPhone.isNotEmpty ? normalizedPhone : phone.trim(),
+        role: UserRole.seller,
+        shopId: shopId,
+        requestedShopId: shopId,
+        isActive: true,
+        areaId: areaId.trim().isEmpty ? 'naurangia' : areaId.trim(),
+        areaName: areaName.trim().isEmpty ? 'Naurangia' : areaName.trim(),
+        verificationStatus: VerificationStatus.pending,
+      );
+      final pendingShop = Shop(
+        shopId: shopId,
+        name: shopName.trim(),
+        ownerName: ownerName.trim(),
+        phone: normalizedPhone.isNotEmpty ? normalizedPhone : phone.trim(),
+        whatsapp: normalizedPhone.isNotEmpty ? normalizedPhone : phone.trim(),
+        address: shopAddress.trim(),
+        imageUrl: shopPhotoUrl.trim(),
+        isOpen: true,
+        isApproved: false,
+        isActive: true,
+        sellerUid: user.uid,
+        areaId: sellerUser.areaId,
+        areaName: sellerUser.areaName,
+        categoryId: categoryId.trim(),
+        categoryName: categoryName.trim(),
+        verificationStatus: VerificationStatus.pending,
+        verificationDocs: verificationDocs,
+      );
+
+      final batch = _firestore.batch();
+      batch.set(_users.doc(user.uid), sellerUser.toCreateFirestoreMap());
+      batch.set(shopRef, pendingShop.toSellerApplicationCreateMap());
+      batch.set(
+        shopRef.collection('private').doc('verification'),
+        ShopVerificationInfo(
+          shopId: shopId,
+          sellerUid: user.uid,
+          verificationDocs: verificationDocs,
+          rejectionReason: '',
+        ).toCreateFirestoreMap(),
+      );
+
+      final notifRef = _notifications.doc();
+      batch.set(
+        notifRef,
+        AppNotification(
+          notificationId: notifRef.id,
+          recipientRole: 'admin',
+          shopId: shopId,
+          title: 'New Seller Registration: ${shopName.trim()}',
+          body: '${ownerName.trim()} (${sellerUser.areaName}) submitted shop details for approval.',
+          type: 'approval',
+          relatedId: shopId,
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+      return sellerUser;
+    } on FirebaseAuthException catch (e) {
+      throw AuthActionException(e.code, _friendlyAuthError(e));
+    } catch (err) {
+      if (err is AuthActionException) rethrow;
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.create,
+        'shops',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<PhoneOtpChallenge> sendPhoneOtp({required String phone10}) async {
+    final normalized = AppConfig.normalizeMobile10(phone10);
+    if (!AppConfig.isValidMobile10(normalized)) {
+      throw const AuthActionException(
+        'invalid-phone-number',
+        'Enter a valid 10-digit Indian mobile number.',
+      );
+    }
+    final e164 = '+91$normalized';
+    try {
+      if (kIsWeb) {
+        final confirmation = await _auth.signInWithPhoneNumber(e164);
+        return PhoneOtpChallenge(webConfirmationResult: confirmation);
+      }
+
+      final completer = Completer<PhoneOtpChallenge>();
+      await _auth.verifyPhoneNumber(
+        phoneNumber: e164,
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          if (!completer.isCompleted) {
+            await _auth.signInWithCredential(credential);
+            completer.complete(const PhoneOtpChallenge(verificationId: ''));
+          }
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          if (!completer.isCompleted) {
+            completer.completeError(
+              AuthActionException(e.code, _friendlyAuthError(e)),
+            );
+          }
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          if (!completer.isCompleted) {
+            completer.complete(
+              PhoneOtpChallenge(verificationId: verificationId),
+            );
+          }
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          if (!completer.isCompleted) {
+            completer.complete(
+              PhoneOtpChallenge(verificationId: verificationId),
+            );
+          }
+        },
+      );
+      return await completer.future;
+    } on FirebaseAuthException catch (e) {
+      throw AuthActionException(e.code, _friendlyAuthError(e));
+    }
+  }
+
+  @override
+  Future<AppUser?> completePhoneOtpSignIn({
+    required PhoneOtpChallenge challenge,
+    required String smsCode,
+    String displayName = '',
+    String areaId = 'naurangia',
+    String areaName = 'Naurangia',
+  }) async {
+    try {
+      UserCredential credential;
+      if (challenge.webConfirmationResult != null) {
+        credential = await challenge.webConfirmationResult!.confirm(smsCode);
+      } else {
+        final vid = challenge.verificationId;
+        if (vid == null || vid.isEmpty) {
+          return await fetchUserProfile(_auth.currentUser?.uid ?? '');
+        }
+        final phoneCred = PhoneAuthProvider.credential(
+          verificationId: vid,
+          smsCode: smsCode.trim(),
+        );
+        credential = await _auth.signInWithCredential(phoneCred);
+      }
+
+      final user = credential.user;
+      if (user == null) return null;
+      final existing = await fetchUserProfile(user.uid);
+      if (existing != null) return existing;
+
+      final normalizedPhone = AppConfig.normalizeMobile10(
+        user.phoneNumber ?? '',
+      );
+      final cleanName = displayName.trim().isNotEmpty
+          ? displayName.trim()
+          : (normalizedPhone.isNotEmpty
+              ? 'Shopper $normalizedPhone'
+              : 'Naurangia Shopper');
+      final fallbackEmail = AppConfig.isValidMobile10(normalizedPhone)
+          ? AppConfig.mobileAuthEmail(normalizedPhone)
+          : '${user.uid}@user.naurangiabazaar.in';
+
+      final customerUser = AppUser(
+        uid: user.uid,
+        email: (user.email ?? '').trim().isNotEmpty
+            ? user.email!.trim().toLowerCase()
+            : fallbackEmail,
+        displayName: cleanName,
+        phone: normalizedPhone,
+        role: UserRole.customer,
+        shopId: null,
+        isActive: true,
+        areaId: areaId.trim().isEmpty ? 'naurangia' : areaId.trim(),
+        areaName: areaName.trim().isEmpty ? 'Naurangia' : areaName.trim(),
+        verificationStatus: VerificationStatus.approved,
+      );
+      await _users.doc(user.uid).set(customerUser.toCreateFirestoreMap());
+      return customerUser;
+    } on FirebaseAuthException catch (e) {
+      throw AuthActionException(e.code, _friendlyAuthError(e));
+    }
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String identifierOrEmail) async {
+    final trimmed = identifierOrEmail.trim();
+    if (!trimmed.contains('@')) {
+      throw const AuthActionException(
+        'mobile-reset-unsupported',
+        'Password reset emails can only be sent to a registered email address. If you registered with mobile only, contact the Market Admin for assistance.',
+      );
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: trimmed.toLowerCase());
+    } on FirebaseAuthException catch (e) {
+      throw AuthActionException(e.code, _friendlyAuthError(e));
     }
   }
 
@@ -174,7 +455,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
       final normalizedEmail = (user.email ?? '').trim().toLowerCase();
       if (normalizedEmail.isEmpty ||
-          normalizedEmail == 'viveksingh02026@gmail.com') {
+          normalizedEmail == AppConfig.superAdminEmail) {
         return null;
       }
 
@@ -188,11 +469,40 @@ class FirebaseAuthRepository implements AuthRepository {
         role: UserRole.customer,
         shopId: null,
         isActive: true,
+        verificationStatus: VerificationStatus.approved,
       );
       await _users.doc(user.uid).set(customerUser.toCreateFirestoreMap());
       return customerUser;
     } on FirebaseAuthException catch (e) {
       throw AuthActionException(e.code, _friendlyAuthError(e));
+    }
+  }
+
+  @override
+  Future<void> updateCustomerProfile({
+    required String uid,
+    required String displayName,
+    required String phone,
+    required String areaId,
+    required String areaName,
+  }) async {
+    try {
+      await _users.doc(uid).update(<String, dynamic>{
+        'displayName': displayName.trim(),
+        'phone': AppConfig.normalizeMobile10(phone).isNotEmpty
+            ? AppConfig.normalizeMobile10(phone)
+            : phone.trim(),
+        'areaId': areaId.trim().isEmpty ? 'naurangia' : areaId.trim(),
+        'areaName': areaName.trim().isEmpty ? 'Naurangia' : areaName.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'users/$uid',
+        auth: _auth,
+      );
     }
   }
 
@@ -238,11 +548,12 @@ class FirebaseAuthRepository implements AuthRepository {
         'Every seller must be assigned to a verified shop.',
       );
     }
+    final resolvedEmail = _resolveLoginEmail(email);
     try {
       final secondaryApp = await AppConfig.getSecondaryProvisioningApp();
       final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
       final cred = await secondaryAuth.createUserWithEmailAndPassword(
-        email: email.trim(),
+        email: resolvedEmail,
         password: password,
       );
       final sellerUid = cred.user?.uid;
@@ -257,15 +568,19 @@ class FirebaseAuthRepository implements AuthRepository {
 
       final sellerUser = AppUser(
         uid: sellerUid,
-        email: email.trim(),
+        email: resolvedEmail,
         displayName: displayName.trim(),
         phone: phone.trim(),
         role: UserRole.seller,
         shopId: shopId.trim(),
         isActive: true,
+        verificationStatus: VerificationStatus.approved,
       );
 
-      final shopSnap = await _shops.doc(shopId.trim()).get();
+      final shopRef = _shops.doc(shopId.trim());
+      final privateRef = shopRef.collection('private').doc('verification');
+      final shopSnap = await shopRef.get();
+      final privateSnap = await privateRef.get();
       final priorSellerUid = (shopSnap.data()?['sellerUid'] as String?)?.trim();
 
       final batch = _firestore.batch();
@@ -274,14 +589,21 @@ class FirebaseAuthRepository implements AuthRepository {
           priorSellerUid != sellerUid) {
         batch.update(_users.doc(priorSellerUid), <String, dynamic>{
           'isActive': false,
+          'verificationStatus': VerificationStatus.suspended.value,
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
       batch.set(_users.doc(sellerUid), sellerUser.toCreateFirestoreMap());
-      batch.update(_shops.doc(shopId.trim()), <String, dynamic>{
+      batch.update(shopRef, <String, dynamic>{
         'sellerUid': sellerUid,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      if (privateSnap.exists) {
+        batch.update(privateRef, <String, dynamic>{
+          'sellerUid': sellerUid,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
       final logRef = _logs.doc();
       batch.set(
         logRef,
@@ -342,10 +664,16 @@ class FirebaseAuthRepository implements AuthRepository {
       final batch = _firestore.batch();
       final updates = <String, dynamic>{
         'isActive': isActive,
+        'verificationStatus': isActive
+            ? VerificationStatus.approved.value
+            : VerificationStatus.suspended.value,
         'updatedAt': FieldValue.serverTimestamp(),
       };
       if (hasReassignShop) {
-        final shopSnap = await _shops.doc(normalizedShopId).get();
+        final shopRef = _shops.doc(normalizedShopId);
+        final privateRef = shopRef.collection('private').doc('verification');
+        final shopSnap = await shopRef.get();
+        final privateSnap = await privateRef.get();
         final priorSellerUid =
             (shopSnap.data()?['sellerUid'] as String?)?.trim();
         if (priorSellerUid != null &&
@@ -353,14 +681,21 @@ class FirebaseAuthRepository implements AuthRepository {
             priorSellerUid != targetUid) {
           batch.update(_users.doc(priorSellerUid), <String, dynamic>{
             'isActive': false,
+            'verificationStatus': VerificationStatus.suspended.value,
             'updatedAt': FieldValue.serverTimestamp(),
           });
         }
         updates['shopId'] = normalizedShopId;
-        batch.update(_shops.doc(normalizedShopId), <String, dynamic>{
+        batch.update(shopRef, <String, dynamic>{
           'sellerUid': targetUid,
           'updatedAt': FieldValue.serverTimestamp(),
         });
+        if (privateSnap.exists) {
+          batch.update(privateRef, <String, dynamic>{
+            'sellerUid': targetUid,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
       }
       batch.update(_users.doc(targetUid), updates);
 
@@ -392,6 +727,45 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<void> updateUserRole({
+    required String superAdminUid,
+    required String targetUid,
+    required UserRole newRole,
+    required bool isActive,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.update(_users.doc(targetUid), <String, dynamic>{
+        'role': newRole.value,
+        'isActive': isActive,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: superAdminUid,
+          actorRole: UserRole.admin,
+          action: 'role_update',
+          entityType: 'user',
+          entityId: targetUid,
+          summary: 'Super Admin updated user $targetUid role to ${newRole.value}',
+          newValue: 'role=${newRole.value}, active=$isActive',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'users/$targetUid',
+        auth: _auth,
+      );
+    }
+  }
+
   @visibleForTesting
   static String mapFirebaseAuthError(FirebaseAuthException e) =>
       _friendlyAuthError(e);
@@ -401,15 +775,20 @@ class FirebaseAuthRepository implements AuthRepository {
       case 'invalid-credential':
       case 'wrong-password':
       case 'user-not-found':
-        return 'Invalid email or password. Please check your credentials.';
+        return 'Invalid email/mobile or password. Please check your credentials.';
       case 'user-disabled':
         return 'This account has been disabled. Please contact the market admin.';
       case 'email-already-in-use':
-        return 'An account already exists with this email address.';
+        return 'An account already exists with this mobile number or email address.';
       case 'weak-password':
         return 'Password must be at least 6 characters long.';
       case 'operation-not-allowed':
-        return 'Email/Password sign-in is not yet enabled in Authentication providers for this project.';
+        return 'This sign-in provider (such as SMS OTP) is not enabled on this project yet. Use Mobile + Password or Google Sign-In.';
+      case 'billing-not-enabled':
+      case 'quota-exceeded':
+        return 'Free SMS OTP quota is unavailable on the free plan right now. Please use Mobile + Password or Google Sign-In.';
+      case 'invalid-verification-code':
+        return 'Incorrect OTP code. Please check the 6-digit SMS code.';
       case 'too-many-requests':
         return 'Too many attempts. Please wait a minute and try again.';
       case 'popup-closed-by-user':
@@ -446,6 +825,10 @@ class FirestoreShopRepository implements ShopRepository {
 
   CollectionReference<Map<String, dynamic>> get _shops =>
       _firestore.collection('shops');
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _firestore.collection('users');
+  CollectionReference<Map<String, dynamic>> get _notifications =>
+      _firestore.collection('notifications');
   CollectionReference<Map<String, dynamic>> get _logs =>
       _firestore.collection('auditLogs');
 
@@ -499,6 +882,26 @@ class FirestoreShopRepository implements ShopRepository {
   }
 
   @override
+  Stream<ShopVerificationInfo?> watchShopVerification(String shopId) {
+    return _shops
+        .doc(shopId)
+        .collection('private')
+        .doc('verification')
+        .snapshots()
+        .map((snap) {
+      if (!snap.exists) return null;
+      return ShopVerificationInfo.fromDocument(snap, fallbackShopId: shopId);
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.get,
+        'shops/$shopId/private/verification',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
   Future<String> createShop({
     required String adminUid,
     required Shop shop,
@@ -524,10 +927,29 @@ class FirestoreShopRepository implements ShopRepository {
         isApproved: shop.isApproved,
         isActive: shop.isActive,
         sellerUid: shop.sellerUid,
+        areaId: shop.areaId,
+        areaName: shop.areaName,
+        categoryId: shop.categoryId,
+        categoryName: shop.categoryName,
+        verificationStatus: shop.isApproved
+            ? VerificationStatus.approved
+            : VerificationStatus.pending,
+        verificationDocs: shop.verificationDocs,
+        upiId: shop.upiId,
+        upiQrUrl: shop.upiQrUrl,
       );
 
       final batch = _firestore.batch();
       batch.set(docRef, toSave.toCreateFirestoreMap());
+      batch.set(
+        docRef.collection('private').doc('verification'),
+        ShopVerificationInfo(
+          shopId: docRef.id,
+          sellerUid: shop.sellerUid,
+          verificationDocs: shop.verificationDocs,
+          rejectionReason: shop.rejectionReason.trim(),
+        ).toCreateFirestoreMap(),
+      );
       final logRef = _logs.doc();
       batch.set(
         logRef,
@@ -580,6 +1002,15 @@ class FirestoreShopRepository implements ShopRepository {
         'isApproved': shop.isApproved,
         'isActive': shop.isActive,
         'sellerUid': shop.sellerUid,
+        'areaId': shop.areaId,
+        'areaName': shop.areaName,
+        'categoryId': shop.categoryId,
+        'categoryName': shop.categoryName,
+        'verificationStatus': shop.effectiveVerificationStatus.value,
+        'rejectionReason': FieldValue.delete(),
+        'verificationDocs': FieldValue.delete(),
+        'upiId': shop.upiId,
+        'upiQrUrl': shop.upiQrUrl,
         'updatedAt': FieldValue.serverTimestamp(),
       });
       final shopProducts = await _firestore
@@ -657,15 +1088,78 @@ class FirestoreShopRepository implements ShopRepository {
     required Shop shop,
     required bool isApproved,
     required bool isActive,
+    VerificationStatus? verificationStatus,
+    String rejectionReason = '',
   }) async {
-    final updated = shop.copyWith(isApproved: isApproved, isActive: isActive);
+    final resolvedVerification = verificationStatus ??
+        (isApproved
+            ? (isActive ? VerificationStatus.approved : VerificationStatus.suspended)
+            : (rejectionReason.trim().isNotEmpty
+                ? VerificationStatus.rejected
+                : VerificationStatus.pending));
+    final updated = shop.copyWith(
+      isApproved: isApproved,
+      isActive: isActive,
+      verificationStatus: resolvedVerification,
+      rejectionReason: rejectionReason.trim(),
+    );
     await updateShopByAdmin(
       adminUid: adminUid,
       shop: updated,
       action: 'shop_status',
       summary:
-          'Updated shop ${shop.name}: approved=$isApproved, active=$isActive',
+          'Updated shop ${shop.name}: approved=$isApproved, active=$isActive (${resolvedVerification.value})',
     );
+
+    final privateRef =
+        _shops.doc(shop.shopId).collection('private').doc('verification');
+    final privateSnap = await privateRef.get();
+    final verificationPayload = <String, dynamic>{
+      'shopId': shop.shopId,
+      'sellerUid': shop.sellerUid,
+      'rejectionReason': rejectionReason.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (!privateSnap.exists || shop.verificationDocs.isNotEmpty) {
+      verificationPayload['verificationDocs'] = shop.verificationDocs;
+    }
+
+    final batch = _firestore.batch();
+    batch.set(
+      privateRef,
+      verificationPayload,
+      SetOptions(merge: true),
+    );
+    if (shop.sellerUid != null && shop.sellerUid!.trim().isNotEmpty) {
+      final sellerUid = shop.sellerUid!.trim();
+      batch.update(_users.doc(sellerUid), <String, dynamic>{
+        'shopId': shop.shopId,
+        'isActive': isActive,
+        'verificationStatus': resolvedVerification.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      final notifRef = _notifications.doc();
+      batch.set(
+        notifRef,
+        AppNotification(
+          notificationId: notifRef.id,
+          recipientUid: sellerUid,
+          recipientRole: 'seller',
+          shopId: shop.shopId,
+          title: isApproved && isActive
+              ? 'Shop Approved — ${shop.name}'
+              : 'Shop Status Updated — ${shop.name}',
+          body: isApproved && isActive
+              ? 'Your seller verification is approved! Add your products now.'
+              : (rejectionReason.trim().isNotEmpty
+                  ? 'Application status: ${resolvedVerification.value}. Note: ${rejectionReason.trim()}'
+                  : 'Your shop visibility changed (${resolvedVerification.value}).'),
+          type: 'approval',
+          relatedId: shop.shopId,
+        ).toCreateFirestoreMap(),
+      );
+    }
+    await batch.commit();
   }
 }
 
@@ -766,6 +1260,38 @@ class FirestoreCategoryRepository implements CategoryRepository {
       );
     }
   }
+
+  @override
+  Future<void> deleteCategory({
+    required String adminUid,
+    required MarketCategory category,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.delete(_categories.doc(category.categoryId));
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: 'category_delete',
+          entityType: 'category',
+          entityId: category.categoryId,
+          summary: 'Deleted category ${category.nameEn}',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'categories/${category.categoryId}',
+        auth: _auth,
+      );
+    }
+  }
 }
 
 class FirestoreProductRepository implements ProductRepository {
@@ -780,6 +1306,10 @@ class FirestoreProductRepository implements ProductRepository {
 
   CollectionReference<Map<String, dynamic>> get _products =>
       _firestore.collection('products');
+  CollectionReference<Map<String, dynamic>> get _shops =>
+      _firestore.collection('shops');
+  CollectionReference<Map<String, dynamic>> get _notifications =>
+      _firestore.collection('notifications');
   CollectionReference<Map<String, dynamic>> get _logs =>
       _firestore.collection('auditLogs');
 
@@ -789,6 +1319,7 @@ class FirestoreProductRepository implements ProductRepository {
         .where('isActive', isEqualTo: true)
         .where('isModeratedBlocked', isEqualTo: false)
         .where('shopPublic', isEqualTo: true)
+        .where('approvalStatus', isEqualTo: 'approved')
         .orderBy('updatedAt', descending: true)
         .snapshots()
         .map((snap) => snap.docs.map(Product.fromDocument).toList())
@@ -862,14 +1393,41 @@ class FirestoreProductRepository implements ProductRepository {
       final docRef = product.productId.trim().isEmpty
           ? _products.doc()
           : _products.doc(product.productId.trim());
-      final shopSnap = await _firestore
-          .collection('shops')
-          .doc(product.shopId)
-          .get();
+      final shopSnap = await _shops.doc(product.shopId).get();
       final shopData = shopSnap.data();
       final shopPublic = shopData != null &&
           shopData['isApproved'] == true &&
           shopData['isActive'] == true;
+
+      final catalogIdentityChanged = previous != null &&
+          (product.name.trim() != previous.name.trim() ||
+              product.nameHi.trim() != previous.nameHi.trim() ||
+              product.brand.trim() != previous.brand.trim() ||
+              product.categoryId.trim() != previous.categoryId.trim() ||
+              product.quantity != previous.quantity ||
+              product.unit.trim() != previous.unit.trim() ||
+              product.description.trim() != previous.description.trim() ||
+              product.imageUrl.trim() != previous.imageUrl.trim() ||
+              !listEquals(product.imageUrls, previous.imageUrls));
+
+      final ProductApprovalStatus nextApproval;
+      if (actorRole.isAdminLevel) {
+        nextApproval = product.approvalStatus;
+      } else if (isNew ||
+          catalogIdentityChanged ||
+          previous.approvalStatus == ProductApprovalStatus.rejected ||
+          previous.approvalStatus == ProductApprovalStatus.changesRequested) {
+        nextApproval = ProductApprovalStatus.pending;
+      } else {
+        nextApproval = previous.approvalStatus;
+      }
+
+      final isSellerQuickEdit = !isNew &&
+          !actorRole.isAdminLevel &&
+          !catalogIdentityChanged &&
+          previous.approvalStatus == nextApproval &&
+          previous.approvalStatus != ProductApprovalStatus.rejected;
+
       final toSave = Product(
         productId: docRef.id,
         shopId: product.shopId,
@@ -878,21 +1436,48 @@ class FirestoreProductRepository implements ProductRepository {
         brand: product.brand,
         categoryId: product.categoryId,
         price: product.price,
+        mrp: product.mrp,
         quantity: product.quantity,
         unit: product.unit,
+        availableStockCount: product.availableStockCount,
         stockStatus: product.stockStatus,
         imageUrl: product.imageUrl,
+        imageUrls: product.imageUrls,
         description: product.description,
         isActive: product.isActive,
         isModeratedBlocked: product.isModeratedBlocked,
         shopPublic: shopPublic,
+        approvalStatus: nextApproval,
+        approvalNote: nextApproval == ProductApprovalStatus.pending
+            ? ''
+            : (isSellerQuickEdit
+                ? previous.approvalNote
+                : product.approvalNote),
+        isFeatured: actorRole.isAdminLevel
+            ? product.isFeatured
+            : (previous?.isFeatured ?? false),
+        orderCount: previous?.orderCount ?? product.orderCount,
       );
 
       final batch = _firestore.batch();
       if (isNew) {
         batch.set(docRef, toSave.toCreateFirestoreMap());
+      } else if (isSellerQuickEdit) {
+        batch.update(docRef, <String, dynamic>{
+          'price': toSave.price,
+          'mrp': toSave.effectiveMrp,
+          'discountPercent': toSave.discountPercent,
+          'availableStockCount': toSave.availableStockCount,
+          'stockStatus': toSave.stockStatus.value,
+          'isActive': toSave.isActive,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       } else {
-        batch.update(docRef, toSave.toUpdateFirestoreMap());
+        final updateMap = toSave.toUpdateFirestoreMap();
+        if (!actorRole.isAdminLevel) {
+          updateMap.remove('isFeatured');
+        }
+        batch.update(docRef, updateMap);
       }
 
       final logRef = _logs.doc();
@@ -908,7 +1493,7 @@ class FirestoreProductRepository implements ProductRepository {
         AuditLog(
           logId: logRef.id,
           actorUid: actorUid,
-          actorRole: actorRole,
+          actorRole: actorRole.isAdminLevel ? UserRole.admin : UserRole.seller,
           action: action,
           entityType: 'product',
           entityId: docRef.id,
@@ -923,6 +1508,27 @@ class FirestoreProductRepository implements ProductRepository {
           newValue: '₹${toSave.price} | ${toSave.stockStatus.value}',
         ).toCreateFirestoreMap(),
       );
+
+      if (!actorRole.isAdminLevel &&
+          nextApproval == ProductApprovalStatus.pending) {
+        final notifRef = _notifications.doc();
+        batch.set(
+          notifRef,
+          AppNotification(
+            notificationId: notifRef.id,
+            recipientRole: 'admin',
+            shopId: toSave.shopId,
+            title: isNew
+                ? 'New Product Pending Approval'
+                : 'Updated Product Pending Approval',
+            body:
+                '${toSave.brand} ${toSave.name} (${toSave.formattedPack}) awaits moderation.',
+            type: 'approval',
+            relatedId: docRef.id,
+          ).toCreateFirestoreMap(),
+        );
+      }
+
       await batch.commit();
       return docRef.id;
     } catch (err) {
@@ -942,14 +1548,33 @@ class FirestoreProductRepository implements ProductRepository {
     required Product previous,
     required double newPrice,
     required StockStatus newStockStatus,
+    double? newMrp,
+    int? newAvailableStockCount,
   }) async {
     try {
       final batch = _firestore.batch();
-      batch.update(_products.doc(previous.productId), <String, dynamic>{
+      final effectiveMrp = (newMrp != null && newMrp > newPrice)
+          ? newMrp
+          : (previous.mrp != null && previous.mrp! > newPrice
+              ? previous.mrp!
+              : newPrice);
+      final discountPercent = effectiveMrp > newPrice && effectiveMrp > 0
+          ? (((effectiveMrp - newPrice) / effectiveMrp) * 100)
+              .round()
+              .clamp(1, 95)
+          : 0;
+      final updates = <String, dynamic>{
         'price': newPrice,
+        'mrp': effectiveMrp,
+        'discountPercent': discountPercent,
         'stockStatus': newStockStatus.value,
         'updatedAt': FieldValue.serverTimestamp(),
-      });
+      };
+      if (newAvailableStockCount != null) {
+        updates['availableStockCount'] =
+            newAvailableStockCount < 0 ? 0 : newAvailableStockCount;
+      }
+      batch.update(_products.doc(previous.productId), updates);
 
       final priceChanged = previous.price != newPrice;
       final logRef = _logs.doc();
@@ -958,7 +1583,7 @@ class FirestoreProductRepository implements ProductRepository {
         AuditLog(
           logId: logRef.id,
           actorUid: actorUid,
-          actorRole: actorRole,
+          actorRole: actorRole.isAdminLevel ? UserRole.admin : UserRole.seller,
           action: priceChanged ? 'price_update' : 'stock_update',
           entityType: 'product',
           entityId: previous.productId,
@@ -982,6 +1607,83 @@ class FirestoreProductRepository implements ProductRepository {
   }
 
   @override
+  Future<void> toggleProductActive({
+    required String actorUid,
+    required UserRole actorRole,
+    required Product product,
+    required bool isActive,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.update(_products.doc(product.productId), <String, dynamic>{
+        'isActive': isActive,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actorUid,
+          actorRole: actorRole.isAdminLevel ? UserRole.admin : UserRole.seller,
+          action: 'product_edit',
+          entityType: 'product',
+          entityId: product.productId,
+          shopId: product.shopId,
+          productId: product.productId,
+          summary:
+              '${isActive ? "Activated" : "Deactivated"} ${product.brand} ${product.name}',
+          previousValue: 'isActive=${product.isActive}',
+          newValue: 'isActive=$isActive',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'products/${product.productId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteProduct({
+    required String actorUid,
+    required UserRole actorRole,
+    required Product product,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.delete(_products.doc(product.productId));
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actorUid,
+          actorRole: actorRole.isAdminLevel ? UserRole.admin : UserRole.seller,
+          action: 'product_delete',
+          entityType: 'product',
+          entityId: product.productId,
+          shopId: product.shopId,
+          summary: 'Deleted product ${product.brand} ${product.name}',
+          previousValue: '₹${product.price}',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'products/${product.productId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
   Future<void> moderateProduct({
     required String adminUid,
     required Product product,
@@ -992,6 +1694,9 @@ class FirestoreProductRepository implements ProductRepository {
       batch.update(_products.doc(product.productId), <String, dynamic>{
         'isActive': isActive,
         'isModeratedBlocked': !isActive,
+        'approvalStatus': isActive
+            ? ProductApprovalStatus.approved.value
+            : ProductApprovalStatus.rejected.value,
         'updatedAt': FieldValue.serverTimestamp(),
       });
       final logRef = _logs.doc();
@@ -1010,6 +1715,88 @@ class FirestoreProductRepository implements ProductRepository {
               '${isActive ? "Approved/Enabled" : "Disabled"} product ${product.name}',
           previousValue: 'isActive=${product.isActive}',
           newValue: 'isActive=$isActive',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'products/${product.productId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> reviewProductApproval({
+    required String adminUid,
+    required Product product,
+    required ProductApprovalStatus status,
+    String note = '',
+    bool? isFeatured,
+  }) async {
+    try {
+      final isApproved = status == ProductApprovalStatus.approved;
+      final isRejected = status == ProductApprovalStatus.rejected;
+      final batch = _firestore.batch();
+      final updates = <String, dynamic>{
+        'approvalStatus': status.value,
+        'approvalNote': note.trim(),
+        'isModeratedBlocked': isRejected,
+        'isActive': isApproved ? true : product.isActive,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (isFeatured != null) {
+        updates['isFeatured'] = isFeatured;
+      }
+      batch.update(_products.doc(product.productId), updates);
+
+      final shopSnap = await _shops.doc(product.shopId).get();
+      final sellerUid = (shopSnap.data()?['sellerUid'] as String?)?.trim();
+      if (sellerUid != null && sellerUid.isNotEmpty) {
+        final notifRef = _notifications.doc();
+        batch.set(
+          notifRef,
+          AppNotification(
+            notificationId: notifRef.id,
+            recipientUid: sellerUid,
+            recipientRole: 'seller',
+            shopId: product.shopId,
+            title: isApproved
+                ? 'Product Approved: ${product.name}'
+                : 'Product Review Update: ${product.name}',
+            body: isApproved
+                ? '${product.brand} ${product.name} is now live in Naurangia Bazaar.'
+                : (note.trim().isNotEmpty
+                    ? 'Status: ${status.value} — ${note.trim()}'
+                    : 'Admin updated approval status to ${status.value}.'),
+            type: 'approval',
+            relatedId: product.productId,
+          ).toCreateFirestoreMap(),
+        );
+      }
+
+      final rawSummary =
+          'Admin set ${product.name} approval to ${status.value}${note.trim().isNotEmpty ? " (${note.trim()})" : ""}';
+      final boundedSummary = rawSummary.length > 290
+          ? '${rawSummary.substring(0, 287)}...'
+          : rawSummary;
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: 'product_approval',
+          entityType: 'product',
+          entityId: product.productId,
+          shopId: product.shopId,
+          productId: product.productId,
+          summary: boundedSummary,
+          previousValue: product.approvalStatus.value,
+          newValue: status.value,
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
@@ -1073,7 +1860,7 @@ class FirestoreSettingsRepository implements SettingsRepository {
           entityType: 'settings',
           entityId: 'public',
           summary: 'Updated marketplace settings',
-          newValue: 'maintenanceMode=${settings.maintenanceMode}',
+          newValue: 'maintenanceMode=${settings.maintenanceMode}, eta=${settings.defaultDeliveryMinutes}m',
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
@@ -1084,6 +1871,121 @@ class FirestoreSettingsRepository implements SettingsRepository {
         'settings/public',
         auth: _auth,
       );
+    }
+  }
+
+  @override
+  Future<int> migrateLegacyV1Data() async {
+    try {
+      final shopsSnap = await _firestore.collection('shops').get();
+      final usersSnap = await _firestore.collection('users').get();
+      final productsSnap = await _firestore.collection('products').get();
+
+      final approvedShopIds = <String>{};
+      final ops = <void Function(WriteBatch)>[];
+
+      for (final doc in shopsSnap.docs) {
+        final d = doc.data();
+        final isApproved = d['isApproved'] == true;
+        final rawActive = d['isActive'];
+        final isActive = rawActive is bool ? rawActive : true;
+        if (isApproved) approvedShopIds.add(doc.id);
+
+        final verRaw = (d['verificationStatus'] as String?)?.trim() ?? '';
+        final hasLegacyDocs = d.containsKey('verificationDocs');
+        final hasLegacyReason = d.containsKey('rejectionReason');
+
+        if (verRaw.isEmpty || hasLegacyDocs || hasLegacyReason) {
+          final rawDocs = d['verificationDocs'];
+          final docs = rawDocs is List
+              ? rawDocs.whereType<String>().take(2).toList()
+              : const <String>[];
+          final reason = (d['rejectionReason'] as String?)?.trim() ?? '';
+          final privateRef =
+              doc.reference.collection('private').doc('verification');
+          final privateSnap = await privateRef.get();
+
+          ops.add((WriteBatch batch) {
+            if (!privateSnap.exists && (docs.isNotEmpty || reason.isNotEmpty)) {
+              batch.set(privateRef, <String, dynamic>{
+                'shopId': doc.id,
+                if (d['sellerUid'] is String &&
+                    (d['sellerUid'] as String).trim().isNotEmpty)
+                  'sellerUid': (d['sellerUid'] as String).trim(),
+                'verificationDocs': docs,
+                'rejectionReason': reason,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            final patch = <String, dynamic>{
+              'updatedAt': FieldValue.serverTimestamp(),
+            };
+            if (verRaw.isEmpty) {
+              patch['verificationStatus'] = isApproved
+                  ? (isActive ? 'approved' : 'suspended')
+                  : 'pending';
+            }
+            if (hasLegacyDocs) patch['verificationDocs'] = FieldValue.delete();
+            if (hasLegacyReason) patch['rejectionReason'] = FieldValue.delete();
+            batch.update(doc.reference, patch);
+          });
+        }
+      }
+
+      for (final doc in usersSnap.docs) {
+        final d = doc.data();
+        final verRaw = (d['verificationStatus'] as String?)?.trim() ?? '';
+        if (verRaw.isEmpty) {
+          final role = (d['role'] as String?)?.trim() ?? 'customer';
+          final isActive = d['isActive'] == true;
+          final shopId = (d['shopId'] as String?)?.trim();
+          final String targetStatus;
+          if (role == 'seller') {
+            targetStatus = isActive &&
+                    shopId != null &&
+                    approvedShopIds.contains(shopId)
+                ? 'approved'
+                : (isActive ? 'pending' : 'suspended');
+          } else {
+            targetStatus = isActive ? 'approved' : 'suspended';
+          }
+          ops.add((WriteBatch batch) {
+            batch.update(doc.reference, <String, dynamic>{
+              'verificationStatus': targetStatus,
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+          });
+        }
+      }
+
+      for (final doc in productsSnap.docs) {
+        final d = doc.data();
+        final approvalRaw = (d['approvalStatus'] as String?)?.trim() ?? '';
+        if (approvalRaw.isEmpty) {
+          final isPublicApproved = d['isActive'] == true &&
+              d['isModeratedBlocked'] != true &&
+              d['shopPublic'] == true;
+          ops.add((WriteBatch batch) {
+            batch.update(doc.reference, <String, dynamic>{
+              'approvalStatus': isPublicApproved ? 'approved' : 'pending',
+              if (!d.containsKey('approvalNote')) 'approvalNote': '',
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+          });
+        }
+      }
+
+      for (var i = 0; i < ops.length; i += 400) {
+        final batch = _firestore.batch();
+        final chunkEnd = (i + 400 < ops.length) ? i + 400 : ops.length;
+        for (var j = i; j < chunkEnd; j++) {
+          ops[j](batch);
+        }
+        await batch.commit();
+      }
+      return ops.length;
+    } catch (_) {
+      return 0;
     }
   }
 }
@@ -1102,7 +2004,7 @@ class FirestoreAuditLogRepository implements AuditLogRepository {
       _firestore.collection('auditLogs');
 
   @override
-  Stream<List<AuditLog>> watchAllAuditLogs({int limit = 150}) {
+  Stream<List<AuditLog>> watchAllAuditLogs({int limit = 200}) {
     return _logs
         .orderBy('timestamp', descending: true)
         .limit(limit)
@@ -1190,6 +2092,8 @@ class FirestoreBasketRepository implements BasketRepository {
           'shopNameHi': (shop?.nameHi ?? '').trim(),
           'unitLabel': product.formattedPack.trim(),
           'savedPrice': product.price,
+          'mrp': product.effectiveMrp,
+          'imageUrl': product.imageUrl.trim(),
           'updatedAt': FieldValue.serverTimestamp(),
         });
       } else {
@@ -1206,6 +2110,8 @@ class FirestoreBasketRepository implements BasketRepository {
           shopNameHi: shop?.nameHi ?? '',
           unitLabel: product.formattedPack,
           savedPrice: product.price,
+          mrp: product.effectiveMrp,
+          imageUrl: product.imageUrl.trim(),
         );
         await docRef.set(item.toCreateFirestoreMap());
       }

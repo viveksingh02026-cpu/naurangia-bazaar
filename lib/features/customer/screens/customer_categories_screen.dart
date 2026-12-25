@@ -65,10 +65,7 @@ class _CustomerCategoriesScreenState
         }
 
         final visibleProducts = products
-            .where((p) =>
-                p.isActive &&
-                !p.isModeratedBlocked &&
-                shopsById.containsKey(p.shopId))
+            .where((p) => p.isPubliclyVisible && shopsById.containsKey(p.shopId))
             .toList();
 
         final selectedId = _selectedCategoryId;
@@ -79,7 +76,7 @@ class _CustomerCategoriesScreenState
                 .toList();
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
           children: [
             Text(
               strings.categories,
@@ -133,7 +130,7 @@ class _CustomerCategoriesScreenState
                     product: p,
                     shop: shopsById[p.shopId],
                     strings: strings,
-                    onTap: () => context.go('/products/${p.productId}'),
+                    onTap: () => context.push('/products/${p.productId}'),
                   ),
                 ),
               ),

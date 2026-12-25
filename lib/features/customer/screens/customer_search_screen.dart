@@ -76,7 +76,7 @@ class _CustomerSearchScreenState extends ConsumerState<CustomerSearchScreen> {
           }).toList();
 
     final filteredProducts = allProducts.where((p) {
-      if (!p.isActive || p.isModeratedBlocked) return false;
+      if (!p.isPubliclyVisible) return false;
       final shop = shopsById[p.shopId];
       if (shop == null) return false;
 

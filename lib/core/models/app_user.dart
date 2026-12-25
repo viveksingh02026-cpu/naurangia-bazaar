@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/firestore_helpers.dart';
 import 'package:naurangia_bazaar/core/models/user_role.dart';
+import 'package:naurangia_bazaar/core/models/verification_status.dart';
 
 class AppUser {
   const AppUser({
@@ -11,6 +13,10 @@ class AppUser {
     required this.role,
     required this.shopId,
     required this.isActive,
+    this.areaId = 'naurangia',
+    this.areaName = 'Naurangia',
+    this.verificationStatus = VerificationStatus.approved,
+    this.requestedShopId,
     this.createdAt,
     this.updatedAt,
   });
@@ -22,20 +28,49 @@ class AppUser {
   final UserRole role;
   final String? shopId;
   final bool isActive;
+  final String areaId;
+  final String areaName;
+  final VerificationStatus verificationStatus;
+  final String? requestedShopId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  bool get isAdmin => role == UserRole.admin && isActive;
+  bool get isSuperAdmin =>
+      isActive &&
+      (role == UserRole.superAdmin ||
+          email.trim().toLowerCase() == AppConfig.superAdminEmail);
+
+  bool get isAdmin => role.isAdminLevel && isActive;
   bool get isCustomer => role == UserRole.customer && isActive;
+  bool get isPendingSeller =>
+      role == UserRole.seller &&
+      verificationStatus == VerificationStatus.pending;
+
   bool get isVerifiedSeller =>
       role == UserRole.seller &&
       isActive &&
+      verificationStatus == VerificationStatus.approved &&
       shopId != null &&
       shopId!.trim().isNotEmpty;
 
   factory AppUser.fromMap(Map<String, dynamic> map, {String? documentId}) {
     final parsedRole = UserRole.tryParse(map['role']) ?? UserRole.customer;
     final rawShopId = (map['shopId'] as String?)?.trim();
+    final rawRequestedShopId = (map['requestedShopId'] as String?)?.trim();
+    final rawStatus = VerificationStatus.tryParse(map['verificationStatus']);
+    final isActive = parseBool(map['isActive'], fallback: false);
+
+    // Fail-closed default: sellers missing verificationStatus are treated as pending.
+    final resolvedStatus = rawStatus ??
+        (isActive
+            ? (parsedRole == UserRole.seller
+                ? VerificationStatus.pending
+                : VerificationStatus.approved)
+            : VerificationStatus.suspended);
+
+    final areaId = (map['areaId'] as String? ?? 'naurangia').trim();
+    final areaName = (map['areaName'] as String? ?? 'Naurangia').trim();
+
     return AppUser(
       uid: (map['uid'] as String?)?.trim().isNotEmpty == true
           ? (map['uid'] as String).trim()
@@ -45,14 +80,24 @@ class AppUser {
       phone: (map['phone'] as String? ?? '').trim(),
       role: parsedRole,
       shopId: (rawShopId == null || rawShopId.isEmpty) ? null : rawShopId,
-      isActive: parseBool(map['isActive'], fallback: false),
+      isActive: isActive,
+      areaId: areaId.isEmpty ? 'naurangia' : areaId,
+      areaName: areaName.isEmpty ? 'Naurangia' : areaName,
+      verificationStatus: resolvedStatus,
+      requestedShopId:
+          (rawRequestedShopId == null || rawRequestedShopId.isEmpty)
+              ? null
+              : rawRequestedShopId,
       createdAt: parseFirestoreDate(map['createdAt']),
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
   }
 
   factory AppUser.fromDocument(DocumentSnapshot<Map<String, dynamic>> doc) {
-    return AppUser.fromMap(doc.data() ?? const <String, dynamic>{}, documentId: doc.id);
+    return AppUser.fromMap(
+      doc.data() ?? const <String, dynamic>{},
+      documentId: doc.id,
+    );
   }
 
   Map<String, dynamic> toCreateFirestoreMap() {
@@ -64,6 +109,10 @@ class AppUser {
       'role': role.value,
       'shopId': shopId,
       'isActive': isActive,
+      'areaId': areaId,
+      'areaName': areaName,
+      'verificationStatus': verificationStatus.value,
+      if (requestedShopId != null) 'requestedShopId': requestedShopId,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -78,6 +127,10 @@ class AppUser {
       'role': role.value,
       'shopId': shopId,
       'isActive': isActive,
+      'areaId': areaId,
+      'areaName': areaName,
+      'verificationStatus': verificationStatus.value,
+      'requestedShopId': requestedShopId,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -91,6 +144,10 @@ class AppUser {
     String? shopId,
     bool clearShopId = false,
     bool? isActive,
+    String? areaId,
+    String? areaName,
+    VerificationStatus? verificationStatus,
+    String? requestedShopId,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -102,6 +159,10 @@ class AppUser {
       role: role ?? this.role,
       shopId: clearShopId ? null : (shopId ?? this.shopId),
       isActive: isActive ?? this.isActive,
+      areaId: areaId ?? this.areaId,
+      areaName: areaName ?? this.areaName,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
+      requestedShopId: requestedShopId ?? this.requestedShopId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

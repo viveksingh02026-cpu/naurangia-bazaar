@@ -2,11 +2,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
+import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
-import 'package:naurangia_bazaar/features/seller/tabs/seller_history_tab.dart';
-import 'package:naurangia_bazaar/features/seller/tabs/seller_my_shop_tab.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/features/seller/seller_providers.dart';
+import 'package:naurangia_bazaar/features/seller/tabs/seller_dashboard_tab.dart';
+import 'package:naurangia_bazaar/features/seller/tabs/seller_orders_tab.dart';
 import 'package:naurangia_bazaar/features/seller/tabs/seller_products_tab.dart';
+import 'package:naurangia_bazaar/features/seller/tabs/seller_profile_tab.dart';
 
 class SellerShellScreen extends ConsumerStatefulWidget {
   const SellerShellScreen({super.key});
@@ -17,6 +22,62 @@ class SellerShellScreen extends ConsumerStatefulWidget {
 
 class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
   int _selectedIndex = 0;
+
+  Future<void> _openNotificationsSheet(
+    BuildContext context,
+    List<AppNotification> items,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        child: items.isEmpty
+            ? const AppEmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: 'No seller notifications yet',
+              )
+            : ListView.separated(
+                shrinkWrap: true,
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (ctx, idx) {
+                  final n = items[idx];
+                  return ListTile(
+                    tileColor:
+                        n.isRead ? AppColors.surface : AppColors.primarySoft,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    leading: const Icon(
+                      Icons.notifications_active_outlined,
+                      color: AppColors.primary,
+                    ),
+                    title: Text(
+                      n.title,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(n.body),
+                    onTap: () {
+                      final profile =
+                          ref.read(currentUserProfileProvider).value;
+                      final canMarkRead = profile != null &&
+                          (n.recipientUid == profile.uid ||
+                              (n.recipientRole == 'seller' &&
+                                  n.shopId != null &&
+                                  n.shopId == profile.shopId));
+                      if (!n.isRead && canMarkRead) {
+                        ref
+                            .read(notificationRepositoryProvider)
+                            .markAsRead(n.notificationId);
+                      }
+                    },
+                  );
+                },
+              ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,66 +94,131 @@ class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
         body: AppEmptyState(
           icon: Icons.verified_user_outlined,
           title: 'Seller verification required',
-          subtitle: 'Contact the Market Admin to assign your shop.',
+          subtitle: 'Contact the Market Admin to approve your shop.',
         ),
       );
     }
 
     final shopId = profile.shopId!;
-    final isWide = MediaQuery.sizeOf(context).width >= 760;
+    final shop = ref.watch(sellerShopProvider(shopId)).value;
+    final orders =
+        ref.watch(sellerOrdersProvider(shopId)).value ?? const <BazaarOrder>[];
+    final activeOrderCount = orders
+        .where((o) =>
+            o.status != OrderStatus.delivered &&
+            o.status != OrderStatus.cancelled)
+        .length;
+    final notifications =
+        ref.watch(userNotificationsProvider).value ?? const <AppNotification>[];
+    final unreadCount = notifications.where((n) => !n.isRead).length;
+
+    final isWide = MediaQuery.sizeOf(context).width >= 780;
 
     final body = switch (_selectedIndex) {
-      0 => SellerProductsTab(
+      0 => SellerDashboardTab(
           sellerUid: profile.uid,
           shopId: shopId,
-          stockQuickView: false,
+          onSwitchTab: (idx) => setState(() => _selectedIndex = idx),
         ),
       1 => SellerProductsTab(
           sellerUid: profile.uid,
           shopId: shopId,
-          stockQuickView: true,
         ),
-      2 => SellerMyShopTab(
+      2 => SellerOrdersTab(
           sellerUid: profile.uid,
           shopId: shopId,
         ),
-      _ => SellerHistoryTab(shopId: shopId),
+      _ => SellerProfileTab(
+          sellerUid: profile.uid,
+          shopId: shopId,
+        ),
     };
-
-    final destinations = <(String label, IconData icon)>[
-      (strings.isHindi ? 'मेरे उत्पाद' : 'Products', Icons.inventory_2_outlined),
-      (strings.isHindi ? 'स्टॉक व दाम' : 'Stock', Icons.checklist_rounded),
-      (strings.isHindi ? 'मेरी दुकान' : 'My Shop', Icons.storefront_outlined),
-      (strings.isHindi ? 'इतिहास' : 'History', Icons.history_rounded),
-    ];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          strings.isHindi ? 'दुकानदार डैशबोर्ड' : 'Seller Dashboard',
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        titleSpacing: 14,
+        title: Row(
+          children: [
+            Stack(
+              children: [
+                BazaarImage(
+                  imageUrl: shop?.imageUrl ?? '',
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  fallbackIcon: Icons.storefront_rounded,
+                ),
+                const Positioned(
+                  right: -1,
+                  bottom: -1,
+                  child: CircleAvatar(
+                    radius: 7,
+                    backgroundColor: AppColors.secondary,
+                    child: Icon(Icons.check, size: 9, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    strings.isHindi
+                        ? 'नौरंगिया बाज़ार विक्रेता पैनल'
+                        : 'Naurangia Bazaar Seller Panel',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  Text(
+                    shop != null
+                        ? '${shop.name} • ${shop.isApproved ? "Verified" : "Pending"}'
+                        : 'Verified Seller',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.white.withValues(alpha: 0.88),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         actions: [
-          TextButton(
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: () => _openNotificationsSheet(context, notifications),
+            icon: Badge.count(
+              count: unreadCount,
+              isLabelVisible: unreadCount > 0,
+              backgroundColor: AppColors.red,
+              child: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+            ),
+          ),
+          IconButton(
+            tooltip: strings.isHindi ? 'English' : 'हिन्दी',
             onPressed: () => ref.read(localeProvider.notifier).toggle(),
-            child: Text(strings.isHindi ? 'English' : 'हिन्दी'),
+            icon: Text(
+              strings.isHindi ? 'EN' : 'हि',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
           IconButton(
             tooltip: strings.home,
             onPressed: () => context.go('/'),
             icon: const Icon(Icons.public_rounded),
-          ),
-          IconButton(
-            tooltip: strings.isHindi ? 'पासवर्ड बदलें' : 'Change Password',
-            onPressed: () => context.push('/change-password'),
-            icon: const Icon(Icons.password_rounded),
-          ),
-          IconButton(
-            tooltip: 'Sign Out',
-            onPressed: () async {
-              await ref.read(authRepositoryProvider).signOut();
-              if (context.mounted) context.go('/');
-            },
-            icon: const Icon(Icons.logout_rounded),
           ),
         ],
       ),
@@ -101,17 +227,44 @@ class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
               children: [
                 NavigationRail(
                   selectedIndex: _selectedIndex,
-                  extended: MediaQuery.sizeOf(context).width >= 1040,
-                  onDestinationSelected: (i) =>
-                      setState(() => _selectedIndex = i),
-                  destinations: destinations
-                      .map(
-                        (d) => NavigationRailDestination(
-                          icon: Icon(d.$2),
-                          label: Text(d.$1),
-                        ),
-                      )
-                      .toList(),
+                  labelType: NavigationRailLabelType.all,
+                  indicatorColor: AppColors.primarySoft,
+                  onDestinationSelected: (v) =>
+                      setState(() => _selectedIndex = v),
+                  destinations: [
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.dashboard_outlined),
+                      selectedIcon: const Icon(Icons.dashboard_rounded),
+                      label: Text(
+                        strings.isHindi ? 'डैशबोर्ड' : 'Dashboard',
+                      ),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      selectedIcon: const Icon(Icons.inventory_2_rounded),
+                      label: Text(strings.isHindi ? 'उत्पाद' : 'Products'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Badge.count(
+                        count: activeOrderCount,
+                        isLabelVisible: activeOrderCount > 0,
+                        backgroundColor: AppColors.red,
+                        child: const Icon(Icons.receipt_long_outlined),
+                      ),
+                      selectedIcon: Badge.count(
+                        count: activeOrderCount,
+                        isLabelVisible: activeOrderCount > 0,
+                        backgroundColor: AppColors.red,
+                        child: const Icon(Icons.receipt_long_rounded),
+                      ),
+                      label: Text(strings.isHindi ? 'ऑर्डर' : 'Orders'),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.storefront_outlined),
+                      selectedIcon: const Icon(Icons.storefront_rounded),
+                      label: Text(strings.isHindi ? 'प्रोफ़ाइल' : 'Profile'),
+                    ),
+                  ],
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(child: body),
@@ -122,15 +275,39 @@ class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
           ? null
           : NavigationBar(
               selectedIndex: _selectedIndex,
-              onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-              destinations: destinations
-                  .map(
-                    (d) => NavigationDestination(
-                      icon: Icon(d.$2),
-                      label: d.$1,
-                    ),
-                  )
-                  .toList(),
+              onDestinationSelected: (v) => setState(() => _selectedIndex = v),
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.dashboard_outlined),
+                  selectedIcon: const Icon(Icons.dashboard_rounded, color: AppColors.primary),
+                  label: strings.isHindi ? 'डैशबोर्ड' : 'Dashboard',
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  selectedIcon: const Icon(Icons.inventory_2_rounded, color: AppColors.primary),
+                  label: strings.isHindi ? 'उत्पाद' : 'Products',
+                ),
+                NavigationDestination(
+                  icon: Badge.count(
+                    count: activeOrderCount,
+                    isLabelVisible: activeOrderCount > 0,
+                    backgroundColor: AppColors.red,
+                    child: const Icon(Icons.receipt_long_outlined),
+                  ),
+                  selectedIcon: Badge.count(
+                    count: activeOrderCount,
+                    isLabelVisible: activeOrderCount > 0,
+                    backgroundColor: AppColors.red,
+                    child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary),
+                  ),
+                  label: strings.isHindi ? 'ऑर्डर' : 'Orders',
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.person_outline_rounded),
+                  selectedIcon: const Icon(Icons.person_rounded, color: AppColors.primary),
+                  label: strings.isHindi ? 'प्रोफ़ाइल' : 'Profile',
+                ),
+              ],
             ),
     );
   }

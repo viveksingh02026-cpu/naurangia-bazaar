@@ -1,0 +1,1197 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
+import 'package:naurangia_bazaar/core/models/models.dart';
+import 'package:naurangia_bazaar/core/repositories/repositories.dart';
+import 'package:naurangia_bazaar/core/utils/firestore_error_logger.dart';
+
+class FirestoreAreaRepository implements AreaRepository {
+  FirestoreAreaRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _areas =>
+      _firestore.collection('areas');
+  CollectionReference<Map<String, dynamic>> get _logs =>
+      _firestore.collection('auditLogs');
+
+  static List<MarketArea> get builtInDefaultAreas => AppConfig.defaultAreas
+      .asMap()
+      .entries
+      .map(
+        (e) => MarketArea(
+          areaId: e.value.id,
+          nameEn: e.value.en,
+          nameHi: e.value.hi,
+          deliveryMinutes: e.value.eta,
+          sortOrder: e.key,
+          isActive: true,
+        ),
+      )
+      .toList();
+
+  @override
+  Stream<List<MarketArea>> watchActiveAreas() {
+    return _areas
+        .where('isActive', isEqualTo: true)
+        .orderBy('sortOrder')
+        .snapshots()
+        .map((snap) {
+      if (snap.docs.isEmpty) return builtInDefaultAreas;
+      return snap.docs.map(MarketArea.fromDocument).toList();
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'areas',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<MarketArea>> watchAllAreas() {
+    return _areas
+        .orderBy('sortOrder')
+        .snapshots()
+        .map((snap) => snap.docs.map(MarketArea.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'areas',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<void> saveArea({
+    required String adminUid,
+    required MarketArea area,
+    required bool isNew,
+  }) async {
+    try {
+      final docRef = area.areaId.trim().isEmpty
+          ? _areas.doc()
+          : _areas.doc(area.areaId.trim());
+      final toSave = MarketArea(
+        areaId: docRef.id,
+        nameEn: area.nameEn,
+        nameHi: area.nameHi,
+        pinCode: area.pinCode,
+        deliveryMinutes: area.deliveryMinutes,
+        sortOrder: area.sortOrder,
+        isActive: area.isActive,
+      );
+      final batch = _firestore.batch();
+      if (isNew) {
+        batch.set(docRef, toSave.toCreateFirestoreMap());
+      } else {
+        batch.update(docRef, toSave.toUpdateFirestoreMap());
+      }
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: isNew ? 'area_create' : 'area_update',
+          entityType: 'area',
+          entityId: docRef.id,
+          summary: '${isNew ? "Created" : "Updated"} area ${area.nameEn}',
+          newValue: 'active=${area.isActive}, eta=${area.deliveryMinutes}m',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.write,
+        'areas',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteArea({
+    required String adminUid,
+    required MarketArea area,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.delete(_areas.doc(area.areaId));
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: 'area_delete',
+          entityType: 'area',
+          entityId: area.areaId,
+          summary: 'Deleted area ${area.nameEn}',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'areas/${area.areaId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> seedDefaultAreasIfEmpty(String adminUid) async {
+    final snap = await _areas.limit(1).get();
+    if (snap.docs.isNotEmpty) return;
+    final batch = _firestore.batch();
+    for (final area in builtInDefaultAreas) {
+      batch.set(_areas.doc(area.areaId), area.toCreateFirestoreMap());
+    }
+    await batch.commit();
+  }
+}
+
+class FirestoreBannerRepository implements BannerRepository {
+  FirestoreBannerRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _banners =>
+      _firestore.collection('banners');
+  CollectionReference<Map<String, dynamic>> get _logs =>
+      _firestore.collection('auditLogs');
+
+  @override
+  Stream<List<AdBanner>> watchActiveBanners() {
+    return _banners
+        .where('isActive', isEqualTo: true)
+        .orderBy('sortOrder')
+        .snapshots()
+        .map(
+          (snap) => snap.docs
+              .map(AdBanner.fromDocument)
+              .where((b) => b.isCurrentlyScheduled())
+              .toList(),
+        )
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'banners',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<AdBanner>> watchAllBanners() {
+    return _banners
+        .orderBy('sortOrder')
+        .snapshots()
+        .map((snap) => snap.docs.map(AdBanner.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'banners',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<void> saveBanner({
+    required String adminUid,
+    required AdBanner banner,
+    required bool isNew,
+  }) async {
+    try {
+      final docRef = banner.bannerId.trim().isEmpty
+          ? _banners.doc()
+          : _banners.doc(banner.bannerId.trim());
+      final toSave = AdBanner(
+        bannerId: docRef.id,
+        title: banner.title,
+        titleHi: banner.titleHi,
+        subtitle: banner.subtitle,
+        subtitleHi: banner.subtitleHi,
+        badgeText: banner.badgeText,
+        imageUrl: banner.imageUrl,
+        targetType: banner.targetType,
+        targetId: banner.targetId,
+        targetLabel: banner.targetLabel,
+        sortOrder: banner.sortOrder,
+        isActive: banner.isActive,
+        startDate: banner.startDate,
+        endDate: banner.endDate,
+      );
+      final batch = _firestore.batch();
+      if (isNew) {
+        batch.set(docRef, toSave.toCreateFirestoreMap());
+      } else {
+        batch.update(docRef, toSave.toUpdateFirestoreMap());
+      }
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: isNew ? 'banner_create' : 'banner_update',
+          entityType: 'banner',
+          entityId: docRef.id,
+          summary: '${isNew ? "Created" : "Updated"} banner "${banner.title}"',
+          newValue: 'active=${banner.isActive}',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.write,
+        'banners',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteBanner({
+    required String adminUid,
+    required AdBanner banner,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.delete(_banners.doc(banner.bannerId));
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: 'banner_delete',
+          entityType: 'banner',
+          entityId: banner.bannerId,
+          summary: 'Deleted banner "${banner.title}"',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'banners/${banner.bannerId}',
+        auth: _auth,
+      );
+    }
+  }
+}
+
+class FirestoreOrderRepository implements OrderRepository {
+  FirestoreOrderRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _orders =>
+      _firestore.collection('orders');
+  CollectionReference<Map<String, dynamic>> get _payments =>
+      _firestore.collection('payments');
+  CollectionReference<Map<String, dynamic>> get _notifications =>
+      _firestore.collection('notifications');
+  CollectionReference<Map<String, dynamic>> get _logs =>
+      _firestore.collection('auditLogs');
+
+  @override
+  Stream<List<BazaarOrder>> watchCustomerOrders(String customerUid) {
+    return _orders
+        .where('customerUid', isEqualTo: customerUid)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(BazaarOrder.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'orders(customerUid=$customerUid)',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<BazaarOrder>> watchShopOrders(String shopId) {
+    return _orders
+        .where('shopId', isEqualTo: shopId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(BazaarOrder.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'orders(shopId=$shopId)',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<BazaarOrder>> watchAllOrders() {
+    return _orders
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(BazaarOrder.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'orders',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<BazaarOrder?> watchOrderById(String orderId) {
+    return _orders.doc(orderId).snapshots().map((snap) {
+      if (!snap.exists) return null;
+      return BazaarOrder.fromDocument(snap);
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.get,
+        'orders/$orderId',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<PaymentRecord>> watchAllPayments() {
+    return _payments
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(PaymentRecord.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'payments',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<List<String>> placeOrdersFromCart({
+    required AppUser customer,
+    required List<BasketItem> cartItems,
+    required Map<String, Product> liveProductsById,
+    required Map<String, Shop> liveShopsById,
+    required String deliveryAreaId,
+    required String deliveryAreaName,
+    required String deliveryAddress,
+    required String contactPhone,
+    required PaymentMethod paymentMethod,
+    String deliveryNote = '',
+    String upiTransactionRef = '',
+    String paymentProofUrl = '',
+    int estimatedDeliveryMinutes = 45,
+  }) async {
+    if (cartItems.isEmpty) return const <String>[];
+
+    final grouped = <String, List<BasketItem>>{};
+    for (final item in cartItems) {
+      grouped.putIfAbsent(item.shopId, () => <BasketItem>[]).add(item);
+    }
+
+    try {
+      const maxItemsPerOrder = 2;
+      final createdIds = <String>[];
+      final now = DateTime.now();
+
+      for (final entry in grouped.entries) {
+        final shopId = entry.key;
+        final shop = liveShopsById[shopId];
+        final allShopCartItems = entry.value;
+
+        for (var start = 0;
+            start < allShopCartItems.length;
+            start += maxItemsPerOrder) {
+          final end = (start + maxItemsPerOrder < allShopCartItems.length)
+              ? start + maxItemsPerOrder
+              : allShopCartItems.length;
+          final chunkCartItems = allShopCartItems.sublist(start, end);
+
+          final batch = _firestore.batch();
+          final shopItems = <OrderItem>[];
+          double subtotal = 0;
+          double savings = 0;
+
+          for (final item in chunkCartItems) {
+            final liveProduct = liveProductsById[item.productId];
+            final unitPrice = liveProduct?.price ?? item.savedPrice;
+            final mrp = liveProduct?.effectiveMrp ?? item.effectiveMrp;
+            final orderItem = OrderItem(
+              productId: item.productId,
+              productName: liveProduct?.name ?? item.productName,
+              productNameHi: liveProduct?.nameHi ?? item.productNameHi,
+              brand: liveProduct?.brand ?? item.brand,
+              unitLabel: liveProduct?.formattedPack ?? item.unitLabel,
+              quantity: item.quantityCount,
+              unitPrice: unitPrice,
+              mrp: mrp,
+              imageUrl: liveProduct?.imageUrl ?? item.imageUrl,
+            );
+            shopItems.add(orderItem);
+            subtotal += orderItem.lineTotal;
+            savings += orderItem.lineSavings;
+
+            batch.delete(
+              _firestore
+                  .collection('users')
+                  .doc(customer.uid)
+                  .collection('basket')
+                  .doc(item.productId),
+            );
+          }
+
+          final orderRef = _orders.doc();
+          final paymentStatus = paymentMethod == PaymentMethod.upi &&
+                  (upiTransactionRef.trim().isNotEmpty ||
+                      paymentProofUrl.trim().isNotEmpty)
+              ? PaymentStatus.submitted
+              : PaymentStatus.pending;
+
+          final order = BazaarOrder(
+            orderId: orderRef.id,
+            customerUid: customer.uid,
+            customerName: customer.displayName,
+            customerPhone: contactPhone.trim(),
+            shopId: shopId,
+            shopName: shop?.name ?? chunkCartItems.first.shopName,
+            deliveryAreaId: deliveryAreaId,
+            deliveryAreaName: deliveryAreaName,
+            deliveryAddress: deliveryAddress.trim(),
+            deliveryNote: deliveryNote.trim(),
+            items: shopItems,
+            subtotalAmount: subtotal,
+            totalSavings: savings,
+            deliveryFee: 0,
+            totalAmount: subtotal,
+            status: OrderStatus.placed,
+            paymentMethod: paymentMethod,
+            paymentStatus: paymentStatus,
+            upiTransactionRef: upiTransactionRef.trim(),
+            estimatedDeliveryMinutes: estimatedDeliveryMinutes,
+            statusHistory: [
+              OrderStatusEvent(
+                status: OrderStatus.placed,
+                note: 'Order placed by customer',
+                updatedByUid: customer.uid,
+                at: now,
+              ),
+            ],
+          );
+
+          batch.set(orderRef, order.toCreateFirestoreMap());
+
+          final payRef = _payments.doc(orderRef.id);
+          batch.set(
+            payRef,
+            PaymentRecord(
+              paymentId: orderRef.id,
+              orderId: orderRef.id,
+              customerUid: customer.uid,
+              shopId: shopId,
+              amount: subtotal,
+              method: paymentMethod,
+              status: paymentStatus,
+              upiTransactionRef: upiTransactionRef.trim(),
+              proofImageUrl: paymentProofUrl.trim(),
+            ).toCreateFirestoreMap(),
+          );
+
+          if (shop?.sellerUid != null && shop!.sellerUid!.trim().isNotEmpty) {
+            final notifRef = _notifications.doc();
+            batch.set(
+              notifRef,
+              AppNotification(
+                notificationId: notifRef.id,
+                recipientUid: shop.sellerUid,
+                recipientRole: 'seller',
+                shopId: shopId,
+                title: 'New Order Received (${order.totalItemCount} items)',
+                body:
+                    '${customer.displayName} ordered ₹${subtotal.toStringAsFixed(0)} for $deliveryAreaName.',
+                type: 'order',
+                relatedId: orderRef.id,
+              ).toCreateFirestoreMap(),
+            );
+          }
+
+          await batch.commit();
+          createdIds.add(orderRef.id);
+        }
+      }
+
+      return createdIds;
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.create,
+        'orders',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> updateOrderStatus({
+    required String actorUid,
+    required UserRole actorRole,
+    required BazaarOrder order,
+    required OrderStatus nextStatus,
+    String note = '',
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      final nextHistory = <OrderStatusEvent>[
+        ...order.statusHistory,
+        OrderStatusEvent(
+          status: nextStatus,
+          note: note.trim().isNotEmpty
+              ? note.trim()
+              : 'Status updated to ${nextStatus.value}',
+          updatedByUid: actorUid,
+          at: DateTime.now(),
+        ),
+      ];
+      final updates = <String, dynamic>{
+        'status': nextStatus.value,
+        'statusHistory': nextHistory.map((e) => e.toMap()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (nextStatus == OrderStatus.delivered &&
+          order.paymentMethod == PaymentMethod.cod &&
+          order.paymentStatus != PaymentStatus.paid) {
+        updates['paymentStatus'] = PaymentStatus.paid.value;
+        batch.update(_payments.doc(order.orderId), <String, dynamic>{
+          'status': PaymentStatus.paid.value,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      batch.update(_orders.doc(order.orderId), updates);
+
+      final notifRef = _notifications.doc();
+      batch.set(
+        notifRef,
+        AppNotification(
+          notificationId: notifRef.id,
+          recipientUid: order.customerUid,
+          recipientRole: 'customer',
+          shopId: order.shopId,
+          title: 'Order #${order.orderId.substring(0, order.orderId.length >= 6 ? 6 : order.orderId.length)} ${nextStatus.value.replaceAll('_', ' ')}',
+          body: '${order.shopName}: Your order is now ${nextStatus.value.replaceAll('_', ' ')}.',
+          type: 'order',
+          relatedId: order.orderId,
+        ).toCreateFirestoreMap(),
+      );
+
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actorUid,
+          actorRole: actorRole.isAdminLevel ? UserRole.admin : UserRole.seller,
+          action: 'order_status',
+          entityType: 'order',
+          entityId: order.orderId,
+          shopId: order.shopId,
+          summary:
+              'Order ${order.orderId} updated from ${order.status.value} to ${nextStatus.value}',
+          previousValue: order.status.value,
+          newValue: nextStatus.value,
+        ).toCreateFirestoreMap(),
+      );
+
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'orders/${order.orderId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> updatePaymentStatus({
+    required String actorUid,
+    required UserRole actorRole,
+    required BazaarOrder order,
+    required PaymentStatus nextPaymentStatus,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.update(_orders.doc(order.orderId), <String, dynamic>{
+        'paymentStatus': nextPaymentStatus.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      batch.update(_payments.doc(order.orderId), <String, dynamic>{
+        'status': nextPaymentStatus.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actorUid,
+          actorRole: actorRole.isAdminLevel ? UserRole.admin : UserRole.seller,
+          action: 'payment_status',
+          entityType: 'order',
+          entityId: order.orderId,
+          shopId: order.shopId,
+          summary:
+              'Payment status for order ${order.orderId} updated to ${nextPaymentStatus.value}',
+          previousValue: order.paymentStatus.value,
+          newValue: nextPaymentStatus.value,
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'payments/${order.orderId}',
+        auth: _auth,
+      );
+    }
+  }
+}
+
+class FirestoreReviewRepository implements ReviewRepository {
+  FirestoreReviewRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _reviews =>
+      _firestore.collection('reviews');
+
+  @override
+  Stream<List<Review>> watchPublicReviews() {
+    return _reviews
+        .where('isVisible', isEqualTo: true)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(Review.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'reviews',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<Review>> watchPublicShopReviews(String shopId) {
+    return _reviews
+        .where('shopId', isEqualTo: shopId)
+        .where('isVisible', isEqualTo: true)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(Review.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'reviews(shopId=$shopId)',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<Review>> watchAllReviews() {
+    return _reviews
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(Review.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'reviews',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<void> submitReview({
+    required AppUser customer,
+    required Shop shop,
+    Product? product,
+    String? orderId,
+    required int rating,
+    required String comment,
+  }) async {
+    try {
+      final docRef = _reviews.doc();
+      final review = Review(
+        reviewId: docRef.id,
+        shopId: shop.shopId,
+        shopName: shop.name,
+        productId: product?.productId,
+        productName: product?.name ?? '',
+        orderId: orderId,
+        customerUid: customer.uid,
+        customerName: customer.displayName,
+        rating: rating.clamp(1, 5),
+        comment: comment.trim(),
+        isVisible: true,
+      );
+      await docRef.set(review.toCreateFirestoreMap());
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.create,
+        'reviews',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> replyToReview({
+    required String sellerUid,
+    required Review review,
+    required String reply,
+  }) async {
+    try {
+      await _reviews.doc(review.reviewId).update(<String, dynamic>{
+        'sellerReply': reply.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'reviews/${review.reviewId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> moderateReview({
+    required String adminUid,
+    required Review review,
+    required bool isVisible,
+  }) async {
+    try {
+      await _reviews.doc(review.reviewId).update(<String, dynamic>{
+        'isVisible': isVisible,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'reviews/${review.reviewId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteReview({
+    required String adminUid,
+    required Review review,
+  }) async {
+    try {
+      await _reviews.doc(review.reviewId).delete();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'reviews/${review.reviewId}',
+        auth: _auth,
+      );
+    }
+  }
+}
+
+class FirestoreNotificationRepository implements NotificationRepository {
+  FirestoreNotificationRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _notifications =>
+      _firestore.collection('notifications');
+
+  @override
+  Stream<List<AppNotification>> watchUserNotifications({
+    required String uid,
+    required UserRole role,
+    String? shopId,
+  }) {
+    if (role.isAdminLevel) {
+      return _notifications
+          .orderBy('createdAt', descending: true)
+          .limit(60)
+          .snapshots()
+          .map((snap) => snap.docs.map(AppNotification.fromDocument).toList())
+          .handleError((Object err) {
+        FirestoreErrorLogger.logAndRethrow(
+          err,
+          FirestoreOperationType.list,
+          'notifications',
+          auth: _auth,
+        );
+      });
+    }
+
+    final queries = <Query<Map<String, dynamic>>>[
+      _notifications
+          .where('recipientUid', isEqualTo: uid)
+          .orderBy('createdAt', descending: true)
+          .limit(40),
+      _notifications
+          .where('recipientUid', isNull: true)
+          .where('recipientRole', isEqualTo: 'all')
+          .where('shopId', isNull: true)
+          .orderBy('createdAt', descending: true)
+          .limit(15),
+      _notifications
+          .where('recipientUid', isNull: true)
+          .where('recipientRole', isEqualTo: role.value)
+          .where('shopId', isNull: true)
+          .orderBy('createdAt', descending: true)
+          .limit(15),
+    ];
+
+    if (role == UserRole.seller && shopId != null && shopId.trim().isNotEmpty) {
+      queries.add(
+        _notifications
+            .where('shopId', isEqualTo: shopId.trim())
+            .where('recipientRole', isEqualTo: 'seller')
+            .orderBy('createdAt', descending: true)
+            .limit(30),
+      );
+    }
+
+    final buckets = List<List<AppNotification>>.generate(
+      queries.length,
+      (_) => const <AppNotification>[],
+    );
+    late final StreamController<List<AppNotification>> controller;
+    final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+
+    void emitMerged() {
+      if (controller.isClosed) return;
+      final byId = <String, AppNotification>{};
+      for (final list in buckets) {
+        for (final n in list) {
+          byId[n.notificationId] = n;
+        }
+      }
+      final merged = byId.values.toList()
+        ..sort((a, b) {
+          final da = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final db = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return db.compareTo(da);
+        });
+      controller.add(merged);
+    }
+
+    controller = StreamController<List<AppNotification>>(
+      onListen: () {
+        for (var i = 0; i < queries.length; i++) {
+          final idx = i;
+          subs.add(
+            queries[idx].snapshots().listen(
+              (snap) {
+                buckets[idx] =
+                    snap.docs.map(AppNotification.fromDocument).toList();
+                emitMerged();
+              },
+              onError: (Object err) {
+                FirestoreErrorLogger.logAndRethrow(
+                  err,
+                  FirestoreOperationType.list,
+                  'notifications',
+                  auth: _auth,
+                );
+              },
+            ),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final sub in subs) {
+          await sub.cancel();
+        }
+        subs.clear();
+      },
+    );
+    return controller.stream;
+  }
+
+  @override
+  Stream<List<AppNotification>> watchAllNotifications() {
+    return _notifications
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .snapshots()
+        .map((snap) => snap.docs.map(AppNotification.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'notifications',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<void> sendNotification({
+    required String senderAdminUid,
+    required String recipientRole,
+    String? recipientUid,
+    String? shopId,
+    required String title,
+    required String body,
+    String type = 'promo',
+  }) async {
+    try {
+      final docRef = _notifications.doc();
+      await docRef.set(
+        AppNotification(
+          notificationId: docRef.id,
+          recipientUid: recipientUid,
+          recipientRole: recipientRole,
+          shopId: shopId,
+          title: title,
+          body: body,
+          type: type,
+        ).toCreateFirestoreMap(),
+      );
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.create,
+        'notifications',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> markAsRead(String notificationId) async {
+    try {
+      await _notifications.doc(notificationId).update(<String, dynamic>{
+        'isRead': true,
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'notifications/$notificationId',
+        auth: _auth,
+      );
+    }
+  }
+}
+
+class FirestoreSupportTicketRepository implements SupportTicketRepository {
+  FirestoreSupportTicketRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore ?? AppConfig.getFirestore(),
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> get _tickets =>
+      _firestore.collection('supportTickets');
+
+  @override
+  Stream<List<SupportTicket>> watchUserTickets(String uid) {
+    return _tickets
+        .where('requesterUid', isEqualTo: uid)
+        .orderBy('updatedAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(SupportTicket.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'supportTickets(requesterUid=$uid)',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<SupportTicket>> watchAllTickets() {
+    return _tickets
+        .orderBy('updatedAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(SupportTicket.fromDocument).toList())
+        .handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'supportTickets',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Future<String> createTicket({
+    required AppUser user,
+    required String subject,
+    required String message,
+    String category = 'general',
+  }) async {
+    try {
+      final docRef = _tickets.doc();
+      final ticket = SupportTicket(
+        ticketId: docRef.id,
+        requesterUid: user.uid,
+        requesterRole: user.role,
+        requesterName: user.displayName,
+        requesterPhone: user.phone,
+        shopId: user.shopId,
+        subject: subject.trim(),
+        message: message.trim(),
+        category: category.trim(),
+        status: TicketStatus.open,
+        messages: [
+          TicketMessage(
+            senderUid: user.uid,
+            senderRole: user.role.value,
+            senderName: user.displayName,
+            text: message.trim(),
+            sentAt: DateTime.now(),
+          ),
+        ],
+      );
+      await docRef.set(ticket.toCreateFirestoreMap());
+      return docRef.id;
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.create,
+        'supportTickets',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> addReply({
+    required SupportTicket ticket,
+    required AppUser sender,
+    required String text,
+    TicketStatus? nextStatus,
+  }) async {
+    try {
+      final nextMessages = <TicketMessage>[
+        ...ticket.messages,
+        TicketMessage(
+          senderUid: sender.uid,
+          senderRole: sender.role.value,
+          senderName: sender.displayName,
+          text: text.trim(),
+          sentAt: DateTime.now(),
+        ),
+      ];
+      final updates = <String, dynamic>{
+        'messages': nextMessages.map((m) => m.toMap()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (sender.role.isAdminLevel) {
+        updates['adminReply'] = text.trim();
+        updates['status'] = (nextStatus ?? TicketStatus.inProgress).value;
+      } else if (nextStatus != null) {
+        updates['status'] = nextStatus.value;
+      }
+      await _tickets.doc(ticket.ticketId).update(updates);
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'supportTickets/${ticket.ticketId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> updateStatus({
+    required String adminUid,
+    required SupportTicket ticket,
+    required TicketStatus status,
+  }) async {
+    try {
+      await _tickets.doc(ticket.ticketId).update(<String, dynamic>{
+        'status': status.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'supportTickets/${ticket.ticketId}',
+        auth: _auth,
+      );
+    }
+  }
+}

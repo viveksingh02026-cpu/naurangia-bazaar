@@ -23,6 +23,9 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
     final shopsAsync = ref.watch(publicShopsProvider);
+    final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
+    final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final ratingsByShop = ref.watch(shopRatingsByShopIdProvider);
     final products =
         ref.watch(publicProductsProvider).value ?? const <Product>[];
 
@@ -33,12 +36,26 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                strings.approvedShops,
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      strings.approvedShops,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => context.go('/compare'),
+                    icon: const Icon(Icons.compare_arrows_rounded, size: 17),
+                    label: Text(strings.compare),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -47,7 +64,7 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SizedBox(
-                    width: 320,
+                    width: 280,
                     child: TextField(
                       decoration: InputDecoration(
                         hintText: strings.isHindi
@@ -66,6 +83,35 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(strings.allAreas),
+                        selected: selectedAreaId == 'all',
+                        onSelected: (_) => ref
+                            .read(selectedAreaIdProvider.notifier)
+                            .select('all'),
+                      ),
+                    ),
+                    for (final a in areas)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(a.localizedName(strings.languageCode)),
+                          selected: selectedAreaId == a.areaId,
+                          onSelected: (_) => ref
+                              .read(selectedAreaIdProvider.notifier)
+                              .select(a.areaId),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -79,9 +125,12 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
             ),
             data: (shops) {
               final filtered = shops.where((s) {
+                if (selectedAreaId != 'all' && s.areaId != selectedAreaId) {
+                  return false;
+                }
                 if (_openOnly && !s.isOpen) return false;
                 if (_search.isEmpty) return true;
-                return '${s.name} ${s.nameHi} ${s.ownerName} ${s.address} ${s.landmark}'
+                return '${s.name} ${s.nameHi} ${s.ownerName} ${s.address} ${s.landmark} ${s.areaName}'
                     .toLowerCase()
                     .contains(_search);
               }).toList();
@@ -95,22 +144,21 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
                 itemCount: filtered.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
-                  final shop = filtered[index];
+                  final s = filtered[index];
                   final count = products
-                      .where((p) =>
-                          p.shopId == shop.shopId &&
-                          p.isActive &&
-                          !p.isModeratedBlocked)
+                      .where((p) => p.shopId == s.shopId && p.isPubliclyVisible)
                       .length;
                   return CustomerShopCard(
-                    shop: shop,
-                    productCount: count,
+                    shop: s,
                     strings: strings,
-                    onTap: () => context.go('/shops/${shop.shopId}'),
+                    productCount: count,
+                    ratingAvg: ratingsByShop[s.shopId]?.avg,
+                    ratingCount: ratingsByShop[s.shopId]?.count ?? 0,
+                    onTap: () => context.push('/shops/${s.shopId}'),
                   );
                 },
               );

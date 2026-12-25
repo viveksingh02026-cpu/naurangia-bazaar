@@ -9,183 +9,142 @@ import 'package:naurangia_bazaar/features/auth/login_screen.dart';
 
 import 'helpers/fake_repositories.dart';
 
-class _FakeFirebaseUser extends Fake implements User {
-  _FakeFirebaseUser(this._uid, this._email);
-
-  final String _uid;
-  final String _email;
-
-  @override
-  String get uid => _uid;
-
-  @override
-  String? get email => _email;
-
-  @override
-  List<UserInfo> get providerData => const <UserInfo>[];
-}
-
 void main() {
-  const shopA = Shop(
-    shopId: 'shop-1',
-    name: 'Sharma Kirana Store',
-    nameHi: 'शर्मा किराना स्टोर',
-    ownerName: 'Ramesh Sharma',
-    phone: '9876543210',
-    whatsapp: '9876543210',
-    address: 'Main Chauraha',
-    isOpen: true,
-    isApproved: true,
-    isActive: true,
-  );
-
-  const shopB = Shop(
-    shopId: 'shop-2',
-    name: 'Verma General Store',
-    nameHi: 'वर्मा जनरल स्टोर',
-    ownerName: 'Suresh Verma',
-    phone: '9876543211',
-    whatsapp: '9876543211',
-    address: 'Station Road',
-    isOpen: true,
-    isApproved: true,
-    isActive: true,
-  );
-
-  final prodOil = Product(
-    productId: 'prod-oil',
-    shopId: 'shop-1',
-    name: 'Mustard Oil',
-    nameHi: 'सरसों का तेल',
-    brand: 'Fortune',
-    categoryId: 'cat-1',
-    price: 150,
-    quantity: 1,
-    unit: 'litre',
-    stockStatus: StockStatus.inStock,
-    imageUrl: '',
-    isActive: true,
-    updatedAt: DateTime.now(),
-  );
-
-  final prodDal = Product(
-    productId: 'prod-dal',
-    shopId: 'shop-2',
-    name: 'Toor Dal',
-    nameHi: 'अरहर दाल',
-    brand: 'Tata',
-    categoryId: 'cat-1',
-    price: 165,
-    quantity: 1,
-    unit: 'kg',
-    stockStatus: StockStatus.inStock,
-    imageUrl: '',
-    isActive: true,
-    updatedAt: DateTime.now(),
-  );
-
-  const customerProfile = AppUser(
-    uid: 'cust-1',
-    email: 'ananya@gmail.com',
-    displayName: 'Ananya Verma',
-    phone: '9876543215',
-    role: UserRole.customer,
-    shopId: null,
-    isActive: true,
-  );
-
   test('UserRole.customer & BasketItem serialize and parse cleanly', () {
-    expect(UserRole.tryParse('customer'), equals(UserRole.customer));
-    final parsedUser = AppUser.fromMap({
-      'uid': 'c1',
-      'email': 'shopper@gmail.com',
-      'displayName': 'Raju Kumar',
-      'phone': '9999999999',
-      'role': 'customer',
-      'shopId': null,
-      'isActive': true,
-    });
-    expect(parsedUser.isCustomer, isTrue);
-    expect(parsedUser.isAdmin, isFalse);
-    expect(parsedUser.isVerifiedSeller, isFalse);
+    expect(UserRole.tryParse('customer'), UserRole.customer);
+    expect(UserRole.customer.value, 'customer');
 
-    final item = BasketItem.fromMap({
-      'productId': 'p1',
-      'shopId': 's1',
-      'quantityCount': 2,
-      'isChecked': true,
-      'note': 'Cold pressed',
-      'productName': 'Mustard Oil',
-      'productNameHi': 'सरसों का तेल',
-      'brand': 'Fortune',
-      'shopName': 'Sharma Kirana Store',
-      'shopNameHi': 'शर्मा किराना स्टोर',
-      'unitLabel': '1 Litre',
-      'savedPrice': 150,
-    });
-    expect(item.quantityCount, equals(2));
-    expect(item.isChecked, isTrue);
-    expect(item.localizedProductName('hi'), equals('सरसों का तेल'));
+    const item = BasketItem(
+      productId: 'p-10',
+      shopId: 'shop-1',
+      quantityCount: 3,
+      isChecked: true,
+      note: '2kg fresh batch',
+      productName: 'Basmati Rice',
+      brand: 'India Gate',
+      shopName: 'Verma Kirana',
+      unitLabel: '5 kg',
+      savedPrice: 540,
+      mrp: 600,
+    );
+    expect(item.savedPrice * item.quantityCount, 1620);
+
+    final parsed =
+        BasketItem.fromMap(item.toCreateFirestoreMap(), documentId: 'p-10');
+    expect(parsed.productId, 'p-10');
+    expect(parsed.shopId, 'shop-1');
+    expect(parsed.quantityCount, 3);
+    expect(parsed.isChecked, isTrue);
+    expect(parsed.note, '2kg fresh batch');
+    expect(parsed.savedPrice, 540);
+    expect(parsed.effectiveMrp, 600);
   });
 
-  testWidgets('LoginScreen allows new Customer Sign Up with validation',
+  testWidgets('LoginScreen allows new Customer Sign Up with Area & validation',
       (tester) async {
+    tester.view.physicalSize = const Size(480, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     final fakeAuth = FakeAuthRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuth),
+          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+          categoryRepositoryProvider
+              .overrideWithValue(FakeCategoryRepository()),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    final submitBtn = find.text('Create Customer Account');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Name is required'), findsOneWidget);
+    expect(find.text('Enter a valid 10-digit mobile number'), findsOneWidget);
+    expect(find.text('Password must be at least 6 characters'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Suman Devi');
+    await tester.enterText(find.byType(TextFormField).at(1), '9876543211');
+    await tester.enterText(find.byType(TextFormField).at(2), 'suman@example.com');
+    await tester.enterText(find.byType(TextFormField).at(3), 'secret123');
+    await tester.enterText(find.byType(TextFormField).at(4), 'secret123');
+
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    final signedIn = await fakeAuth.fetchUserProfile('cust-1');
+    expect(signedIn?.displayName, 'Suman Devi');
+    expect(signedIn?.phone, '9876543211');
+    expect(signedIn?.role, UserRole.customer);
+    expect(signedIn?.areaId, 'naurangia');
+  });
+
+  testWidgets('Signed-out shopper gets login prompt when tapping Add + or Cart',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final fakeAuth = FakeAuthRepository();
+    final fakeShops = FakeShopRepository([
+      const Shop(
+        shopId: 'shop-1',
+        name: 'Verma Kirana',
+        ownerName: 'Rajesh Verma',
+        phone: '9876543210',
+        whatsapp: '9876543210',
+        address: 'Main Chauraha',
+        isOpen: true,
+        isApproved: true,
+        isActive: true,
+        verificationStatus: VerificationStatus.approved,
+      ),
+    ]);
+    final fakeProducts = FakeProductRepository([
+      const Product(
+        productId: 'p-1',
+        shopId: 'shop-1',
+        name: 'Toor Dal',
+        brand: 'Tata',
+        categoryId: 'cat-1',
+        price: 165,
+        quantity: 1,
+        unit: 'kg',
+        stockStatus: StockStatus.inStock,
+        imageUrl: '',
+        isActive: true,
+        approvalStatus: ProductApprovalStatus.approved,
+        isFeatured: true,
+      ),
+    ]);
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuth),
-        ],
-        child: const MaterialApp(
-          home: LoginScreen(initialRegister: true),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Create Customer Account'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Create Customer Account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Create Customer Account'));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter your name'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextFormField).at(0), 'Ananya Verma');
-    await tester.enterText(find.byType(TextFormField).at(1), '9876543215');
-    await tester.enterText(
-      find.byType(TextFormField).at(2),
-      'ananya@gmail.com',
-    );
-    await tester.enterText(find.byType(TextFormField).at(3), 'secret123');
-    await tester.enterText(find.byType(TextFormField).at(4), 'mismatch');
-
-    await tester.ensureVisible(find.text('Create Customer Account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Create Customer Account'));
-    await tester.pumpAndSettle();
-    expect(find.text('Passwords do not match'), findsOneWidget);
-  });
-
-  testWidgets('Signed-out shopper gets login prompt when tapping Save',
-      (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
-          shopRepositoryProvider
-              .overrideWithValue(FakeShopRepository([shopA, shopB])),
+          shopRepositoryProvider.overrideWithValue(fakeShops),
           categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
-          productRepositoryProvider
-              .overrideWithValue(FakeProductRepository([prodOil, prodDal])),
-          settingsRepositoryProvider
-              .overrideWithValue(FakeSettingsRepository()),
+          productRepositoryProvider.overrideWithValue(fakeProducts),
+          settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+          auditLogRepositoryProvider.overrideWithValue(FakeAuditLogRepository()),
           basketRepositoryProvider.overrideWithValue(FakeBasketRepository()),
+          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+          bannerRepositoryProvider.overrideWithValue(FakeBannerRepository()),
+          orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
+          reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
+          notificationRepositoryProvider
+              .overrideWithValue(FakeNotificationRepository()),
+          supportTicketRepositoryProvider
+              .overrideWithValue(FakeSupportTicketRepository()),
           firebaseAuthStateProvider
               .overrideWith((ref) => Stream<User?>.value(null)),
           currentUserProfileProvider
@@ -196,144 +155,216 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final addBtn = find.text('Add +').first;
     await tester.scrollUntilVisible(
-      find.text('Save'),
-      250,
+      addBtn,
+      150,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.drag(
-      find.byType(Scrollable).first,
-      const Offset(0, -140),
+    await tester.tap(addBtn);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Sign in or create a free customer account to add items, place orders, and track delivery.'),
+      findsOneWidget,
     );
+
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save').first);
+
+    await tester.tap(find.text('Cart').last);
     await tester.pumpAndSettle();
-    expect(find.text('Sign in to use your Basket'), findsOneWidget);
-    expect(find.text('Sign In / Create Account'), findsWidgets);
+    expect(find.text('Sign in to use Cart & Orders'), findsOneWidget);
+    expect(find.text('Sign In / Create Account'), findsOneWidget);
   });
 
   testWidgets(
-      'Signed-in customer saves, increments, marks, adds note, and clears items on mobile',
+      'Signed-in customer adds items, edits Cart note/quantity, checks out with UPI Ref, and creates Order',
       (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    final fakeAuth = FakeAuthRepository(initialProfile: customerProfile);
+    const customer = AppUser(
+      uid: 'cust-1',
+      email: 'm9876543211@user.naurangiabazaar.in',
+      displayName: 'Suman Devi',
+      phone: '9876543211',
+      role: UserRole.customer,
+      shopId: null,
+      isActive: true,
+      areaId: 'naurangia',
+      areaName: 'Naurangia',
+    );
+    final fakeAuth = FakeAuthRepository(initialProfile: customer);
     final fakeBasket = FakeBasketRepository();
-    final fakeUser = _FakeFirebaseUser('cust-1', 'ananya@gmail.com');
+    final fakeOrders = FakeOrderRepository(linkedBasketRepo: fakeBasket);
+    final fakeShops = FakeShopRepository([
+      const Shop(
+        shopId: 'shop-1',
+        name: 'Verma Kirana',
+        ownerName: 'Rajesh Verma',
+        phone: '9876543210',
+        whatsapp: '9876543210',
+        address: 'Main Chauraha',
+        upiId: 'vermakirana@okaxis',
+        isOpen: true,
+        isApproved: true,
+        isActive: true,
+        verificationStatus: VerificationStatus.approved,
+      ),
+    ]);
+    final fakeProducts = FakeProductRepository([
+      const Product(
+        productId: 'p-1',
+        shopId: 'shop-1',
+        name: 'Mustard Oil',
+        brand: 'Fortune',
+        categoryId: 'cat-1',
+        price: 155,
+        mrp: 180,
+        quantity: 1,
+        unit: 'L',
+        stockStatus: StockStatus.inStock,
+        imageUrl: '',
+        isActive: true,
+        approvalStatus: ProductApprovalStatus.approved,
+        isFeatured: true,
+      ),
+    ]);
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuth),
-          shopRepositoryProvider
-              .overrideWithValue(FakeShopRepository([shopA, shopB])),
+          shopRepositoryProvider.overrideWithValue(fakeShops),
           categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
-          productRepositoryProvider
-              .overrideWithValue(FakeProductRepository([prodOil, prodDal])),
-          settingsRepositoryProvider
-              .overrideWithValue(FakeSettingsRepository()),
+          productRepositoryProvider.overrideWithValue(fakeProducts),
+          settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+          auditLogRepositoryProvider.overrideWithValue(FakeAuditLogRepository()),
           basketRepositoryProvider.overrideWithValue(fakeBasket),
+          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+          bannerRepositoryProvider.overrideWithValue(FakeBannerRepository()),
+          orderRepositoryProvider.overrideWithValue(fakeOrders),
+          reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
+          notificationRepositoryProvider
+              .overrideWithValue(FakeNotificationRepository()),
+          supportTicketRepositoryProvider
+              .overrideWithValue(FakeSupportTicketRepository()),
           firebaseAuthStateProvider
-              .overrideWith((ref) => Stream<User?>.value(fakeUser)),
+              .overrideWith((ref) => Stream<User?>.value(null)),
           currentUserProfileProvider
-              .overrideWith((ref) => Stream<AppUser?>.value(customerProfile)),
+              .overrideWith((ref) => Stream<AppUser?>.value(customer)),
         ],
         child: const NaurangiaBazaarApp(),
       ),
     );
     await tester.pumpAndSettle();
 
-    // Open Search tab where product cards appear near top of the mobile list.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Search'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Save both items onto customer's Basket.
-    await tester.ensureVisible(find.text('Save').first);
-    await tester.tap(find.text('Save').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Saved to your Basket'), findsOneWidget);
-    ScaffoldMessenger.of(tester.element(find.byType(NavigationBar)))
-        .clearSnackBars();
-    await tester.pumpAndSettle();
-
-    await tester.drag(
-      find.byType(Scrollable).first,
-      const Offset(0, -180),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save').first);
-    await tester.pumpAndSettle();
-    ScaffoldMessenger.of(tester.element(find.byType(NavigationBar)))
-        .clearSnackBars();
-    await tester.pumpAndSettle();
-
-    // Increment first item quantity using the inline '+' icon.
-    await tester.ensureVisible(find.byIcon(Icons.add_rounded).first);
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
-    await tester.pumpAndSettle();
-
-    // Navigate to My Basket via the AppBar basket icon.
-    await tester.tap(find.byIcon(Icons.shopping_basket_outlined).first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('My Basket'), findsOneWidget);
-    expect(find.text('Estimated Catalog Total'), findsOneWidget);
-    expect(find.text('By Shop'), findsOneWidget);
-    expect(find.text('WhatsApp List'), findsWidgets);
-
-    // Add a note on the first basket item.
+    // Add item from Home grid.
+    final addBtn = find.text('Add +').first;
     await tester.scrollUntilVisible(
-      find.text('Add Note'),
-      120,
+      addBtn,
+      150,
       scrollable: find.byType(Scrollable).first,
     );
-    await Scrollable.ensureVisible(
-      tester.element(find.text('Add Note').first),
-      alignment: 0.5,
+    await tester.tap(addBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Added to your Cart'), findsOneWidget);
+    ScaffoldMessenger.of(
+      tester.element(find.text('Added to your Cart')),
+    ).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    // Navigate to Cart tab.
+    await tester.tap(find.text('Cart').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fortune Mustard Oil'), findsOneWidget);
+    expect(find.text('Order Subtotal'), findsOneWidget);
+    expect(find.text('₹155'), findsWidgets);
+
+    // Increment qty (+), verify ₹310.
+    final plusBtn = find
+        .descendant(
+          of: find.byType(Card),
+          matching: find.byIcon(Icons.add_rounded),
+        )
+        .first;
+    await tester.ensureVisible(plusBtn);
+    await tester.tap(plusBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('₹310'), findsWidgets);
+
+    // Add note to Cart item.
+    await tester.ensureVisible(find.text('Add Note'));
+    await tester.tap(find.text('Add Note'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      '2 sealed tins',
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Note').first);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '2 packs sealed');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('2 packs sealed'), findsOneWidget);
+    expect(find.text('2 sealed tins'), findsWidgets);
 
-    // Mark the first item via its Checkbox.
-    await Scrollable.ensureVisible(
-      tester.element(find.byType(Checkbox).first),
-      alignment: 0.5,
-    );
-    await tester.pumpAndSettle();
+    // Mark checklist item.
+    await tester.ensureVisible(find.byType(Checkbox).first);
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Marked: 1/2'), findsOneWidget);
+    expect(find.text('Marked: 1/1'), findsOneWidget);
 
-    // Switch to Full Checklist view, then clear the marked item.
-    await tester.fling(find.byType(ListView), const Offset(0, 500), 1000);
-    await tester.pumpAndSettle();
+    // Place Order via Checkout Sheet with Seller UPI QR / Reference.
+    final placeOrderTrigger = find.text('Place Order (1)');
     await Scrollable.ensureVisible(
-      tester.element(find.text('Full Checklist')),
+      tester.element(placeOrderTrigger),
+      alignment: 0.4,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(placeOrderTrigger);
+    await tester.pumpAndSettle();
+    expect(find.text('Checkout & Place Order'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Full Delivery Address / Landmark *'),
+      'Near Old Hospital Road, Naurangia',
+    );
+    await tester.tap(find.text('UPI QR / Ref'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('vermakirana@okaxis'), findsOneWidget);
+
+    final utrField = find.widgetWithText(
+      TextField,
+      'UPI Transaction / UTR Reference (Optional)',
+    );
+    await Scrollable.ensureVisible(
+      tester.element(utrField),
+      alignment: 0.3,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(utrField, 'UTR9988776655');
+    final submitOrderBtn = find.widgetWithText(FilledButton, 'Place Order');
+    await Scrollable.ensureVisible(
+      tester.element(submitOrderBtn),
       alignment: 0.5,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Full Checklist'));
+    await tester.tap(submitOrderBtn);
     await tester.pumpAndSettle();
-    expect(find.text('Clear Marked (1)'), findsOneWidget);
-    await Scrollable.ensureVisible(
-      tester.element(find.text('Clear Marked (1)')),
-      alignment: 0.5,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Clear Marked (1)'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Marked: 0/1'), findsOneWidget);
+
+    final createdOrders = await fakeOrders.watchAllOrders().first;
+    expect(createdOrders, hasLength(1));
+    expect(createdOrders.first.totalAmount, 310);
+    expect(createdOrders.first.paymentMethod, PaymentMethod.upi);
+    expect(createdOrders.first.paymentStatus, PaymentStatus.submitted);
+    expect(createdOrders.first.upiTransactionRef, 'UTR9988776655');
+
+    // Cart should be cleared after successful order placement.
+    final remainingCart = await fakeBasket.watchBasket('cust-1').first;
+    expect(remainingCart, isEmpty);
   });
 }

@@ -1,9 +1,16 @@
 export 'app_settings.dart';
 export 'app_user.dart';
+export 'area.dart';
 export 'audit_log.dart';
+export 'banner.dart';
 export 'basket_item.dart';
 export 'category.dart';
+export 'notification_item.dart';
+export 'order.dart';
 export 'product.dart';
+export 'review.dart';
 export 'shop.dart';
 export 'stock_status.dart';
+export 'support_ticket.dart';
 export 'user_role.dart';
+export 'verification_status.dart';

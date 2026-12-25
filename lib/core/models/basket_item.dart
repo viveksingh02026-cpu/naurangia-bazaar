@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:naurangia_bazaar/core/models/firestore_helpers.dart';
 
-/// Saved item inside a signed-in shopper's Naurangia Bazaar basket checklist.
-/// Stores lightweight display fallbacks and user annotations, while live price
-/// and stock status are always resolved from active public products.
+/// Saved item inside a signed-in shopper's Naurangia Bazaar cart/basket.
+/// Preserves legacy `users/{uid}/basket` storage seamlessly while adding
+/// MRP savings and product image thumbnails for full cart & checkout flows.
 class BasketItem {
   const BasketItem({
     required this.productId,
@@ -18,6 +18,8 @@ class BasketItem {
     this.shopNameHi = '',
     this.unitLabel = '',
     this.savedPrice = 0,
+    this.mrp = 0,
+    this.imageUrl = '',
     this.createdAt,
     this.updatedAt,
   });
@@ -34,8 +36,12 @@ class BasketItem {
   final String shopNameHi;
   final String unitLabel;
   final double savedPrice;
+  final double mrp;
+  final String imageUrl;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  double get effectiveMrp => mrp > savedPrice ? mrp : savedPrice;
 
   String localizedProductName(String languageCode) {
     if (languageCode == 'hi' && productNameHi.trim().isNotEmpty) {
@@ -53,6 +59,8 @@ class BasketItem {
 
   factory BasketItem.fromMap(Map<String, dynamic> map, {String? documentId}) {
     final parsedQty = parseInt(map['quantityCount'], fallback: 1);
+    final savedPrice = parseDouble(map['savedPrice'], fallback: 0);
+    final parsedMrp = parseDouble(map['mrp'], fallback: savedPrice);
     return BasketItem(
       productId: (map['productId'] as String?)?.trim().isNotEmpty == true
           ? (map['productId'] as String).trim()
@@ -67,7 +75,9 @@ class BasketItem {
       shopName: (map['shopName'] as String? ?? '').trim(),
       shopNameHi: (map['shopNameHi'] as String? ?? '').trim(),
       unitLabel: (map['unitLabel'] as String? ?? '').trim(),
-      savedPrice: parseDouble(map['savedPrice'], fallback: 0),
+      savedPrice: savedPrice,
+      mrp: parsedMrp < savedPrice ? savedPrice : parsedMrp,
+      imageUrl: (map['imageUrl'] as String? ?? '').trim(),
       createdAt: parseFirestoreDate(map['createdAt']),
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
@@ -94,6 +104,8 @@ class BasketItem {
       'shopNameHi': shopNameHi.trim(),
       'unitLabel': unitLabel.trim(),
       'savedPrice': savedPrice,
+      'mrp': effectiveMrp,
+      'imageUrl': imageUrl.trim(),
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -110,6 +122,8 @@ class BasketItem {
     String? shopNameHi,
     String? unitLabel,
     double? savedPrice,
+    double? mrp,
+    String? imageUrl,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -126,6 +140,8 @@ class BasketItem {
       shopNameHi: shopNameHi ?? this.shopNameHi,
       unitLabel: unitLabel ?? this.unitLabel,
       savedPrice: savedPrice ?? this.savedPrice,
+      mrp: mrp ?? this.mrp,
+      imageUrl: imageUrl ?? this.imageUrl,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

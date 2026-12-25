@@ -15,228 +15,339 @@ class AdminPriceReportsTab extends ConsumerStatefulWidget {
 }
 
 class _AdminPriceReportsTabState extends ConsumerState<AdminPriceReportsTab> {
+  int _section = 0; // 0: Sales Analytics, 1: Price Updates, 2: Audit Logs
   String _selectedShopId = 'all';
 
   @override
   Widget build(BuildContext context) {
+    final orders =
+        ref.watch(adminOrdersProvider).value ?? const <BazaarOrder>[];
     final logsAsync = ref.watch(adminAuditLogsProvider);
     final shops = ref.watch(adminShopsProvider).value ?? const <Shop>[];
     final shopsById = {for (final s in shops) s.shopId: s};
+
+    final validOrders =
+        orders.where((o) => o.status != OrderStatus.cancelled).toList();
+    final now = DateTime.now();
+
+    double revenueSince(Duration span) => validOrders
+        .where((o) => o.createdAt != null && now.difference(o.createdAt!) <= span)
+        .fold<double>(0.0, (t, o) => t + o.totalAmount);
+
+    final dailySales = revenueSince(const Duration(days: 1));
+    final weeklySales = revenueSince(const Duration(days: 7));
+    final monthlySales = revenueSince(const Duration(days: 30));
+    final totalRevenue =
+        validOrders.fold<double>(0.0, (t, o) => t + o.totalAmount);
+
+    final sellerSales = <String, ({String name, int orders, double total})>{};
+    final productSales = <String, ({String name, int qty, double total})>{};
+    for (final o in validOrders) {
+      final prev = sellerSales[o.shopId];
+      sellerSales[o.shopId] = (
+        name: o.shopName,
+        orders: (prev?.orders ?? 0) + 1,
+        total: (prev?.total ?? 0.0) + o.totalAmount,
+      );
+      for (final item in o.items) {
+        final pPrev = productSales[item.productId];
+        productSales[item.productId] = (
+          name: '${item.brand} ${item.productName}',
+          qty: (pPrev?.qty ?? 0) + item.quantity,
+          total: (pPrev?.total ?? 0.0) + item.lineTotal,
+        );
+      }
+    }
+    final topSellers = sellerSales.values.toList()
+      ..sort((a, b) => b.total.compareTo(a.total));
+    final topProducts = productSales.values.toList()
+      ..sort((a, b) => b.total.compareTo(a.total));
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
+            spacing: 10,
+            runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                'Price & Stock Update Reports',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              const Text(
+                'Reports & Analytics',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
-              SizedBox(
-                width: 240,
-                child: DropdownButtonFormField<String>(
-                  initialValue: _selectedShopId,
-                  decoration: const InputDecoration(
-                    labelText: 'Filter by Shop',
-                  ),
-                  items: [
-                    const DropdownMenuItem(
-                      value: 'all',
-                      child: Text('All Shops'),
-                    ),
-                    ...shops.map(
-                      (s) => DropdownMenuItem(
-                        value: s.shopId,
-                        child: Text(s.name),
-                      ),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => _selectedShopId = v);
-                  },
-                ),
+              ChoiceChip(
+                label: const Text('Sales & Revenue'),
+                selected: _section == 0,
+                onSelected: (_) => setState(() => _section = 0),
+              ),
+              ChoiceChip(
+                label: const Text('Price Updates'),
+                selected: _section == 1,
+                onSelected: (_) => setState(() => _section = 1),
+              ),
+              ChoiceChip(
+                label: const Text('Audit Logs'),
+                selected: _section == 2,
+                onSelected: (_) => setState(() => _section = 2),
               ),
             ],
           ),
         ),
         Expanded(
-          child: logsAsync.when(
-            loading: () => const AppLoadingState(),
-            error: (e, _) => AppErrorState(
-              message: 'Failed to load price update history: $e',
-              onRetry: () => ref.invalidate(adminAuditLogsProvider),
-            ),
-            data: (logs) {
-              final reportLogs = logs.where((l) {
-                final isPriceOrStock = l.action == 'price_update' ||
-                    l.action == 'stock_update' ||
-                    l.action == 'product_create';
-                if (!isPriceOrStock) return false;
-                if (_selectedShopId != 'all' && l.shopId != _selectedShopId) {
-                  return false;
-                }
-                return true;
-              }).toList();
-
-              if (reportLogs.isEmpty) {
-                return const AppEmptyState(
-                  icon: Icons.assessment_outlined,
-                  title: 'No price updates recorded',
-                  subtitle:
-                      'Price and stock updates submitted by sellers appear here automatically.',
-                );
-              }
-
-              return ListView.separated(
+          child: switch (_section) {
+            0 => ListView(
                 padding: const EdgeInsets.all(20),
-                itemCount: reportLogs.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final log = reportLogs[index];
-                  final shopName =
-                      shopsById[log.shopId]?.name ?? log.shopId ?? 'Market';
-                  return Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: AppColors.primarySoft,
-                        child: Icon(
-                          Icons.currency_rupee_rounded,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      title: Text(
-                        log.summary,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        '$shopName • ${log.action} • ${AppFormatters.formatRelativeTime(log.timestamp)}',
-                      ),
-                      trailing: log.newValue != null
-                          ? Text(
-                              log.newValue!,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryDark,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cols = constraints.maxWidth >= 820 ? 5 : 2;
+                      return GridView.count(
+                        crossAxisCount: cols,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: 1.75,
+                        children: [
+                          _ReportTile('Daily Sales', AppFormatters.formatPrice(dailySales)),
+                          _ReportTile('Weekly Sales', AppFormatters.formatPrice(weeklySales)),
+                          _ReportTile('Monthly Sales', AppFormatters.formatPrice(monthlySales)),
+                          _ReportTile('Total Orders', '${orders.length}'),
+                          _ReportTile('Total Revenue', AppFormatters.formatPrice(totalRevenue)),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Seller-wise Sales',
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                          ),
+                          const SizedBox(height: 8),
+                          if (topSellers.isEmpty)
+                            const Text('No completed or active orders yet.')
+                          else
+                            for (final s in topSellers)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                subtitle: Text('${s.orders} orders'),
+                                trailing: Text(
+                                  AppFormatters.formatPrice(s.total),
+                                  style: const TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
-                            )
-                          : null,
+                        ],
+                      ),
                     ),
-                  );
-                },
-              );
-            },
-          ),
+                  ),
+                  const SizedBox(height: 14),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Product-wise Sales',
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                          ),
+                          const SizedBox(height: 8),
+                          if (topProducts.isEmpty)
+                            const Text('No product sales recorded yet.')
+                          else
+                            for (final p in topProducts.take(15))
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                subtitle: Text('${p.qty} units sold'),
+                                trailing: Text(
+                                  AppFormatters.formatPrice(p.total),
+                                  style: const TextStyle(
+                                    color: AppColors.secondaryDark,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            1 => Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedShopId,
+                      decoration: const InputDecoration(labelText: 'Filter by Shop'),
+                      items: [
+                        const DropdownMenuItem(value: 'all', child: Text('All Shops')),
+                        ...shops.map(
+                          (s) => DropdownMenuItem(value: s.shopId, child: Text(s.name)),
+                        ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _selectedShopId = v);
+                      },
+                    ),
+                  ),
+                  Expanded(
+                    child: logsAsync.when(
+                      loading: () => const AppLoadingState(),
+                      error: (e, _) => AppErrorState(message: '$e'),
+                      data: (logs) {
+                        final filtered = logs.where((l) {
+                          final ok = l.action == 'price_update' ||
+                              l.action == 'stock_update' ||
+                              l.action == 'product_create';
+                          if (!ok) return false;
+                          if (_selectedShopId != 'all' &&
+                              l.shopId != _selectedShopId) {
+                            return false;
+                          }
+                          return true;
+                        }).toList();
+                        if (filtered.isEmpty) {
+                          return const AppEmptyState(
+                            icon: Icons.assessment_outlined,
+                            title: 'No price updates recorded',
+                          );
+                        }
+                        return ListView.separated(
+                          padding: const EdgeInsets.all(20),
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, idx) {
+                            final log = filtered[idx];
+                            final shopName = shopsById[log.shopId]?.name ?? log.shopId ?? '';
+                            return Card(
+                              child: ListTile(
+                                leading: const CircleAvatar(
+                                  backgroundColor: AppColors.primarySoft,
+                                  child: Icon(Icons.price_change_outlined, color: AppColors.primary),
+                                ),
+                                title: Text(log.summary, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                subtitle: Text(
+                                  '$shopName • ${AppFormatters.formatRelativeTime(log.timestamp)}',
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            _ => const AdminAuditLogsTab(),
+          },
         ),
       ],
     );
   }
 }
 
-class AdminAuditLogsTab extends ConsumerStatefulWidget {
+class AdminAuditLogsTab extends ConsumerWidget {
   const AdminAuditLogsTab({super.key});
 
   @override
-  ConsumerState<AdminAuditLogsTab> createState() => _AdminAuditLogsTabState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final logsAsync = ref.watch(adminAuditLogsProvider);
+
+    return logsAsync.when(
+      loading: () => const AppLoadingState(),
+      error: (e, _) => AppErrorState(
+        message: 'Failed to load audit logs: $e',
+        onRetry: () => ref.invalidate(adminAuditLogsProvider),
+      ),
+      data: (logs) {
+        if (logs.isEmpty) {
+          return const AppEmptyState(
+            icon: Icons.fact_check_outlined,
+            title: 'No audit logs yet',
+          );
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(20),
+          itemCount: logs.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            final log = logs[index];
+            return Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: log.actorRole.isAdminLevel
+                      ? AppColors.primarySoft
+                      : AppColors.secondarySoft,
+                  child: Icon(
+                    log.actorRole.isAdminLevel
+                        ? Icons.admin_panel_settings_outlined
+                        : Icons.storefront_outlined,
+                    color: log.actorRole.isAdminLevel
+                        ? AppColors.primary
+                        : AppColors.inStock,
+                  ),
+                ),
+                title: Text(log.summary, style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                  '${log.actorRole.value.toUpperCase()} • ${log.action} • ${AppFormatters.formatRelativeTime(log.timestamp)}',
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 }
 
-class _AdminAuditLogsTabState extends ConsumerState<AdminAuditLogsTab> {
-  String _actionFilter = 'all';
+class _ReportTile extends StatelessWidget {
+  const _ReportTile(this.label, this.value);
+
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    final logsAsync = ref.watch(adminAuditLogsProvider);
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                'Audit Logs',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+                color: AppColors.primary,
               ),
-              const SizedBox(width: 8),
-              for (final filter in [
-                'all',
-                'price_update',
-                'stock_update',
-                'product_moderate',
-                'shop_status',
-                'seller_status',
-              ])
-                ChoiceChip(
-                  label: Text(filter == 'all' ? 'All' : filter),
-                  selected: _actionFilter == filter,
-                  onSelected: (_) => setState(() => _actionFilter = filter),
-                ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: logsAsync.when(
-            loading: () => const AppLoadingState(),
-            error: (e, _) => AppErrorState(
-              message: 'Failed to load audit logs: $e',
-              onRetry: () => ref.invalidate(adminAuditLogsProvider),
             ),
-            data: (logs) {
-              final filtered = _actionFilter == 'all'
-                  ? logs
-                  : logs.where((l) => l.action == _actionFilter).toList();
-              if (filtered.isEmpty) {
-                return const AppEmptyState(
-                  icon: Icons.history_rounded,
-                  title: 'No audit events yet',
-                  subtitle:
-                      'All price, stock, shop, seller, and settings changes are recorded here.',
-                );
-              }
-              return ListView.separated(
-                padding: const EdgeInsets.all(20),
-                itemCount: filtered.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final log = filtered[index];
-                  return Card(
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(
-                        log.actorRole == UserRole.admin
-                            ? Icons.admin_panel_settings_outlined
-                            : Icons.storefront_outlined,
-                        color: log.actorRole == UserRole.admin
-                            ? AppColors.primary
-                            : AppColors.secondary,
-                      ),
-                      title: Text(
-                        log.summary,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        '${log.actorRole.value.toUpperCase()} • ${log.action} • ${log.entityType}:${log.entityId} • ${AppFormatters.formatRelativeTime(log.timestamp)}',
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

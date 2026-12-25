@@ -7,10 +7,12 @@ import 'package:naurangia_bazaar/features/auth/account_status_screen.dart';
 import 'package:naurangia_bazaar/features/auth/change_password_screen.dart';
 import 'package:naurangia_bazaar/features/auth/login_screen.dart';
 import 'package:naurangia_bazaar/features/customer/customer_shell.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_account_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_basket_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_categories_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_compare_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_home_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_order_detail_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_product_detail_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_search_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_shop_detail_screen.dart';
@@ -27,6 +29,7 @@ String _resolveCustomerNextPath(String? rawNext) {
       next.startsWith('/') &&
       !next.startsWith('//') &&
       !next.startsWith('/login') &&
+      !next.startsWith('/register') &&
       !next.startsWith('/admin') &&
       !next.startsWith('/seller') &&
       !next.startsWith('/account-status')) {
@@ -57,15 +60,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       final isAdminRoute = path.startsWith('/admin');
       final isSellerRoute = path.startsWith('/seller');
-      final isProtectedRoute =
-          isAdminRoute || isSellerRoute || path == '/change-password';
+      final isOrderDetailRoute = path.startsWith('/orders/');
+      final isProtectedRoute = isAdminRoute ||
+          isSellerRoute ||
+          isOrderDetailRoute ||
+          path == '/change-password';
 
       if (isLoadingAuth && isProtectedRoute) {
         return null;
       }
 
       if (isProtectedRoute && authUser == null) {
-        return '/login';
+        return '/login?next=${Uri.encodeQueryComponent(state.uri.toString())}';
       }
 
       if (authUser != null && isProtectedRoute) {
@@ -74,22 +80,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         }
         if (isAdminRoute && !profile.isAdmin) {
           if (profile.isVerifiedSeller) return '/seller';
+          if (profile.isPendingSeller) return '/account-status';
           if (profile.isCustomer) return '/';
           return '/account-status';
         }
         if (isSellerRoute && !profile.isVerifiedSeller) {
           if (profile.isAdmin) return '/admin';
+          if (profile.isPendingSeller || !profile.isActive) {
+            return '/account-status';
+          }
           if (profile.isCustomer) return '/';
           return '/account-status';
         }
       }
 
-      if (path == '/login' && authUser != null && !isLoadingAuth) {
+      if ((path == '/login' || path == '/register') &&
+          authUser != null &&
+          !isLoadingAuth) {
         if (profile == null || !profile.isActive) {
           return '/account-status';
         }
         if (profile.isAdmin) return '/admin';
         if (profile.isVerifiedSeller) return '/seller';
+        if (profile.isPendingSeller) return '/account-status';
         if (profile.isCustomer) {
           return _resolveCustomerNextPath(state.uri.queryParameters['next']);
         }
@@ -110,12 +123,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const CustomerHomeScreen(),
           ),
           GoRoute(
-            path: '/search',
-            builder: (context, state) => CustomerSearchScreen(
-              initialQuery: state.uri.queryParameters['q'] ?? '',
-            ),
-          ),
-          GoRoute(
             path: '/categories',
             builder: (context, state) => CustomerCategoriesScreen(
               initialCategoryId: state.uri.queryParameters['id'],
@@ -126,14 +133,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const CustomerShopsScreen(),
           ),
           GoRoute(
+            path: '/cart',
+            builder: (context, state) =>
+                const CustomerBasketScreen(embeddedInShell: true),
+          ),
+          GoRoute(
+            path: '/basket',
+            builder: (context, state) =>
+                const CustomerBasketScreen(embeddedInShell: true),
+          ),
+          GoRoute(
+            path: '/account',
+            builder: (context, state) => const CustomerAccountScreen(),
+          ),
+          GoRoute(
+            path: '/search',
+            builder: (context, state) => CustomerSearchScreen(
+              initialQuery: state.uri.queryParameters['q'] ?? '',
+            ),
+          ),
+          GoRoute(
             path: '/compare',
             builder: (context, state) => const CustomerCompareScreen(),
           ),
         ],
       ),
       GoRoute(
-        path: '/basket',
-        builder: (context, state) => const CustomerBasketScreen(),
+        path: '/orders/:orderId',
+        builder: (context, state) => CustomerOrderDetailScreen(
+          orderId: state.pathParameters['orderId'] ?? '',
+        ),
       ),
       GoRoute(
         path: '/shops/:shopId',
@@ -152,6 +181,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => LoginScreen(
           nextPath: state.uri.queryParameters['next'],
           initialRegister: state.uri.queryParameters['mode'] == 'register',
+        ),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => LoginScreen(
+          nextPath: state.uri.queryParameters['next'],
+          initialRegister: true,
         ),
       ),
       GoRoute(

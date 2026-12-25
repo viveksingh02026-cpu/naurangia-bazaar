@@ -63,6 +63,18 @@ IconData categoryIconForKey(String key) {
     case 'grocery':
     case 'kirana':
       return Icons.shopping_basket_rounded;
+    case 'mobiles':
+    case 'mobile':
+    case 'phones':
+      return Icons.smartphone_rounded;
+    case 'fashion':
+    case 'clothing':
+    case 'garments':
+      return Icons.checkroom_rounded;
+    case 'home':
+    case 'kitchen':
+    case 'home_kitchen':
+      return Icons.kitchen_rounded;
     case 'vegetables':
     case 'produce':
       return Icons.eco_rounded;
@@ -79,9 +91,9 @@ IconData categoryIconForKey(String key) {
       return Icons.handyman_rounded;
     case 'electronics':
       return Icons.electrical_services_rounded;
-    case 'clothing':
-    case 'garments':
-      return Icons.checkroom_rounded;
+    case 'beauty':
+    case 'cosmetics':
+      return Icons.face_retouching_natural_rounded;
     case 'stationery':
     case 'books':
       return Icons.menu_book_rounded;

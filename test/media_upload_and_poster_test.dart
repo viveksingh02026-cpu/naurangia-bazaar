@@ -12,6 +12,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_shop_detail_screen.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/customer_cards.dart';
 import 'package:naurangia_bazaar/features/seller/seller_shell_screen.dart';
@@ -69,7 +70,8 @@ void main() {
 
   test('ContactLauncher.isValidImageUrl allows raster data URIs and rejects unsafe SVG',
       () {
-    final sampleDataUri = 'data:image/jpeg;base64,${base64Encode(_createSamplePngBytes(width: 16, height: 16))}';
+    final sampleDataUri =
+        'data:image/jpeg;base64,${base64Encode(_createSamplePngBytes(width: 16, height: 16))}';
     expect(ContactLauncher.isValidImageUrl(sampleDataUri), isTrue);
     expect(
       ContactLauncher.isValidImageUrl('data:image/svg+xml;base64,PHN2Zz4='),
@@ -81,8 +83,7 @@ void main() {
     );
   });
 
-  test('Shop includes posterUrl in seller permitted updates and serialization',
-      () {
+  test('Shop includes posterUrl and upiQrUrl in seller permitted updates', () {
     const shop = Shop(
       shopId: 's-1',
       name: 'Gupta Traders',
@@ -92,6 +93,8 @@ void main() {
       address: 'Naurangia Chauraha',
       imageUrl: 'data:image/jpeg;base64,AAAA',
       posterUrl: 'data:image/jpeg;base64,BBBB',
+      upiId: 'gupta@ybl',
+      upiQrUrl: 'data:image/jpeg;base64,CCCC',
       isOpen: true,
       isApproved: true,
       isActive: true,
@@ -99,6 +102,7 @@ void main() {
     final permitted = shop.toSellerPermittedUpdateMap();
     expect(permitted['imageUrl'], 'data:image/jpeg;base64,AAAA');
     expect(permitted['posterUrl'], 'data:image/jpeg;base64,BBBB');
+    expect(permitted['upiQrUrl'], 'data:image/jpeg;base64,CCCC');
     expect(permitted.containsKey('isApproved'), isFalse);
   });
 
@@ -166,6 +170,11 @@ void main() {
           productRepositoryProvider.overrideWithValue(fakeProducts),
           settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
           auditLogRepositoryProvider.overrideWithValue(FakeAuditLogRepository()),
+          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+          orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
+          reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
+          notificationRepositoryProvider
+              .overrideWithValue(FakeNotificationRepository()),
           currentUserProfileProvider
               .overrideWith((ref) => Stream<AppUser?>.value(sellerUser)),
         ],
@@ -174,12 +183,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Open Add Product and capture Live Camera photo.
-    await tester.tap(find.text('Add Product'));
+    // Open Add New Product from redesigned Seller Dashboard and capture Live Camera photo.
+    await tester.scrollUntilVisible(
+      find.text('Add New Product'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add New Product'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Basmati Rice');
     await tester.enterText(find.byType(TextFormField).at(2), 'India Gate');
-    await tester.enterText(find.byType(TextFormField).at(3), '120');
+    await tester.enterText(find.byType(TextFormField).at(4), '120');
 
     final cameraButton = find.text('Live Camera').first;
     await tester.ensureVisible(cameraButton);
@@ -198,34 +212,44 @@ void main() {
     expect(savedProducts, hasLength(1));
     expect(savedProducts.first.imageUrl, startsWith('data:image/jpeg;base64,'));
 
-    // Switch to My Shop and upload Shop Photo (Camera) + Shop Poster (Gallery).
-    await tester.tap(find.text('My Shop'));
+    // Switch to Profile (Shop & UPI Settings) and upload Shop Photo (Camera) + Shop Poster (Gallery).
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
 
-    final shopLogoCam = find.text('Live Camera').first;
-    await tester.scrollUntilVisible(
-      shopLogoCam,
-      200,
-      scrollable: find.byType(Scrollable).first,
+    Future<void> scrollCenter(Finder target) async {
+      await Scrollable.ensureVisible(
+        tester.element(target),
+        alignment: 0.4,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final shopLogoField = find.ancestor(
+      of: find.text('Shop Photo / Logo'),
+      matching: find.byType(BazaarImagePickerField),
     );
+    final shopLogoCam = find.descendant(
+      of: shopLogoField,
+      matching: find.text('Live Camera'),
+    );
+    await scrollCenter(shopLogoCam);
     await tester.tap(shopLogoCam);
     await tester.pumpAndSettle();
 
-    final posterGallery = find.text('Gallery').at(1);
-    await tester.scrollUntilVisible(
-      posterGallery,
-      200,
-      scrollable: find.byType(Scrollable).first,
+    final shopPosterField = find.ancestor(
+      of: find.text('Shop Poster / Banner Photo (Poster Size)'),
+      matching: find.byType(BazaarImagePickerField),
     );
+    final posterGallery = find.descendant(
+      of: shopPosterField,
+      matching: find.text('Gallery'),
+    );
+    await scrollCenter(posterGallery);
     await tester.tap(posterGallery);
     await tester.pumpAndSettle();
 
-    final saveShopBtn = find.text('Save Changes');
-    await tester.scrollUntilVisible(
-      saveShopBtn,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    final saveShopBtn = find.text('Save Store Settings');
+    await scrollCenter(saveShopBtn);
     await tester.tap(saveShopBtn);
     await tester.pumpAndSettle();
 
@@ -259,6 +283,8 @@ void main() {
               .overrideWith((ref) => Stream<List<Shop>>.value([shopWithPoster])),
           publicProductsProvider
               .overrideWith((ref) => Stream<List<Product>>.value(const [])),
+          publicReviewsProvider
+              .overrideWith((ref) => Stream<List<Review>>.value(const [])),
           firebaseAuthStateProvider
               .overrideWith((ref) => Stream<User?>.value(null)),
           currentUserProfileProvider
@@ -289,7 +315,6 @@ void main() {
     expect(find.byType(BazaarImage), findsWidgets);
     expect(find.text('Tap to zoom'), findsWidgets);
 
-    // Open full-screen poster preview zoom dialog.
     await tester.tap(find.text('Tap to zoom').first);
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);

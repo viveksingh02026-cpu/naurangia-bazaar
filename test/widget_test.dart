@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/app.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
@@ -22,6 +23,15 @@ void main() {
           productRepositoryProvider.overrideWithValue(FakeProductRepository()),
           settingsRepositoryProvider
               .overrideWithValue(FakeSettingsRepository()),
+          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+          bannerRepositoryProvider.overrideWithValue(FakeBannerRepository()),
+          reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
+          basketRepositoryProvider.overrideWithValue(FakeBasketRepository()),
+          orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
+          notificationRepositoryProvider
+              .overrideWithValue(FakeNotificationRepository()),
+          supportTicketRepositoryProvider
+              .overrideWithValue(FakeSupportTicketRepository()),
           firebaseAuthStateProvider
               .overrideWith((ref) => Stream<User?>.value(null)),
           currentUserProfileProvider
@@ -33,10 +43,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('NAURANGIA BAZAAR'), findsWidgets);
-    expect(find.text('Your Local Market, Now Digital.'), findsOneWidget);
-    expect(find.text('No approved shops are listed yet.'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('No verified shops found in this area yet.'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text('No verified shops found in this area yet.'),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('हिन्दी'));
+    await tester.tap(find.text('हि'));
     await tester.pumpAndSettle();
 
     expect(find.text('नौरंगिया बाज़ार'), findsWidgets);

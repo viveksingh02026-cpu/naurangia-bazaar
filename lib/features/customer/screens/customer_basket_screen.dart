@@ -4,15 +4,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 
 class CustomerBasketScreen extends ConsumerStatefulWidget {
-  const CustomerBasketScreen({super.key});
+  const CustomerBasketScreen({
+    super.key,
+    this.embeddedInShell = false,
+  });
+
+  final bool embeddedInShell;
 
   @override
   ConsumerState<CustomerBasketScreen> createState() =>
@@ -21,6 +28,33 @@ class CustomerBasketScreen extends ConsumerStatefulWidget {
 
 class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
   bool _groupByShop = true;
+
+  Future<void> _openCheckoutSheet({
+    required BuildContext context,
+    required AppUser customer,
+    required List<BasketItem> items,
+    required Map<String, Product> productsById,
+    required Map<String, Shop> shopsById,
+    required AppStrings strings,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _CheckoutBottomSheet(
+        outerContext: context,
+        customer: customer,
+        items: items,
+        productsById: productsById,
+        shopsById: shopsById,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +68,25 @@ class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
     final productsById = {for (final p in products) p.productId: p};
     final shopsById = {for (final s in shops) s.shopId: s};
 
+    final body = Center(
+      child: ConstrainedBox(
+        constraints:
+            const BoxConstraints(maxWidth: AppBreakpoints.maxContentWidth),
+        child: _buildBody(
+          context,
+          strings: strings,
+          profileAsync: profileAsync,
+          basketAsync: basketAsync,
+          productsById: productsById,
+          shopsById: shopsById,
+        ),
+      ),
+    );
+
+    if (widget.embeddedInShell) {
+      return body;
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -42,28 +95,18 @@ class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/'),
         ),
-        title: Text(strings.basket),
+        title: Text(strings.cart),
         actions: [
           TextButton(
             onPressed: () => ref.read(localeProvider.notifier).toggle(),
-            child: Text(strings.isHindi ? 'English' : 'हिन्दी'),
+            child: Text(
+              strings.isHindi ? 'English' : 'हिन्दी',
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(maxWidth: AppBreakpoints.maxContentWidth),
-          child: _buildBody(
-            context,
-            strings: strings,
-            profileAsync: profileAsync,
-            basketAsync: basketAsync,
-            productsById: productsById,
-            shopsById: shopsById,
-          ),
-        ),
-      ),
+      body: body,
     );
   }
 
@@ -82,7 +125,7 @@ class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
     final profile = profileAsync.value;
     if (profile == null) {
       return AppEmptyState(
-        icon: Icons.shopping_basket_outlined,
+        icon: Icons.shopping_cart_outlined,
         title: strings.signInToSaveTitle,
         subtitle: strings.signInToSaveSubtitle,
         action: Wrap(
@@ -91,7 +134,7 @@ class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
           alignment: WrapAlignment.center,
           children: [
             FilledButton.icon(
-              onPressed: () => context.go('/login?next=%2Fbasket'),
+              onPressed: () => context.go('/login?next=%2Fcart'),
               icon: const Icon(Icons.login_rounded, size: 18),
               label: Text(strings.loginOrRegister),
             ),
@@ -104,442 +147,284 @@ class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
       );
     }
 
-    if (!profile.isActive) {
-      return AppEmptyState(
-        icon: Icons.block_outlined,
-        title: strings.errorGeneric,
-        action: OutlinedButton(
-          onPressed: () => context.go('/account-status'),
-          child: Text(strings.accountLogin),
-        ),
-      );
-    }
-
     return basketAsync.when(
       loading: () => AppLoadingState(message: strings.loading),
-      error: (err, _) => AppErrorState(
-        message: strings.errorGeneric,
+      error: (e, _) => AppErrorState(
+        message: '${strings.errorGeneric}\n$e',
         retryLabel: strings.retry,
         onRetry: () => ref.invalidate(userBasketProvider),
       ),
       data: (items) {
         if (items.isEmpty) {
           return AppEmptyState(
-            icon: Icons.shopping_basket_outlined,
+            icon: Icons.shopping_cart_outlined,
             title: strings.basketEmptyTitle,
             subtitle: strings.basketEmptySubtitle,
             action: FilledButton.icon(
-              onPressed: () => context.go('/search'),
-              icon: const Icon(Icons.storefront_outlined, size: 18),
+              onPressed: () => context.go('/'),
+              icon: const Icon(Icons.storefront_rounded, size: 18),
               label: Text(strings.browseProducts),
             ),
           );
         }
 
-        double totalEstimated = 0;
-        var markedCount = 0;
+        double estimatedTotal = 0;
+        double mrpSavings = 0;
+        int checkedCount = 0;
         for (final item in items) {
           final live = productsById[item.productId];
           final unitPrice = live?.price ?? item.savedPrice;
-          totalEstimated += unitPrice * item.quantityCount;
-          if (item.isChecked) markedCount++;
+          final mrp = live?.effectiveMrp ?? item.effectiveMrp;
+          estimatedTotal += unitPrice * item.quantityCount;
+          if (mrp > unitPrice) {
+            mrpSavings += (mrp - unitPrice) * item.quantityCount;
+          }
+          if (item.isChecked) checkedCount += 1;
         }
-        final remainingCount = items.length - markedCount;
 
-        // Group items by shopId cleanly for Shop-Wise view.
         final groupedByShop = <String, List<BasketItem>>{};
         for (final item in items) {
-          groupedByShop
-              .putIfAbsent(item.shopId, () => <BasketItem>[])
-              .add(item);
+          groupedByShop.putIfAbsent(item.shopId, () => <BasketItem>[]).add(item);
         }
 
-        // Unmarked items first in Checklist view.
-        final checklistItems = List<BasketItem>.from(items)
-          ..sort((a, b) {
-            if (a.isChecked != b.isChecked) {
-              return a.isChecked ? 1 : -1;
-            }
-            return 0;
-          });
-
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      gradient: AppColors.purpleGradient,
+                    ),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.shopping_basket_rounded,
-                            color: AppColors.primary,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    strings.estimatedTotal,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.85),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  Text(
+                                    AppFormatters.formatPrice(estimatedTotal),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (mrpSavings > 0)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.secondary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  'Save ${AppFormatters.formatPrice(mrpSavings)}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.secondary,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () => _openCheckoutSheet(
+                              context: context,
+                              customer: profile,
+                              items: items,
+                              productsById: productsById,
+                              shopsById: shopsById,
+                              strings: strings,
+                            ),
+                            icon: const Icon(Icons.shopping_bag_rounded),
+                            label: Text(
+                              '${strings.placeOrder} (${items.length})',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                strings.estimatedTotal,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
-                                    ?.copyWith(color: AppColors.textSecondary),
+                                '${strings.markedDone}: $checkedCount/${items.length}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
                               ),
-                              Text(
-                                AppFormatters.formatPrice(totalEstimated),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.primaryDark,
-                                    ),
+                              SegmentedButton<bool>(
+                                segments: [
+                                  ButtonSegment<bool>(
+                                    value: true,
+                                    label: Text(strings.shopWise),
+                                  ),
+                                  ButtonSegment<bool>(
+                                    value: false,
+                                    label: Text(strings.allItemsChecklist),
+                                  ),
+                                ],
+                                selected: <bool>{_groupByShop},
+                                onSelectionChanged: (s) =>
+                                    setState(() => _groupByShop = s.first),
                               ),
                             ],
                           ),
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            Text(
-                              '${strings.markedDone}: $markedCount/${items.length}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: AppColors.inStock,
+                            if (checkedCount > 0)
+                              OutlinedButton.icon(
+                                onPressed: () => _clearChecked(
+                                  profile.uid,
+                                  items.where((i) => i.isChecked).toList(),
+                                ),
+                                icon: const Icon(
+                                  Icons.cleaning_services_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  '${strings.clearMarked} ($checkedCount)',
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${strings.remainingItems}: $remainingCount',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                            TextButton.icon(
+                              onPressed: () => _confirmClearAll(
+                                context,
+                                strings,
+                                profile.uid,
+                                items,
+                              ),
+                              icon: const Icon(
+                                Icons.delete_sweep_outlined,
+                                size: 17,
+                                color: AppColors.red,
+                              ),
+                              label: Text(
+                                strings.clearBasket,
+                                style: const TextStyle(color: AppColors.red),
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        minHeight: 6,
-                        value: items.isEmpty ? 0 : markedCount / items.length,
-                        backgroundColor: AppColors.surfaceMuted,
-                        color: AppColors.inStock,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        SegmentedButton<bool>(
-                          segments: [
-                            ButtonSegment<bool>(
-                              value: true,
-                              icon: const Icon(Icons.storefront_outlined, size: 17),
-                              label: Text(strings.shopWise),
-                            ),
-                            ButtonSegment<bool>(
-                              value: false,
-                              icon: const Icon(Icons.checklist_rounded, size: 17),
-                              label: Text(strings.allItemsChecklist),
-                            ),
-                          ],
-                          selected: <bool>{_groupByShop},
-                          onSelectionChanged: (selection) {
-                            setState(() => _groupByShop = selection.first);
-                          },
-                        ),
-                        if (markedCount > 0)
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              final checkedIds = items
-                                  .where((i) => i.isChecked)
-                                  .map((i) => i.productId)
-                                  .toList();
-                              ref.read(basketRepositoryProvider).clearItems(
-                                    uid: profile.uid,
-                                    productIds: checkedIds,
-                                  );
-                            },
-                            icon: const Icon(Icons.done_all_rounded, size: 17),
-                            label: Text('${strings.clearMarked} ($markedCount)'),
-                          ),
-                        TextButton.icon(
-                          onPressed: () => _confirmClearBasket(
-                            context,
-                            uid: profile.uid,
-                            productIds:
-                                items.map((i) => i.productId).toList(),
-                            strings: strings,
-                          ),
-                          icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                          label: Text(strings.clearBasket),
+                        const SizedBox(height: 8),
+                        Text(
+                          strings.basketDisclaimer,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: AppColors.textSecondary),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 14),
             if (_groupByShop)
-              ...groupedByShop.entries.map((entry) {
-                final shopId = entry.key;
-                final shopItems = entry.value;
-                final shop = shopsById[shopId];
-                final shopName = shop != null
-                    ? shop.localizedName(strings.languageCode)
-                    : shopItems.first.localizedShopName(strings.languageCode);
-                final shopSubtotal = shopItems.fold<double>(
-                  0,
-                  (sum, i) =>
-                      sum +
-                      ((productsById[i.productId]?.price ?? i.savedPrice) *
-                          i.quantityCount),
-                );
-                final waNumber = shop == null
-                    ? ''
-                    : (shop.whatsapp.trim().isNotEmpty
-                        ? shop.whatsapp
-                        : shop.phone);
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              InkWell(
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: shop == null
-                                    ? null
-                                    : () => context.go('/shops/$shopId'),
-                                child: BazaarImage(
-                                  imageUrl: shop?.imageUrl ?? '',
-                                  width: 44,
-                                  height: 44,
-                                  fallbackIcon: Icons.storefront_rounded,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: InkWell(
-                                  onTap: shop == null
-                                      ? null
-                                      : () => context.go('/shops/$shopId'),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        shopName.isEmpty
-                                            ? strings.shops
-                                            : shopName,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium
-                                            ?.copyWith(
-                                                fontWeight: FontWeight.w800),
-                                      ),
-                                      Text(
-                                        '${shopItems.length} • ${AppFormatters.formatPrice(shopSubtotal)}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                                color: AppColors.textSecondary,
-                                                fontWeight: FontWeight.w600),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              if (shop != null)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  label: Text(
-                                    shop.isOpen
-                                        ? strings.openNow
-                                        : strings.closedNow,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          if (shop != null) ...[
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: () =>
-                                      ContactLauncher.callPhone(shop.phone),
-                                  icon:
-                                      const Icon(Icons.call_rounded, size: 17),
-                                  label: Text(strings.callShop),
-                                ),
-                                FilledButton.icon(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.whatsapp,
-                                  ),
-                                  onPressed: () {
-                                    final inquiry = _buildShopWhatsAppList(
-                                      shop: shop,
-                                      items: shopItems,
-                                      productsById: productsById,
-                                    );
-                                    ContactLauncher.openWhatsApp(
-                                      waNumber,
-                                      message: inquiry,
-                                    );
-                                  },
-                                  icon:
-                                      const Icon(Icons.chat_rounded, size: 17),
-                                  label: Text(strings.whatsappShopList),
-                                ),
-                              ],
-                            ),
-                          ],
-                          const Divider(height: 22),
-                          ...shopItems.map(
-                            (item) => _BasketItemTile(
-                              uid: profile.uid,
-                              item: item,
-                              liveProduct: productsById[item.productId],
-                              shopName: shopName,
-                              strings: strings,
-                              showShopSubtitle: false,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              })
-            else
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    children: checklistItems.map((item) {
-                      final shop = shopsById[item.shopId];
-                      final shopName = shop != null
-                          ? shop.localizedName(strings.languageCode)
-                          : item.localizedShopName(strings.languageCode);
-                      return _BasketItemTile(
-                        uid: profile.uid,
-                        item: item,
-                        liveProduct: productsById[item.productId],
-                        shopName: shopName,
-                        strings: strings,
-                        showShopSubtitle: true,
-                      );
-                    }).toList(),
-                  ),
+              for (final entry in groupedByShop.entries) ...[
+                _ShopBasketGroupCard(
+                  uid: profile.uid,
+                  shopId: entry.key,
+                  shop: shopsById[entry.key],
+                  items: entry.value,
+                  productsById: productsById,
+                  strings: strings,
                 ),
-              ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                strings.basketDisclaimer,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: AppColors.textSecondary),
-                textAlign: TextAlign.center,
-              ),
-            ),
+                const SizedBox(height: 12),
+              ]
+            else
+              for (final item in items) ...[
+                _BasketItemTile(
+                  uid: profile.uid,
+                  item: item,
+                  liveProduct: productsById[item.productId],
+                  liveShop: shopsById[item.shopId],
+                  strings: strings,
+                ),
+                const SizedBox(height: 10),
+              ],
           ],
         );
       },
     );
   }
 
-  String _buildShopWhatsAppList({
-    required Shop shop,
-    required List<BasketItem> items,
-    required Map<String, Product> productsById,
-  }) {
-    final activeItems = items.where((i) => !i.isChecked).toList();
-    final targetItems = activeItems.isNotEmpty ? activeItems : items;
-    final buffer = StringBuffer(
-      'Namaste ${shop.name}, please confirm availability for my Naurangia Bazaar list:\n',
-    );
-    double total = 0;
-    for (final item in targetItems) {
-      final live = productsById[item.productId];
-      final price = live?.price ?? item.savedPrice;
-      final lineTotal = price * item.quantityCount;
-      total += lineTotal;
-      final title =
-          '${item.brand} ${live?.name ?? item.productName}'.trim();
-      final pack = live?.formattedPack ?? item.unitLabel;
-      buffer.write(
-        '• $title ($pack) × ${item.quantityCount} (~${AppFormatters.formatPrice(lineTotal)})',
-      );
-      if (item.note.trim().isNotEmpty) {
-        buffer.write(' [${item.note.trim()}]');
-      }
-      buffer.writeln();
-    }
-    buffer.write(
-      'Estimated Total: ${AppFormatters.formatPrice(total)}\nThank you!',
-    );
-    return buffer.toString();
+  Future<void> _clearChecked(String uid, List<BasketItem> checked) async {
+    await ref.read(basketRepositoryProvider).clearItems(
+          uid: uid,
+          productIds: checked.map((e) => e.productId).toList(),
+        );
   }
 
-  Future<void> _confirmClearBasket(
-    BuildContext context, {
-    required String uid,
-    required List<String> productIds,
-    required AppStrings strings,
-  }) async {
+  Future<void> _confirmClearAll(
+    BuildContext context,
+    AppStrings strings,
+    String uid,
+    List<BasketItem> items,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
+      useRootNavigator: true,
+      builder: (ctx) => AlertDialog(
         title: Text(strings.clearBasket),
         content: Text(
           strings.isHindi
-              ? 'क्या आप अपनी टोकरी के सभी ${productIds.length} सामान हटाना चाहते हैं?'
-              : 'Remove all ${productIds.length} saved items from your basket?',
+              ? 'क्या आप कार्ट से सभी ${items.length} सामान हटाना चाहते हैं?'
+              : 'Remove all ${items.length} items from your Cart?',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(strings.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
+            onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(strings.clearBasket),
           ),
         ],
@@ -548,9 +433,131 @@ class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
     if (confirmed == true) {
       await ref.read(basketRepositoryProvider).clearItems(
             uid: uid,
-            productIds: productIds,
+            productIds: items.map((e) => e.productId).toList(),
           );
     }
+  }
+}
+
+class _ShopBasketGroupCard extends StatelessWidget {
+  const _ShopBasketGroupCard({
+    required this.uid,
+    required this.shopId,
+    required this.shop,
+    required this.items,
+    required this.productsById,
+    required this.strings,
+  });
+
+  final String uid;
+  final String shopId;
+  final Shop? shop;
+  final List<BasketItem> items;
+  final Map<String, Product> productsById;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final shopName = shop?.localizedName(strings.languageCode) ??
+        items.first.localizedShopName(strings.languageCode);
+    double shopTotal = 0;
+    for (final item in items) {
+      final live = productsById[item.productId];
+      shopTotal += (live?.price ?? item.savedPrice) * item.quantityCount;
+    }
+    final waTarget = (shop?.whatsapp.trim().isNotEmpty ?? false)
+        ? shop!.whatsapp
+        : (shop?.phone ?? '');
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(
+                  radius: 18,
+                  backgroundColor: AppColors.primarySoft,
+                  child: Icon(
+                    Icons.storefront_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
+                    onTap: shop == null
+                        ? null
+                        : () => context.push('/shops/$shopId'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          shopName.isEmpty ? 'Local Shop' : shopName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Text(
+                          '${items.length} items • ${AppFormatters.formatPrice(shopTotal)}',
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (waTarget.trim().isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final lines = items.map((item) {
+                        final live = productsById[item.productId];
+                        final name = live?.localizedName(strings.languageCode) ??
+                            item.localizedProductName(strings.languageCode);
+                        final price = live?.price ?? item.savedPrice;
+                        final notePart =
+                            item.note.isNotEmpty ? ' [${item.note}]' : '';
+                        return '- ${item.quantityCount} × ${item.brand} $name (${live?.formattedPack ?? item.unitLabel}) @ ${AppFormatters.formatPrice(price)}$notePart';
+                      }).join('\n');
+                      final message =
+                          'Namaste $shopName,\nMy Naurangia Bazaar list:\n$lines\nTotal: ${AppFormatters.formatPrice(shopTotal)}';
+                      ContactLauncher.openWhatsApp(waTarget, message: message);
+                    },
+                    icon: const Icon(
+                      Icons.chat_rounded,
+                      size: 16,
+                      color: AppColors.whatsapp,
+                    ),
+                    label: Text(
+                      strings.whatsappShopList,
+                      style: const TextStyle(color: AppColors.whatsapp),
+                    ),
+                  ),
+              ],
+            ),
+            const Divider(height: 18),
+            for (final item in items) ...[
+              _BasketItemTile(
+                uid: uid,
+                item: item,
+                liveProduct: productsById[item.productId],
+                liveShop: shop,
+                strings: strings,
+                embedded: true,
+              ),
+              if (item != items.last) const Divider(height: 14),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -559,305 +566,223 @@ class _BasketItemTile extends ConsumerWidget {
     required this.uid,
     required this.item,
     required this.liveProduct,
-    required this.shopName,
+    required this.liveShop,
     required this.strings,
-    required this.showShopSubtitle,
+    this.embedded = false,
   });
 
   final String uid;
   final BasketItem item;
   final Product? liveProduct;
-  final String shopName;
+  final Shop? liveShop;
   final AppStrings strings;
-  final bool showShopSubtitle;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final productName = liveProduct != null
-        ? liveProduct!.localizedName(strings.languageCode)
-        : item.localizedProductName(strings.languageCode);
-    final brand = liveProduct?.brand ?? item.brand;
+    final livePrice = liveProduct?.price ?? item.savedPrice;
     final pack = liveProduct?.formattedPack ?? item.unitLabel;
-    final unitPrice = liveProduct?.price ?? item.savedPrice;
-    final lineTotal = unitPrice * item.quantityCount;
-    final priceChanged =
-        liveProduct != null && liveProduct!.price != item.savedPrice;
+    final name = liveProduct?.localizedName(strings.languageCode) ??
+        item.localizedProductName(strings.languageCode);
+    final lineTotal = livePrice * item.quantityCount;
+    final basketRepo = ref.read(basketRepositoryProvider);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Opacity(
-        opacity: item.isChecked ? 0.65 : 1.0,
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: item.isChecked
-                ? AppColors.surfaceMuted
-                : AppColors.background,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+    final inner = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(
+          value: item.isChecked,
+          activeColor: AppColors.secondary,
+          onChanged: (v) => basketRepo.toggleChecked(
+            uid: uid,
+            productId: item.productId,
+            isChecked: v ?? false,
           ),
+        ),
+        BazaarImage(
+          imageUrl: liveProduct?.imageUrl ?? item.imageUrl,
+          width: 48,
+          height: 48,
+          borderRadius: 10,
+          fallbackIcon: Icons.shopping_bag_outlined,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Checkbox(
-                    value: item.isChecked,
-                    onChanged: (checked) {
-                      ref.read(basketRepositoryProvider).toggleChecked(
-                            uid: uid,
-                            productId: item.productId,
-                            isChecked: checked ?? !item.isChecked,
-                          );
-                    },
+              InkWell(
+                onTap: liveProduct == null
+                    ? null
+                    : () => context.push('/products/${item.productId}'),
+                child: Text(
+                  '${item.brand} $name',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    decoration: item.isChecked
+                        ? TextDecoration.lineThrough
+                        : TextDecoration.none,
+                    color: item.isChecked
+                        ? AppColors.textSecondary
+                        : AppColors.textPrimary,
                   ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: liveProduct == null
-                        ? null
-                        : () => context.go('/products/${item.productId}'),
-                    child: BazaarImage(
-                      imageUrl: liveProduct?.imageUrl ?? '',
-                      width: 56,
-                      height: 56,
-                      fallbackIcon: Icons.shopping_bag_outlined,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: InkWell(
-                      onTap: liveProduct == null
-                          ? null
-                          : () => context.go('/products/${item.productId}'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '$brand $productName'.trim(),
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  decoration: item.isChecked
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
-                          ),
-                          Text(
-                            showShopSubtitle && shopName.isNotEmpty
-                                ? '$pack • $shopName'
-                                : pack,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: AppColors.textSecondary),
-                          ),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                '${AppFormatters.formatPrice(unitPrice)} × ${item.quantityCount} = ${AppFormatters.formatPrice(lineTotal)}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.primaryDark,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              if (liveProduct != null)
-                                StockBadge(
-                                  status: liveProduct!.stockStatus,
-                                  strings: strings,
-                                )
-                              else
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.outOfStockBg,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    strings.itemUnavailable,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.outOfStock,
-                                    ),
-                                  ),
-                                ),
-                              if (priceChanged)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.secondarySoft,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    strings.priceUpdatedSinceSaved,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.secondary,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          if (item.note.trim().isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primarySoft,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                item.note.trim(),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.primaryDark,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 2),
+              Text(
+                '$pack • ${AppFormatters.formatPrice(livePrice)} × ${item.quantityCount} = ${AppFormatters.formatPrice(lineTotal)}',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 6),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.end,
+                spacing: 6,
+                runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
+                  if (liveProduct == null)
+                    Chip(
+                      backgroundColor: AppColors.redSoft,
+                      label: Text(
+                        strings.itemUnavailable,
+                        style: const TextStyle(color: AppColors.red, fontSize: 11),
+                      ),
+                    )
+                  else
+                    StockBadge(status: liveProduct!.stockStatus, strings: strings),
+                  if (item.note.isNotEmpty)
+                    Chip(
+                      backgroundColor: AppColors.primarySoft,
+                      label: Text(
+                        item.note,
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 11,
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                ],
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints(
-                            minWidth: 32,
-                            minHeight: 32,
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.border),
                           ),
-                          padding: EdgeInsets.zero,
-                          onPressed: () =>
-                              ref.read(basketRepositoryProvider).setQuantity(
-                                    uid: uid,
-                                    productId: item.productId,
-                                    quantityCount: item.quantityCount - 1,
-                                  ),
-                          icon: const Icon(Icons.remove_rounded, size: 17),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => basketRepo.setQuantity(
+                                  uid: uid,
+                                  productId: item.productId,
+                                  quantityCount: item.quantityCount - 1,
+                                ),
+                                icon: const Icon(Icons.remove_rounded, size: 17),
+                              ),
+                              Text(
+                                '${item.quantityCount}',
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => basketRepo.setQuantity(
+                                  uid: uid,
+                                  productId: item.productId,
+                                  quantityCount: item.quantityCount + 1,
+                                ),
+                                icon: const Icon(Icons.add_rounded, size: 17),
+                              ),
+                            ],
+                          ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            '${item.quantityCount}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints(
-                            minWidth: 32,
-                            minHeight: 32,
-                          ),
-                          padding: EdgeInsets.zero,
+                        TextButton.icon(
                           onPressed: () =>
-                              ref.read(basketRepositoryProvider).setQuantity(
-                                    uid: uid,
-                                    productId: item.productId,
-                                    quantityCount: item.quantityCount + 1,
-                                  ),
-                          icon: const Icon(Icons.add_rounded, size: 17),
+                              _openNoteDialog(context, ref, basketRepo),
+                          icon: const Icon(Icons.edit_note_rounded, size: 17),
+                          label: Text(
+                            item.note.isEmpty ? strings.addNote : strings.editNote,
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _editNoteDialog(context, ref),
-                    icon: const Icon(Icons.edit_note_rounded, size: 18),
-                    label: Text(
-                      item.note.trim().isEmpty
-                          ? strings.addNote
-                          : strings.editNote,
+                    IconButton(
+                      tooltip: strings.removeFromBasket,
+                      onPressed: () => basketRepo.removeItem(
+                        uid: uid,
+                        productId: item.productId,
+                      ),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.red,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: strings.removeFromBasket,
-                    onPressed: () =>
-                        ref.read(basketRepositoryProvider).removeItem(
-                              uid: uid,
-                              productId: item.productId,
-                            ),
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      color: AppColors.outOfStock,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
         ),
-      ),
+      ],
+    );
+
+    if (embedded) return inner;
+    return Card(
+      child: Padding(padding: const EdgeInsets.all(12), child: inner),
     );
   }
 
-  Future<void> _editNoteDialog(BuildContext context, WidgetRef ref) async {
-    final result = await showDialog<String>(
+  Future<void> _openNoteDialog(
+    BuildContext context,
+    WidgetRef ref,
+    dynamic basketRepo,
+  ) async {
+    await showDialog<void>(
       context: context,
-      builder: (_) => _NoteEditorDialog(
+      useRootNavigator: true,
+      builder: (_) => _CartNoteDialog(
+        uid: uid,
+        productId: item.productId,
         initialNote: item.note,
-        strings: strings,
       ),
     );
-    if (result != null) {
-      await ref.read(basketRepositoryProvider).setNote(
-            uid: uid,
-            productId: item.productId,
-            note: result,
-          );
-    }
   }
 }
 
-class _NoteEditorDialog extends StatefulWidget {
-  const _NoteEditorDialog({
+class _CartNoteDialog extends ConsumerStatefulWidget {
+  const _CartNoteDialog({
+    required this.uid,
+    required this.productId,
     required this.initialNote,
-    required this.strings,
   });
 
+  final String uid;
+  final String productId;
   final String initialNote;
-  final AppStrings strings;
 
   @override
-  State<_NoteEditorDialog> createState() => _NoteEditorDialogState();
+  ConsumerState<_CartNoteDialog> createState() => _CartNoteDialogState();
 }
 
-class _NoteEditorDialogState extends State<_NoteEditorDialog> {
+class _CartNoteDialogState extends ConsumerState<_CartNoteDialog> {
   late final TextEditingController _ctrl;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -873,28 +798,373 @@ class _NoteEditorDialogState extends State<_NoteEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
     return AlertDialog(
-      title: Text(
-        widget.initialNote.trim().isEmpty
-            ? widget.strings.addNote
-            : widget.strings.editNote,
-      ),
+      title: Text(widget.initialNote.isEmpty ? strings.addNote : strings.editNote),
       content: TextField(
         controller: _ctrl,
         maxLength: 120,
-        decoration: InputDecoration(hintText: widget.strings.noteHint),
-        autofocus: true,
+        decoration: InputDecoration(hintText: strings.noteHint),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(widget.strings.cancel),
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: Text(strings.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(_ctrl.text),
-          child: Text(widget.strings.saveLabel),
+          onPressed: _saving
+              ? null
+              : () async {
+                  setState(() => _saving = true);
+                  await ref.read(basketRepositoryProvider).setNote(
+                        uid: widget.uid,
+                        productId: widget.productId,
+                        note: _ctrl.text,
+                      );
+                  if (context.mounted) Navigator.of(context).pop();
+                },
+          child: Text(strings.saveLabel),
         ),
       ],
+    );
+  }
+}
+
+class _CheckoutBottomSheet extends ConsumerStatefulWidget {
+  const _CheckoutBottomSheet({
+    required this.outerContext,
+    required this.customer,
+    required this.items,
+    required this.productsById,
+    required this.shopsById,
+  });
+
+  final BuildContext outerContext;
+  final AppUser customer;
+  final List<BasketItem> items;
+  final Map<String, Product> productsById;
+  final Map<String, Shop> shopsById;
+
+  @override
+  ConsumerState<_CheckoutBottomSheet> createState() =>
+      _CheckoutBottomSheetState();
+}
+
+class _CheckoutBottomSheetState extends ConsumerState<_CheckoutBottomSheet> {
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _addressCtrl;
+  late final TextEditingController _noteCtrl;
+  late final TextEditingController _upiRefCtrl;
+  late final TextEditingController _proofCtrl;
+
+  late String _selectedAreaId;
+  PaymentMethod _paymentMethod = PaymentMethod.cod;
+  bool _placing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _phoneCtrl = TextEditingController(text: widget.customer.phone);
+    _addressCtrl = TextEditingController();
+    _noteCtrl = TextEditingController();
+    _upiRefCtrl = TextEditingController();
+    _proofCtrl = TextEditingController();
+    final areas = ref.read(activeAreasProvider).value ?? const <MarketArea>[];
+    _selectedAreaId = areas.any((a) => a.areaId == widget.customer.areaId)
+        ? widget.customer.areaId
+        : (areas.isNotEmpty ? areas.first.areaId : 'naurangia');
+  }
+
+  @override
+  void dispose() {
+    _phoneCtrl.dispose();
+    _addressCtrl.dispose();
+    _noteCtrl.dispose();
+    _upiRefCtrl.dispose();
+    _proofCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
+    final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
+    final settings = ref.watch(publicSettingsProvider).value;
+    final shopIdsInCart = widget.items.map((e) => e.shopId).toSet();
+    final involvedShops = [
+      for (final sid in shopIdsInCart)
+        if (widget.shopsById[sid] != null) widget.shopsById[sid]!,
+    ];
+    final selectedArea =
+        areas.where((a) => a.areaId == _selectedAreaId).firstOrNull;
+    final eta = selectedArea?.deliveryMinutes ??
+        (settings?.defaultDeliveryMinutes ?? 45);
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 4,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              strings.checkoutTitle,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              shopIdsInCart.length > 1
+                  ? '${shopIdsInCart.length} shop orders will be created cleanly for tracking • ETA ~$eta mins'
+                  : 'Direct local delivery • ETA ~$eta mins',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 14),
+            if (areas.isNotEmpty)
+              DropdownButtonFormField<String>(
+                initialValue: areas.any((a) => a.areaId == _selectedAreaId)
+                    ? _selectedAreaId
+                    : areas.first.areaId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: '${strings.selectArea} *',
+                  prefixIcon: const Icon(Icons.location_on_outlined),
+                ),
+                items: areas
+                    .map(
+                      (a) => DropdownMenuItem(
+                        value: a.areaId,
+                        child: Text(
+                          '${a.localizedName(strings.languageCode)} (~${a.deliveryMinutes} min)',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _selectedAreaId = v);
+                },
+              ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: strings.isHindi
+                    ? 'संपर्क मोबाइल नंबर *'
+                    : 'Delivery Phone Number *',
+                prefixIcon: const Icon(Icons.phone_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _addressCtrl,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: strings.isHindi
+                    ? 'डिलीवरी का पता / मोहल्ला / लैंडमार्क *'
+                    : 'Full Delivery Address / Landmark *',
+                prefixIcon: const Icon(Icons.home_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _noteCtrl,
+              decoration: InputDecoration(
+                labelText: strings.isHindi
+                    ? 'डिलीवरी निर्देश (वैकल्पिक)'
+                    : 'Delivery Note (Optional)',
+                prefixIcon: const Icon(Icons.notes_rounded),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              strings.isHindi ? 'भुगतान का तरीका' : 'Payment Method',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('Cash on Delivery')),
+                    selected: _paymentMethod == PaymentMethod.cod,
+                    onSelected: (_) =>
+                        setState(() => _paymentMethod = PaymentMethod.cod),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('UPI QR / Ref')),
+                    selected: _paymentMethod == PaymentMethod.upi,
+                    onSelected: (_) =>
+                        setState(() => _paymentMethod = PaymentMethod.upi),
+                  ),
+                ),
+              ],
+            ),
+            if (_paymentMethod == PaymentMethod.upi) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Shop UPI Payment Details',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    for (final s in involvedShops) ...[
+                      Text(
+                        '${s.name}: ${s.upiId.isNotEmpty ? s.upiId : "Pay on delivery or ask shop on WhatsApp"}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      if (s.upiQrUrl.trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        InkWell(
+                          onTap: () => showBazaarImagePreviewDialog(
+                            context,
+                            imageUrl: s.upiQrUrl,
+                            title: '${s.name} UPI QR',
+                          ),
+                          child: Row(
+                            children: [
+                              BazaarImage(
+                                imageUrl: s.upiQrUrl,
+                                width: 72,
+                                height: 72,
+                              ),
+                              const SizedBox(width: 10),
+                              const Text(
+                                'Tap QR to zoom & scan',
+                                style: TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                    ],
+                    TextField(
+                      controller: _upiRefCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'UPI Transaction / UTR Reference (Optional)',
+                        fillColor: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    BazaarImagePickerField(
+                      slot: BazaarImageSlot.verificationDoc,
+                      controller: _proofCtrl,
+                      strings: strings,
+                      enabled: !_placing,
+                      onChanged: () => setState(() {}),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: _placing
+                  ? null
+                  : () async {
+                      if (_phoneCtrl.text.trim().length < 10 ||
+                          _addressCtrl.text.trim().length < 4) {
+                        if (widget.outerContext.mounted) {
+                          ScaffoldMessenger.of(widget.outerContext).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Enter a valid delivery mobile number and full address.',
+                              ),
+                            ),
+                          );
+                        }
+                        return;
+                      }
+                      final router = GoRouter.of(widget.outerContext);
+                      final messenger =
+                          ScaffoldMessenger.of(widget.outerContext);
+                      setState(() => _placing = true);
+                      try {
+                        final createdOrderIds = await ref
+                            .read(orderRepositoryProvider)
+                            .placeOrdersFromCart(
+                              customer: widget.customer,
+                              cartItems: widget.items,
+                              liveProductsById: widget.productsById,
+                              liveShopsById: widget.shopsById,
+                              deliveryAreaId:
+                                  selectedArea?.areaId ?? _selectedAreaId,
+                              deliveryAreaName:
+                                  selectedArea?.nameEn ?? 'Naurangia',
+                              deliveryAddress: _addressCtrl.text.trim(),
+                              contactPhone: _phoneCtrl.text.trim(),
+                              paymentMethod: _paymentMethod,
+                              deliveryNote: _noteCtrl.text.trim(),
+                              upiTransactionRef:
+                                  _paymentMethod == PaymentMethod.upi
+                                      ? _upiRefCtrl.text.trim()
+                                      : '',
+                              paymentProofUrl:
+                                  _paymentMethod == PaymentMethod.upi
+                                      ? _proofCtrl.text.trim()
+                                      : '',
+                              estimatedDeliveryMinutes: eta,
+                            );
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text('Order placed successfully!'),
+                          ),
+                        );
+                        if (createdOrderIds.length == 1) {
+                          router.push('/orders/${createdOrderIds.first}');
+                        } else {
+                          router.go('/account');
+                        }
+                      } catch (e) {
+                        if (mounted) setState(() => _placing = false);
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('Could not place order: $e')),
+                        );
+                      }
+                    },
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              label: Text(_placing ? strings.loading : strings.placeOrder),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

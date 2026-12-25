@@ -2,207 +2,112 @@
   "entities": {
     "User": {
       "title": "User",
-      "description": "Authenticated Admin, Seller, or Customer account profile. Plaintext passwords are never stored.",
+      "description": "Authenticated Super Admin, Admin, Seller, or Customer profile.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "maxLength": 128 },
-        "email": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "maxLength": 320 },
         "displayName": { "type": "string", "maxLength": 120 },
         "phone": { "type": "string", "maxLength": 20 },
-        "role": { "type": "string", "enum": ["admin", "seller", "customer"] },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "seller", "customer"] },
         "shopId": { "type": ["string", "null"], "maxLength": 128 },
-        "isActive": { "type": "boolean" },
-        "createdAt": { "type": "string" },
-        "updatedAt": { "type": "string" }
+        "areaId": { "type": "string", "maxLength": 80 },
+        "areaName": { "type": "string", "maxLength": 80 },
+        "verificationStatus": { "type": "string", "enum": ["approved", "pending", "rejected", "suspended"] },
+        "isActive": { "type": "boolean" }
       },
       "required": ["uid", "email", "displayName", "role", "isActive", "createdAt", "updatedAt"]
     },
-    "Shop": {
-      "title": "Shop",
-      "description": "Local participating store in Naurangia Chauraha.",
+    "Area": {
+      "title": "MarketArea",
+      "description": "Delivery and marketplace service area (e.g. Naurangia, Baluar, Panihawa, Goite, Kushinagar).",
       "type": "object",
       "properties": {
-        "shopId": { "type": "string", "maxLength": 128 },
-        "name": { "type": "string", "maxLength": 120 },
-        "nameHi": { "type": "string", "maxLength": 120 },
-        "ownerName": { "type": "string", "maxLength": 100 },
-        "phone": { "type": "string", "maxLength": 20 },
-        "whatsapp": { "type": "string", "maxLength": 20 },
-        "address": { "type": "string", "maxLength": 240 },
-        "landmark": { "type": "string", "maxLength": 120 },
-        "description": { "type": "string", "maxLength": 500 },
-        "openingHours": { "type": "string", "maxLength": 100 },
-        "imageUrl": { "type": "string", "maxLength": 140000 },
-        "posterUrl": { "type": "string", "maxLength": 280000 },
-        "isOpen": { "type": "boolean" },
+        "areaId": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "pinCode": { "type": "string" },
+        "deliveryMinutes": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" }
+      }
+    },
+    "Shop": {
+      "title": "Shop",
+      "description": "Participating store with area, category, logo, poster, verification docs, UPI QR, and live approval flags.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string" },
+        "name": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "areaId": { "type": "string" },
+        "areaName": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["approved", "pending", "rejected", "suspended"] },
         "isApproved": { "type": "boolean" },
-        "isActive": { "type": "boolean" },
-        "sellerUid": { "type": ["string", "null"], "maxLength": 128 },
-        "createdAt": { "type": "string" },
-        "updatedAt": { "type": "string" }
-      },
-      "required": ["shopId", "name", "ownerName", "phone", "address", "isOpen", "isApproved", "isActive", "createdAt", "updatedAt"]
+        "isActive": { "type": "boolean" }
+      }
     },
     "Product": {
       "title": "Product",
-      "description": "Shop inventory catalog item with price, unit, stock status, and comparison key.",
+      "description": "Product inventory item with MRP, selling price, discountPercent, stock units, multi-image urls, and Admin approval state.",
       "type": "object",
       "properties": {
-        "productId": { "type": "string", "maxLength": 128 },
-        "shopId": { "type": "string", "maxLength": 128 },
-        "name": { "type": "string", "maxLength": 140 },
-        "nameHi": { "type": "string", "maxLength": 140 },
-        "brand": { "type": "string", "maxLength": 80 },
-        "categoryId": { "type": "string", "maxLength": 128 },
-        "price": { "type": "number", "minimum": 0 },
-        "quantity": { "type": "number", "exclusiveMinimum": 0 },
-        "unit": { "type": "string", "maxLength": 24 },
-        "stockStatus": { "type": "string", "enum": ["in_stock", "low_stock", "out_of_stock"] },
-        "imageUrl": { "type": "string", "maxLength": 140000 },
-        "description": { "type": "string", "maxLength": 500 },
-        "comparisonKey": { "type": "string", "maxLength": 240 },
-        "isActive": { "type": "boolean" },
-        "isModeratedBlocked": { "type": "boolean" },
-        "shopPublic": { "type": "boolean" },
-        "createdAt": { "type": "string" },
-        "updatedAt": { "type": "string" }
-      },
-      "required": [
-        "productId",
-        "shopId",
-        "name",
-        "brand",
-        "categoryId",
-        "price",
-        "quantity",
-        "unit",
-        "stockStatus",
-        "imageUrl",
-        "isActive",
-        "isModeratedBlocked",
-        "shopPublic",
-        "createdAt",
-        "updatedAt"
-      ]
+        "productId": { "type": "string" },
+        "shopId": { "type": "string" },
+        "price": { "type": "number" },
+        "mrp": { "type": "number" },
+        "discountPercent": { "type": "integer" },
+        "availableStockCount": { "type": "integer" },
+        "approvalStatus": { "type": "string", "enum": ["approved", "pending", "rejected", "changes_requested"] },
+        "isFeatured": { "type": "boolean" }
+      }
     },
-    "Category": {
-      "title": "Category",
-      "description": "Bilingual product category in Naurangia Bazaar.",
-      "type": "object",
-      "properties": {
-        "categoryId": { "type": "string", "maxLength": 128 },
-        "nameEn": { "type": "string", "maxLength": 80 },
-        "nameHi": { "type": "string", "maxLength": 80 },
-        "iconKey": { "type": "string", "maxLength": 40 },
-        "sortOrder": { "type": "integer", "minimum": 0 },
-        "isActive": { "type": "boolean" },
-        "createdAt": { "type": "string" },
-        "updatedAt": { "type": "string" }
-      },
-      "required": ["categoryId", "nameEn", "nameHi", "iconKey", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    "Order": {
+      "title": "BazaarOrder",
+      "description": "Shop-scoped customer order with line items, status tracking timeline, COD/UPI payment reference, and delivery area.",
+      "type": "object"
     },
-    "AppSettings": {
-      "title": "AppSettings",
-      "description": "Global marketplace configuration and public support contact.",
-      "type": "object",
-      "properties": {
-        "marketName": { "type": "string", "maxLength": 100 },
-        "tagline": { "type": "string", "maxLength": 160 },
-        "supportPhone": { "type": "string", "maxLength": 20 },
-        "supportWhatsapp": { "type": "string", "maxLength": 20 },
-        "noticeBannerEn": { "type": "string", "maxLength": 300 },
-        "noticeBannerHi": { "type": "string", "maxLength": 300 },
-        "maintenanceMode": { "type": "boolean" },
-        "updatedAt": { "type": "string" }
-      },
-      "required": ["marketName", "tagline", "supportPhone", "supportWhatsapp", "maintenanceMode", "updatedAt"]
+    "Payment": {
+      "title": "PaymentRecord",
+      "description": "1:1 payment verification record per order supporting COD and Seller UPI QR/Transaction Ref.",
+      "type": "object"
     },
-    "AuditLog": {
-      "title": "AuditLog",
-      "description": "Immutable audit trail for price changes, stock updates, and admin moderation.",
-      "type": "object",
-      "properties": {
-        "logId": { "type": "string", "maxLength": 128 },
-        "actorUid": { "type": "string", "maxLength": 128 },
-        "actorRole": { "type": "string", "enum": ["admin", "seller"] },
-        "action": { "type": "string", "maxLength": 64 },
-        "entityType": { "type": "string", "maxLength": 64 },
-        "entityId": { "type": "string", "maxLength": 128 },
-        "shopId": { "type": ["string", "null"], "maxLength": 128 },
-        "productId": { "type": ["string", "null"], "maxLength": 128 },
-        "summary": { "type": "string", "maxLength": 300 },
-        "previousValue": { "type": ["string", "null"], "maxLength": 300 },
-        "newValue": { "type": ["string", "null"], "maxLength": 300 },
-        "timestamp": { "type": "string" }
-      },
-      "required": ["logId", "actorUid", "actorRole", "action", "entityType", "entityId", "summary", "timestamp"]
+    "AdBanner": {
+      "title": "AdBanner",
+      "description": "Scheduled promotional slider banner for Customer Home.",
+      "type": "object"
     },
-    "BasketItem": {
-      "title": "BasketItem",
-      "description": "Saved/marked catalog item inside an authenticated user's personal shopping basket checklist.",
-      "type": "object",
-      "properties": {
-        "productId": { "type": "string", "maxLength": 128 },
-        "shopId": { "type": "string", "maxLength": 128 },
-        "quantityCount": { "type": "integer", "minimum": 1, "maximum": 999 },
-        "isChecked": { "type": "boolean" },
-        "note": { "type": "string", "maxLength": 120 },
-        "productName": { "type": "string", "maxLength": 140 },
-        "productNameHi": { "type": "string", "maxLength": 140 },
-        "brand": { "type": "string", "maxLength": 80 },
-        "shopName": { "type": "string", "maxLength": 120 },
-        "shopNameHi": { "type": "string", "maxLength": 120 },
-        "unitLabel": { "type": "string", "maxLength": 40 },
-        "savedPrice": { "type": "number", "minimum": 0 },
-        "createdAt": { "type": "string" },
-        "updatedAt": { "type": "string" }
-      },
-      "required": [
-        "productId",
-        "shopId",
-        "quantityCount",
-        "isChecked",
-        "note",
-        "productName",
-        "productNameHi",
-        "brand",
-        "shopName",
-        "shopNameHi",
-        "unitLabel",
-        "savedPrice",
-        "createdAt",
-        "updatedAt"
-      ]
+    "Review": {
+      "title": "Review",
+      "description": "Customer rating & review on a shop/order with optional Seller reply.",
+      "type": "object"
+    },
+    "Notification": {
+      "title": "AppNotification",
+      "description": "Order, approval, or Admin broadcast alerts.",
+      "type": "object"
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer or Seller support chat ticket.",
+      "type": "object"
     }
   },
   "firestore": {
-    "/users/{uid}": {
-      "schema": "User",
-      "description": "Role and verified shopId mapping for Admin, Seller, and Customer accounts."
-    },
-    "/users/{uid}/basket/{productId}": {
-      "schema": "BasketItem",
-      "description": "Private saved items & checklist basket owned strictly by the authenticated user."
-    },
-    "/shops/{shopId}": {
-      "schema": "Shop",
-      "description": "Publicly discoverable shops when approved and active."
-    },
-    "/products/{productId}": {
-      "schema": "Product",
-      "description": "Shop catalog items searchable and comparable across shops."
-    },
-    "/categories/{categoryId}": {
-      "schema": "Category",
-      "description": "Admin-managed product categories."
-    },
-    "/settings/{docId}": {
-      "schema": "AppSettings",
-      "description": "Marketplace settings (public document id: public)."
-    },
-    "/auditLogs/{logId}": {
-      "schema": "AuditLog",
-      "description": "Append-only price, stock, shop, and moderation history."
-    }
+    "/users/{uid}": { "schema": "User", "description": "User accounts & RBAC profiles" },
+    "/users/{uid}/basket/{productId}": { "description": "Customer Cart & checklist items" },
+    "/areas/{areaId}": { "schema": "Area", "description": "Supported local service areas" },
+    "/shops/{shopId}": { "schema": "Shop", "description": "Local participating shops (public metadata only)" },
+    "/shops/{shopId}/private/{docId}": { "description": "Owner/admin-only shop KYC verification docs & review notes" },
+    "/products/{productId}": { "schema": "Product", "description": "Approved & pending marketplace products" },
+    "/categories/{categoryId}": { "description": "Bilingual product categories" },
+    "/banners/{bannerId}": { "schema": "AdBanner", "description": "Promotional advertisement banners" },
+    "/orders/{orderId}": { "schema": "Order", "description": "Customer orders per shop" },
+    "/payments/{paymentId}": { "schema": "Payment", "description": "COD/UPI payment records" },
+    "/reviews/{reviewId}": { "schema": "Review", "description": "Shop ratings & customer reviews" },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "In-app notifications" },
+    "/supportTickets/{ticketId}": { "schema": "SupportTicket", "description": "Help & complaint tickets" },
+    "/settings/{docId}": { "description": "Public market configuration" },
+    "/auditLogs/{logId}": { "description": "Immutable operational & price update audit log" }
   }
 }

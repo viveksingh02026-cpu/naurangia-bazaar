@@ -108,4 +108,36 @@ class AppConfig {
     }
     return secondaryApp;
   }
+
+  static const String superAdminEmail = 'viveksingh02026@gmail.com';
+
+  static const List<({String id, String en, String hi, int eta})> defaultAreas = [
+    (id: 'naurangia', en: 'Naurangia', hi: 'नौरंगिया', eta: 35),
+    (id: 'baluar', en: 'Baluar', hi: 'बलुआर', eta: 45),
+    (id: 'panihawa', en: 'Panihawa', hi: 'पनिहवा', eta: 45),
+    (id: 'goite', en: 'Goite', hi: 'गोइती', eta: 40),
+    (id: 'kushinagar', en: 'Kushinagar', hi: 'कुशीनगर', eta: 55),
+  ];
+
+  /// Normalizes a 10-digit Indian mobile number (`+91 9876543210`, `09876543210`, `9876543210` -> `9876543210`).
+  static String normalizeMobile10(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length == 10) return digits;
+    if (digits.length == 11 && digits.startsWith('0')) {
+      return digits.substring(1);
+    }
+    if (digits.length == 12 && digits.startsWith('91')) {
+      return digits.substring(2);
+    }
+    return digits;
+  }
+
+  static bool isValidMobile10(String raw) =>
+      RegExp(r'^[6-9][0-9]{9}$').hasMatch(normalizeMobile10(raw));
+
+  /// Deterministic Firebase Email/Password alias so users can log in with 10-digit Mobile + Password for free.
+  static String mobileAuthEmail(String rawMobile) {
+    final digits = normalizeMobile10(rawMobile);
+    return 'm$digits@user.naurangiabazaar.in';
+  }
 }

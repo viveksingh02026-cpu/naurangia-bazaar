@@ -1,15 +1,25 @@
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
+import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
+import 'package:naurangia_bazaar/core/widgets/app_states.dart';
+import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_areas_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_banners_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_categories_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_dashboard_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_notifications_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_orders_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_products_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_reports_and_logs_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_reviews_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_sellers_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_settings_tab.dart';
-import 'package:naurangia_bazaar/features/admin/tabs/admin_shops_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_support_tickets_tab.dart';
 
 class AdminShellScreen extends ConsumerStatefulWidget {
   const AdminShellScreen({super.key});
@@ -20,122 +30,435 @@ class AdminShellScreen extends ConsumerStatefulWidget {
 
 class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
   int _selectedIndex = 0;
+  bool _migrationTriggered = false;
 
-  static const _destinations = <(String label, IconData icon)>[
-    ('Dashboard', Icons.dashboard_outlined),
-    ('Shops', Icons.storefront_outlined),
-    ('Sellers', Icons.badge_outlined),
-    ('Products', Icons.inventory_2_outlined),
-    ('Categories', Icons.category_outlined),
-    ('Price Reports', Icons.assessment_outlined),
-    ('Audit Logs', Icons.history_rounded),
-    ('Settings', Icons.settings_outlined),
-  ];
+  void _triggerLegacyMigrationOnce() {
+    if (_migrationTriggered) return;
+    _migrationTriggered = true;
+    Future<void>.microtask(() async {
+      final count = await ref.read(settingsRepositoryProvider).migrateLegacyV1Data();
+      if (count > 0 && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Upgraded $count existing v1 record(s) cleanly to v2 schema.'),
+          ),
+        );
+      }
+    });
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    final profile = ref.watch(currentUserProfileProvider).value;
-    final isWide = MediaQuery.sizeOf(context).width >= 820;
-
-    final body = switch (_selectedIndex) {
-      0 => AdminDashboardTab(
-          onSelectSection: (i) => setState(() => _selectedIndex = i),
-        ),
-      1 => const AdminShopsTab(),
-      2 => const AdminSellersTab(),
-      3 => const AdminProductsTab(),
-      4 => const AdminCategoriesTab(),
-      5 => const AdminPriceReportsTab(),
-      6 => const AdminAuditLogsTab(),
-      _ => const AdminSettingsTab(),
-    };
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Admin • ${_destinations[_selectedIndex].$1}'),
+  Future<void> _confirmSignOut() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Logout from Admin Panel?'),
         actions: [
-          TextButton.icon(
-            onPressed: () => context.go('/'),
-            icon: const Icon(Icons.public_rounded, size: 18),
-            label: const Text('Customer View'),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
           ),
-          IconButton(
-            tooltip: 'Change Password',
-            onPressed: () => context.push('/change-password'),
-            icon: const Icon(Icons.password_rounded),
-          ),
-          IconButton(
-            tooltip: 'Sign Out',
-            onPressed: () async {
-              await ref.read(authRepositoryProvider).signOut();
-              if (context.mounted) context.go('/');
-            },
-            icon: const Icon(Icons.logout_rounded),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Logout'),
           ),
         ],
       ),
-      drawer: isWide
-          ? null
-          : Drawer(
-              child: SafeArea(
-                child: Column(
+    );
+    if (yes == true) {
+      await ref.read(authRepositoryProvider).signOut();
+      if (mounted) context.go('/');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profileAsync = ref.watch(currentUserProfileProvider);
+    if (profileAsync.isLoading) {
+      return const Scaffold(body: AppLoadingState());
+    }
+    final profile = profileAsync.value;
+    if (profile == null || !profile.isAdmin) {
+      return const Scaffold(
+        body: AppEmptyState(
+          icon: Icons.lock_outline_rounded,
+          title: 'Admin access required',
+          subtitle: 'Only authorized Admins can manage the marketplace.',
+        ),
+      );
+    }
+    _triggerLegacyMigrationOnce();
+
+    final shops = ref.watch(adminShopsProvider).value ?? const <Shop>[];
+    final products =
+        ref.watch(adminProductsProvider).value ?? const <Product>[];
+    final tickets =
+        ref.watch(adminTicketsProvider).value ?? const <SupportTicket>[];
+    final notifications =
+        ref.watch(adminNotificationsProvider).value ?? const <AppNotification>[];
+
+    final pendingShopCount = shops
+        .where((s) =>
+            !s.isApproved &&
+            s.effectiveVerificationStatus != VerificationStatus.rejected)
+        .length;
+    final pendingProdCount = products
+        .where((p) => p.approvalStatus == ProductApprovalStatus.pending)
+        .length;
+    final openTicketCount = tickets
+        .where((t) =>
+            t.status == TicketStatus.open || t.status == TicketStatus.inProgress)
+        .length;
+    final unreadCount = notifications.where((n) => !n.isRead).length;
+
+    final isDesktop = MediaQuery.sizeOf(context).width >= 960;
+
+    final sections = <({String label, IconData icon, int? badge})>[
+      (label: 'Dashboard', icon: Icons.dashboard_rounded, badge: null),
+      (
+        label: 'Manage Sellers',
+        icon: Icons.storefront_rounded,
+        badge: pendingShopCount > 0 ? pendingShopCount : null
+      ),
+      (
+        label: 'Manage Products',
+        icon: Icons.inventory_2_rounded,
+        badge: pendingProdCount > 0 ? pendingProdCount : null
+      ),
+      (label: 'Orders Management', icon: Icons.shopping_bag_rounded, badge: null),
+      (label: 'Offers & Banners', icon: Icons.campaign_rounded, badge: null),
+      (label: 'Area Management', icon: Icons.location_on_rounded, badge: null),
+      (label: 'Categories Management', icon: Icons.category_rounded, badge: null),
+      (label: 'Reports & Analytics', icon: Icons.analytics_rounded, badge: null),
+      (label: 'Reviews & Ratings', icon: Icons.star_rounded, badge: null),
+      (
+        label: 'Support Tickets',
+        icon: Icons.support_agent_rounded,
+        badge: openTicketCount > 0 ? openTicketCount : null
+      ),
+      (
+        label: 'Notifications',
+        icon: Icons.notifications_rounded,
+        badge: unreadCount > 0 ? unreadCount : null
+      ),
+      (label: 'Settings', icon: Icons.settings_rounded, badge: null),
+    ];
+
+    final activePage = switch (_selectedIndex) {
+      0 => AdminDashboardTab(
+          onSelectSection: (i) => setState(() => _selectedIndex = i),
+        ),
+      1 => const AdminSellersTab(),
+      2 => const AdminProductsTab(),
+      3 => const AdminOrdersTab(),
+      4 => const AdminBannersTab(),
+      5 => const AdminAreasTab(),
+      6 => const AdminCategoriesTab(),
+      7 => const AdminPriceReportsTab(),
+      8 => const AdminReviewsTab(),
+      9 => const AdminSupportTicketsTab(),
+      10 => const AdminNotificationsTab(),
+      _ => const AdminSettingsTab(),
+    };
+
+    Widget buildSidebar({bool isDrawer = false}) {
+      return SizedBox(
+        width: 256,
+        child: Material(
+          color: AppColors.primaryDark,
+          child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                child: Row(
                   children: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.admin_panel_settings_rounded,
-                        color: AppColors.primary,
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      title: const Text(
-                        'NAURANGIA BAZAAR',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      child: const Icon(
+                        Icons.shopping_bag_rounded,
+                        color: Colors.white,
+                        size: 22,
                       ),
-                      subtitle: Text(profile?.email ?? 'Market Admin'),
                     ),
-                    const Divider(),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: _destinations.length,
-                        itemBuilder: (context, i) {
-                          final item = _destinations[i];
-                          return ListTile(
-                            leading: Icon(item.$2),
-                            title: Text(item.$1),
-                            selected: i == _selectedIndex,
-                            selectedColor: AppColors.primary,
-                            onTap: () {
-                              setState(() => _selectedIndex = i);
-                              Navigator.of(context).pop();
-                            },
-                          );
-                        },
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppConfig.brandName,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          Text(
+                            'Control Panel',
+                            style: TextStyle(
+                              color: Color(0xFFD8B4FE),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
+              const Divider(color: Colors.white12, height: 1),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  children: [
+                    for (int i = 0; i < sections.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: ListTile(
+                          dense: true,
+                          selected: _selectedIndex == i,
+                          selectedTileColor: Colors.white.withValues(alpha: 0.16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          leading: Icon(
+                            sections[i].icon,
+                            color: _selectedIndex == i
+                                ? AppColors.secondary
+                                : Colors.white70,
+                            size: 20,
+                          ),
+                          title: Text(
+                            sections[i].label,
+                            style: TextStyle(
+                              color: _selectedIndex == i
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.85),
+                              fontWeight: _selectedIndex == i
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          trailing: sections[i].badge != null
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.red,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '${sections[i].badge}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                )
+                              : null,
+                          onTap: () {
+                            setState(() => _selectedIndex = i);
+                            if (isDrawer) Navigator.of(context).pop();
+                          },
+                        ),
+                      ),
+                    const Divider(color: Colors.white12, height: 18),
+                    ListTile(
+                      dense: true,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      leading: const Icon(
+                        Icons.logout_rounded,
+                        color: Color(0xFFFCA5A5),
+                        size: 20,
+                      ),
+                      title: const Text(
+                        'Logout',
+                        style: TextStyle(
+                          color: Color(0xFFFCA5A5),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      onTap: () {
+                        if (isDrawer) Navigator.of(context).pop();
+                        _confirmSignOut();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                margin: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 17,
+                      backgroundColor: AppColors.secondary,
+                      child: Text(
+                        profile.displayName.isNotEmpty
+                            ? profile.displayName[0].toUpperCase()
+                            : 'A',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            profile.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          Text(
+                            profile.isSuperAdmin ? 'Super Admin' : 'Admin',
+                            style: const TextStyle(
+                              color: AppColors.secondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0.5,
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                sections[_selectedIndex].label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+              ),
             ),
-      body: isWide
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.secondarySoft,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircleAvatar(
+                    radius: 3.5,
+                    backgroundColor: AppColors.secondary,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    isDesktop ? 'System Online' : 'Online',
+                    style: const TextStyle(
+                      color: AppColors.inStock,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (isDesktop)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Center(
+                child: Text(
+                  DateFormat('EEE, dd MMM yyyy').format(DateTime.now()),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: () => setState(() => _selectedIndex = 10),
+            icon: Badge.count(
+              count: unreadCount,
+              isLabelVisible: unreadCount > 0,
+              backgroundColor: AppColors.red,
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Customer View',
+            onPressed: () => context.go('/'),
+            icon: const Icon(
+              Icons.public_rounded,
+              color: AppColors.primary,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Change Password',
+            onPressed: () => context.push('/change-password'),
+            icon: const Icon(
+              Icons.password_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+      drawer: isDesktop ? null : Drawer(child: buildSidebar(isDrawer: true)),
+      body: isDesktop
           ? Row(
               children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  extended: MediaQuery.sizeOf(context).width >= 1120,
-                  onDestinationSelected: (i) =>
-                      setState(() => _selectedIndex = i),
-                  destinations: _destinations
-                      .map(
-                        (d) => NavigationRailDestination(
-                          icon: Icon(d.$2),
-                          label: Text(d.$1),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: body),
+                buildSidebar(),
+                Expanded(child: activePage),
               ],
             )
-          : body,
+          : activePage,
     );
   }
 }

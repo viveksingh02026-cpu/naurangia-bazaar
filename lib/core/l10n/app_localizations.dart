@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:naurangia_bazaar/core/models/order.dart';
 import 'package:naurangia_bazaar/core/models/stock_status.dart';
+import 'package:naurangia_bazaar/core/models/verification_status.dart';
 
 class LocaleNotifier extends Notifier<Locale> {
   @override
@@ -35,12 +37,15 @@ class AppStrings {
       ? 'नौरंगिया चौराहा, उत्तर प्रदेश'
       : 'Naurangia Chauraha, Uttar Pradesh';
 
+  // Bottom Navigation & Portals
   String get home => isHindi ? 'होम' : 'Home';
   String get search => isHindi ? 'खोजें' : 'Search';
   String get categories => isHindi ? 'श्रेणियाँ' : 'Categories';
-  String get shops => isHindi ? 'दुकानें' : 'Shops';
+  String get shops => isHindi ? 'दुकानें' : 'My Shops';
   String get compare => isHindi ? 'तुलना' : 'Compare';
-  String get basket => isHindi ? 'मेरी टोकरी' : 'My Basket';
+  String get basket => isHindi ? 'कार्ट' : 'Cart';
+  String get cart => isHindi ? 'कार्ट' : 'Cart';
+  String get account => isHindi ? 'खाता' : 'Account';
   String get sellerPortal => isHindi ? 'विक्रेता' : 'Seller';
   String get adminPortal => isHindi ? 'एडमिन' : 'Admin';
   String get staffLogin => isHindi ? 'लॉगिन' : 'Sign In';
@@ -49,55 +54,75 @@ class AppStrings {
   String get signOut => isHindi ? 'लॉगआउट' : 'Sign Out';
   String get changePassword => isHindi ? 'पासवर्ड बदलें' : 'Change Password';
 
-  String get saveToBasket => isHindi ? 'टोकरी में रखें' : 'Save to Basket';
-  String get saveShort => isHindi ? 'टोकरी' : 'Save';
-  String get savedInBasket => isHindi ? 'टोकरी में सेव' : 'In Basket';
+  // Home Sections
+  String get deliveryIn => isHindi ? 'डिलीवरी' : 'Delivery In';
+  String get selectArea => isHindi ? 'अपना क्षेत्र चुनें' : 'Select Area / Village';
+  String get allAreas => isHindi ? 'सभी क्षेत्र' : 'All Areas';
+  String get featuredProductsSection =>
+      isHindi ? 'प्रमुख उत्पाद' : 'Featured Products';
+  String get trendingProducts => isHindi ? 'लोकप्रिय उत्पाद' : 'Trending Products';
+  String get nearbyShops => isHindi ? 'आस-पास की दुकानें' : 'Nearby Shops';
+  String get recommendedForYou =>
+      isHindi ? 'आपके लिए सुझाव' : 'Recommended for You';
+  String get helpSupport => isHindi ? 'सहायता और चैट' : 'Help & Support';
+  String get addButton => isHindi ? 'जोड़ें +' : 'Add +';
+  String get mrpLabel => isHindi ? 'अधिकतम मूल्य' : 'MRP';
+  String get offLabel => isHindi ? 'छूट' : 'OFF';
+
+  // Cart & Orders
+  String get saveToBasket => isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart';
+  String get saveShort => isHindi ? 'जोड़ें' : 'Add';
+  String get savedInBasket => isHindi ? 'कार्ट में जुड़ा' : 'In Cart';
   String get basketAdded =>
-      isHindi ? 'सामान आपकी टोकरी में सेव हो गया' : 'Saved to your Basket';
-  String get viewBasket => isHindi ? 'टोकरी देखें' : 'Open Basket';
+      isHindi ? 'सामान कार्ट में जोड़ दिया गया' : 'Added to your Cart';
+  String get viewBasket => isHindi ? 'कार्ट खोलें' : 'View Cart';
   String get signInToSaveTitle =>
-      isHindi ? 'सामान सेव करने के लिए लॉगिन करें' : 'Sign in to use your Basket';
+      isHindi ? 'कार्ट और ऑर्डर के लिए लॉगिन करें' : 'Sign in to use Cart & Orders';
   String get signInToSaveSubtitle => isHindi
-      ? 'अपना मुफ्त ग्राहक खाता बनाएँ या साइन इन करें ताकि आपकी टोकरी सुरक्षित रहे।'
-      : 'Sign in or create a free customer account to save & mark products across devices.';
+      ? 'अपना मुफ्त ग्राहक खाता बनाएँ या साइन इन करें ताकि आप सामान सेव और ऑर्डर कर सकें।'
+      : 'Sign in or create a free customer account to add items, place orders, and track delivery.';
   String get loginOrRegister =>
       isHindi ? 'लॉगिन / नया खाता बनाएँ' : 'Sign In / Create Account';
   String get cancel => isHindi ? 'रद्द करें' : 'Cancel';
   String get basketEmptyTitle =>
-      isHindi ? 'आपकी टोकरी अभी खाली है' : 'Your Basket is Empty';
+      isHindi ? 'आपका कार्ट अभी खाली है' : 'Your Cart is Empty';
   String get basketEmptySubtitle => isHindi
-      ? 'किसी भी सामान पर "टोकरी में रखें" दबाकर अपनी बाज़ार सूची तैयार करें।'
-      : 'Tap "Save to Basket" on any product to build your local shopping checklist.';
+      ? 'किसी भी सामान पर "जोड़ें +" दबाकर कार्ट में जोड़ें।'
+      : 'Tap "Add +" on any local product to start your order or shopping list.';
   String get browseProducts => isHindi ? 'सामान देखें' : 'Browse Products';
   String get estimatedTotal =>
-      isHindi ? 'अनुमानित कुल मूल्य' : 'Estimated Catalog Total';
-  String get markedDone => isHindi ? 'चिह्नित / लिया गया' : 'Marked';
+      isHindi ? 'अनुमानित कुल मूल्य' : 'Order Subtotal';
+  String get markedDone => isHindi ? 'चिह्नित' : 'Marked';
   String get remainingItems => isHindi ? 'बाकी सामान' : 'Remaining';
   String get shopWise => isHindi ? 'दुकान अनुसार' : 'By Shop';
   String get allItemsChecklist =>
-      isHindi ? 'पूरी सूची' : 'Full Checklist';
+      isHindi ? 'पूरी सूची' : 'All Items';
   String get clearMarked => isHindi ? 'चिह्नित हटाएँ' : 'Clear Marked';
-  String get clearBasket => isHindi ? 'टोकरी खाली करें' : 'Clear Basket';
+  String get clearBasket => isHindi ? 'कार्ट खाली करें' : 'Clear Cart';
   String get whatsappShopList =>
       isHindi ? 'लिस्ट व्हाट्सऐप करें' : 'WhatsApp List';
   String get addNote => isHindi ? 'नोट जोड़ें' : 'Add Note';
   String get editNote => isHindi ? 'नोट बदलें' : 'Edit Note';
   String get noteHint => isHindi
-      ? 'जैसे: 1 पैक खुला या विशेष ब्रांड...'
-      : 'e.g. Sealed pack or brand note...';
+      ? 'जैसे: ताज़ा पैक या विशेष निर्देश...'
+      : 'e.g. Fresh pack or delivery instruction...';
   String get removeFromBasket => isHindi ? 'हटाएँ' : 'Remove';
   String get saveLabel => isHindi ? 'सेव करें' : 'Save';
   String get itemUnavailable =>
       isHindi ? 'फिलहाल उपलब्ध नहीं' : 'Currently unavailable';
   String get priceUpdatedSinceSaved =>
       isHindi ? 'नया दाम अपडेट' : 'Price updated';
+  String get checkoutTitle => isHindi ? 'ऑर्डर कन्फर्म करें' : 'Checkout & Place Order';
+  String get placeOrder => isHindi ? 'ऑर्डर करें' : 'Place Order';
+  String get myOrders => isHindi ? 'मेरे ऑर्डर' : 'My Orders';
+  String get trackOrder => isHindi ? 'ऑर्डर ट्रैक करें' : 'Track Order';
   String get basketDisclaimer => isHindi
-      ? 'यह केवल बाज़ार सूची और अनुमानित दाम के लिए है। कोई ऑनलाइन पेमेंट या ऑर्डर नहीं—खरीदने से पहले दुकानदार से कॉल या व्हाट्सऐप पर पुष्टि करें।'
-      : 'Catalog checklist only — no online checkout or payment. Confirm live stock on Call or WhatsApp and pay directly at the shop.';
+      ? 'स्थानीय दुकानदारों द्वारा सीधे कैश ऑन डिलीवरी (COD) या UPI से पेमेंट स्वीकार किया जाता है।'
+      : 'Pay directly via Cash on Delivery (COD) or Shop UPI QR without hidden gateway fees.';
 
   String get searchHint => isHindi
-      ? 'उत्पाद, ब्रांड, श्रेणी या दुकान खोजें...'
-      : 'Search product, brand, category or shop...';
+      ? 'सामान, ब्रांड, श्रेणी या दुकान खोजें...'
+      : 'Search products, brands, categories or shops...';
   String get browseAllShops => isHindi ? 'सभी दुकानें देखें' : 'All Shops';
   String get browseCategories => isHindi ? 'श्रेणियाँ चुनें' : 'Browse Categories';
   String get latestUpdates => isHindi ? 'ताज़ा उत्पाद व दाम' : 'Latest Price Updates';
@@ -106,7 +131,7 @@ class AppStrings {
       ? 'सभी दुकानों में दाम की तुलना'
       : 'Compare across Naurangia shops';
   String get featuredProducts => isHindi ? 'उपलब्ध उत्पाद' : 'Products in Market';
-  String get approvedShops => isHindi ? 'प्रमाणित स्थानीय दुकानें' : 'Approved Local Shops';
+  String get approvedShops => isHindi ? 'प्रमाणित स्थानीय दुकानें' : 'Verified Local Shops';
   String get viewAll => isHindi ? 'सभी देखें' : 'View All';
 
   String get callShop => isHindi ? 'कॉल करें' : 'Call';
@@ -124,8 +149,8 @@ class AppStrings {
   String get owner => isHindi ? 'संचालक' : 'Shopkeeper';
   String get lastUpdated => isHindi ? 'अंतिम अपडेट' : 'Last updated';
   String get priceNote => isHindi
-      ? 'दुकान पर जाने से पहले कॉल या व्हाट्सऐप पर ताज़ा उपलब्धता की पुष्टि करें।'
-      : 'Catalog only: confirm availability with the shopkeeper via Call or WhatsApp before visiting.';
+      ? 'स्थानीय बाज़ार की ताज़ा कीमतें और उपलब्धता सीधे दुकानदारों द्वारा अपडेट की जाती हैं।'
+      : 'Live prices and stock availability updated directly by participating local shopkeepers.';
   String get lowestPrice => isHindi ? 'सबसे कम दाम' : 'Best Price';
   String get storesOffering => isHindi ? 'दुकानों पर उपलब्ध' : 'shops offering';
   String get filterAll => isHindi ? 'सभी' : 'All';
@@ -140,8 +165,8 @@ class AppStrings {
       ? 'अभी कोई जानकारी उपलब्ध नहीं है।'
       : 'No records available yet.';
   String get noShopsFound => isHindi
-      ? 'अभी कोई स्वीकृत दुकान उपलब्ध नहीं है।'
-      : 'No approved shops are listed yet.';
+      ? 'इस क्षेत्र में अभी कोई स्वीकृत दुकान उपलब्ध नहीं है।'
+      : 'No verified shops found in this area yet.';
   String get noProductsFound => isHindi
       ? 'खोज से मेल खाने वाला कोई उत्पाद नहीं मिला।'
       : 'No matching products found.';
@@ -149,8 +174,8 @@ class AppStrings {
       ? 'डेटा लोड करने में समस्या आई। कृपया पुनः प्रयास करें।'
       : 'Could not load data right now. Please try again.';
   String get maintenanceNotice => isHindi
-      ? 'बाज़ार कैटलॉग अभी रखरखाव में है। जल्द ही वापस आएगा।'
-      : 'Marketplace catalog is temporarily in maintenance mode. Please check back shortly.';
+      ? 'बाज़ार प्लेटफॉर्म अभी रखरखाव में है। जल्द ही वापस आएगा।'
+      : 'Marketplace is temporarily in maintenance mode. Please check back shortly.';
 
   String stockLabel(StockStatus status) {
     switch (status) {
@@ -160,6 +185,36 @@ class AppStrings {
         return isHindi ? 'कम स्टॉक' : 'Low Stock';
       case StockStatus.outOfStock:
         return isHindi ? 'स्टॉक समाप्त' : 'Out of Stock';
+    }
+  }
+
+  String orderStatusLabel(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.placed:
+        return isHindi ? 'ऑर्डर प्राप्त' : 'Order Placed';
+      case OrderStatus.confirmed:
+        return isHindi ? 'स्वीकृत' : 'Confirmed';
+      case OrderStatus.packing:
+        return isHindi ? 'पैकिंग हो रही है' : 'Packing';
+      case OrderStatus.outForDelivery:
+        return isHindi ? 'डिलीवरी के लिए निकला' : 'Out for Delivery';
+      case OrderStatus.delivered:
+        return isHindi ? 'डिलीवर हो गया' : 'Delivered';
+      case OrderStatus.cancelled:
+        return isHindi ? 'रद्द' : 'Cancelled';
+    }
+  }
+
+  String approvalLabel(ProductApprovalStatus status) {
+    switch (status) {
+      case ProductApprovalStatus.approved:
+        return isHindi ? 'स्वीकृत' : 'Approved';
+      case ProductApprovalStatus.pending:
+        return isHindi ? 'समीक्षा में' : 'Pending Approval';
+      case ProductApprovalStatus.rejected:
+        return isHindi ? 'अस्वीकृत' : 'Rejected';
+      case ProductApprovalStatus.changesRequested:
+        return isHindi ? 'सुधार आवश्यक' : 'Needs Changes';
     }
   }
 }

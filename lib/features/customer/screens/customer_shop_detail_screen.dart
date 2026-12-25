@@ -10,6 +10,7 @@ import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/customer_cards.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 
 class CustomerShopDetailScreen extends ConsumerStatefulWidget {
   const CustomerShopDetailScreen({
@@ -28,11 +29,103 @@ class _CustomerShopDetailScreenState
     extends ConsumerState<CustomerShopDetailScreen> {
   String _search = '';
 
+  Future<void> _openWriteReviewDialog(
+    BuildContext context,
+    Shop shop,
+    AppUser customer,
+  ) async {
+    int rating = 5;
+    final commentCtrl = TextEditingController();
+    bool busy = false;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Review ${shop.name}'),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (i) {
+                    final star = i + 1;
+                    return IconButton(
+                      onPressed: () => setDialogState(() => rating = star),
+                      icon: Icon(
+                        star <= rating
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        color: AppColors.orange,
+                        size: 32,
+                      ),
+                    );
+                  }),
+                ),
+                TextField(
+                  controller: commentCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Your review (Optional)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() => busy = true);
+                      try {
+                        await ref.read(reviewRepositoryProvider).submitReview(
+                              customer: customer,
+                              shop: shop,
+                              rating: rating,
+                              comment: commentCtrl.text.trim(),
+                            );
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Review posted!')),
+                          );
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text('Error: $e')),
+                          );
+                        }
+                      } finally {
+                        if (ctx.mounted) setDialogState(() => busy = false);
+                      }
+                    },
+              child: const Text('Post Review'),
+            ),
+          ],
+        ),
+      ),
+    );
+    commentCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
     final shopsAsync = ref.watch(publicShopsProvider);
     final productsAsync = ref.watch(publicProductsProvider);
+    final profile = ref.watch(currentUserProfileProvider).value;
+    final allReviews =
+        ref.watch(publicReviewsProvider).value ?? const <Review>[];
+    final shopReviews =
+        allReviews.where((r) => r.shopId == widget.shopId).toList();
+    final ratingsByShop = ref.watch(shopRatingsByShopIdProvider);
 
     if (shopsAsync.isLoading) {
       return Scaffold(body: AppLoadingState(message: strings.loading));
@@ -56,7 +149,7 @@ class _CustomerShopDetailScreenState
 
     final allPublicProducts = productsAsync.value ?? const <Product>[];
     final shopProducts = allPublicProducts.where((p) {
-      if (p.shopId != shop.shopId || !p.isActive || p.isModeratedBlocked) {
+      if (p.shopId != shop.shopId || !p.isPubliclyVisible) {
         return false;
       }
       if (_search.isEmpty) return true;
@@ -67,6 +160,7 @@ class _CustomerShopDetailScreenState
 
     final waNumber =
         shop.whatsapp.trim().isNotEmpty ? shop.whatsapp : shop.phone;
+    final ratingStats = ratingsByShop[shop.shopId];
 
     return Scaffold(
       appBar: AppBar(
@@ -77,19 +171,23 @@ class _CustomerShopDetailScreenState
         ),
         title: Text(shop.localizedName(strings.languageCode)),
         actions: [
-          TextButton(
+          IconButton(
             onPressed: () => ref.read(localeProvider.notifier).toggle(),
-            child: Text(strings.isHindi ? 'English' : 'हिन्दी'),
+            icon: Text(
+              strings.isHindi ? 'EN' : 'हि',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
           ),
           BasketAppBarButton(strings: strings),
         ],
       ),
+      floatingActionButton: const SupportChatFab(),
       body: Center(
         child: ConstrainedBox(
           constraints:
               const BoxConstraints(maxWidth: AppBreakpoints.maxContentWidth),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
             children: [
               Card(
                 clipBehavior: Clip.antiAlias,
@@ -166,7 +264,7 @@ class _CustomerShopDetailScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               InkWell(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(14),
                                 onTap: shop.imageUrl.trim().isEmpty
                                     ? null
                                     : () => showBazaarImagePreviewDialog(
@@ -179,6 +277,7 @@ class _CustomerShopDetailScreenState
                                   imageUrl: shop.imageUrl,
                                   width: 72,
                                   height: 72,
+                                  borderRadius: 14,
                                   fallbackIcon: Icons.storefront_rounded,
                                 ),
                               ),
@@ -187,16 +286,32 @@ class _CustomerShopDetailScreenState
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      shop.localizedName(strings.languageCode),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge
-                                          ?.copyWith(fontWeight: FontWeight.w800),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            shop.localizedName(
+                                              strings.languageCode,
+                                            ),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleLarge
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                          ),
+                                        ),
+                                        if (shop.isApproved)
+                                          const Icon(
+                                            Icons.verified_rounded,
+                                            color: AppColors.secondary,
+                                            size: 20,
+                                          ),
+                                      ],
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${strings.owner}: ${shop.ownerName}',
+                                      '${strings.owner}: ${shop.ownerName} • 📍 ${shop.areaName}',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyMedium
@@ -204,12 +319,38 @@ class _CustomerShopDetailScreenState
                                               color: AppColors.textSecondary),
                                     ),
                                     const SizedBox(height: 6),
-                                    Chip(
-                                      label: Text(
-                                        shop.isOpen
-                                            ? strings.openNow
-                                            : strings.closedNow,
-                                      ),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        Chip(
+                                          backgroundColor: shop.isOpen
+                                              ? AppColors.secondarySoft
+                                              : AppColors.redSoft,
+                                          label: Text(
+                                            shop.isOpen
+                                                ? strings.openNow
+                                                : strings.closedNow,
+                                            style: TextStyle(
+                                              color: shop.isOpen
+                                                  ? AppColors.inStock
+                                                  : AppColors.red,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        if (ratingStats != null)
+                                          Chip(
+                                            avatar: const Icon(
+                                              Icons.star_rounded,
+                                              size: 16,
+                                              color: AppColors.orange,
+                                            ),
+                                            label: Text(
+                                              '${ratingStats.avg.toStringAsFixed(1)} (${ratingStats.count})',
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -291,10 +432,97 @@ class _CustomerShopDetailScreenState
                       product: p,
                       shop: shop,
                       strings: strings,
-                      onTap: () => context.go('/products/${p.productId}'),
+                      onTap: () => context.push('/products/${p.productId}'),
                     ),
                   ),
                 ),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Customer Reviews (${shopReviews.length})',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  if (profile != null)
+                    TextButton.icon(
+                      onPressed: () =>
+                          _openWriteReviewDialog(context, shop, profile),
+                      icon: const Icon(Icons.rate_review_outlined, size: 17),
+                      label: const Text('Write Review'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (shopReviews.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(14),
+                    child: Text('No reviews for this shop yet.'),
+                  ),
+                )
+              else
+                for (final rev in shopReviews)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  rev.customerName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                children: List.generate(
+                                  5,
+                                  (i) => Icon(
+                                    i < rev.rating
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    size: 16,
+                                    color: AppColors.orange,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (rev.comment.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(rev.comment),
+                          ],
+                          if (rev.sellerReply.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                'Shop Reply: ${rev.sellerReply}',
+                                style: const TextStyle(
+                                  color: AppColors.primaryDark,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
             ],
           ),
         ),

@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
@@ -7,8 +7,8 @@ import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
-import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
+import 'package:naurangia_bazaar/features/seller/seller_product_form_dialog.dart';
 
 class AdminProductsTab extends ConsumerStatefulWidget {
   const AdminProductsTab({super.key});
@@ -19,50 +19,126 @@ class AdminProductsTab extends ConsumerStatefulWidget {
 
 class _AdminProductsTabState extends ConsumerState<AdminProductsTab> {
   String _search = '';
-  String _statusFilter = 'all';
+  ProductApprovalStatus? _approvalFilter;
+
+  Future<void> _openCorrectionOrRejectDialog(
+    BuildContext context,
+    String adminUid,
+    Product product,
+    ProductApprovalStatus status,
+  ) async {
+    final noteCtrl = TextEditingController(text: product.approvalNote);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          status == ProductApprovalStatus.rejected
+              ? 'Reject ${product.name}'
+              : 'Request Corrections — ${product.name}',
+        ),
+        content: TextField(
+          controller: noteCtrl,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Feedback note for Seller *',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: status == ProductApprovalStatus.rejected
+                  ? AppColors.red
+                  : AppColors.blue,
+            ),
+            onPressed: () async {
+              await ref.read(productRepositoryProvider).reviewProductApproval(
+                    adminUid: adminUid,
+                    product: product,
+                    status: status,
+                    note: noteCtrl.text.trim(),
+                  );
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            },
+            child: Text(
+              status == ProductApprovalStatus.rejected
+                  ? 'Reject Product'
+                  : 'Send Correction Request',
+            ),
+          ),
+        ],
+      ),
+    );
+    noteCtrl.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
     final productsAsync = ref.watch(adminProductsProvider);
     final shops = ref.watch(adminShopsProvider).value ?? const <Shop>[];
+    final categories =
+        ref.watch(adminCategoriesProvider).value ?? const <MarketCategory>[];
     final shopsById = {for (final s in shops) s.shopId: s};
     final adminUid = ref.watch(currentUserProfileProvider).value?.uid ?? '';
-    final strings = ref.watch(appStringsProvider);
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 300,
-                child: TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Search product, brand, or shop...',
-                    prefixIcon: Icon(Icons.search_rounded),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Product Approvals & Moderation',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
                   ),
-                  onChanged: (v) =>
-                      setState(() => _search = v.trim().toLowerCase()),
+                  SizedBox(
+                    width: 280,
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        hintText: 'Search product, brand, or shop...',
+                        prefixIcon: Icon(Icons.search_rounded),
+                      ),
+                      onChanged: (v) =>
+                          setState(() => _search = v.trim().toLowerCase()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('All Products'),
+                        selected: _approvalFilter == null,
+                        onSelected: (_) =>
+                            setState(() => _approvalFilter = null),
+                      ),
+                    ),
+                    for (final s in ProductApprovalStatus.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(strings.approvalLabel(s)),
+                          selected: _approvalFilter == s,
+                          onSelected: (_) =>
+                              setState(() => _approvalFilter = s),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              ChoiceChip(
-                label: const Text('All'),
-                selected: _statusFilter == 'all',
-                onSelected: (_) => setState(() => _statusFilter = 'all'),
-              ),
-              ChoiceChip(
-                label: const Text('Visible'),
-                selected: _statusFilter == 'active',
-                onSelected: (_) => setState(() => _statusFilter = 'active'),
-              ),
-              ChoiceChip(
-                label: const Text('Blocked / Hidden'),
-                selected: _statusFilter == 'blocked',
-                onSelected: (_) => setState(() => _statusFilter = 'blocked'),
               ),
             ],
           ),
@@ -76,17 +152,13 @@ class _AdminProductsTabState extends ConsumerState<AdminProductsTab> {
             ),
             data: (products) {
               final filtered = products.where((p) {
-                final shopName = shopsById[p.shopId]?.name ?? '';
-                if (_statusFilter == 'active' &&
-                    (!p.isActive || p.isModeratedBlocked)) {
-                  return false;
-                }
-                if (_statusFilter == 'blocked' &&
-                    (p.isActive && !p.isModeratedBlocked)) {
+                if (_approvalFilter != null &&
+                    p.approvalStatus != _approvalFilter) {
                   return false;
                 }
                 if (_search.isEmpty) return true;
-                return '${p.name} ${p.brand} $shopName'
+                final shopName = shopsById[p.shopId]?.name ?? '';
+                return '${p.name} ${p.nameHi} ${p.brand} $shopName'
                     .toLowerCase()
                     .contains(_search);
               }).toList();
@@ -94,8 +166,7 @@ class _AdminProductsTabState extends ConsumerState<AdminProductsTab> {
               if (filtered.isEmpty) {
                 return const AppEmptyState(
                   icon: Icons.inventory_2_outlined,
-                  title: 'No products found',
-                  subtitle: 'Seller catalog items will appear here for moderation.',
+                  title: 'No products match filter',
                 );
               }
 
@@ -106,73 +177,155 @@ class _AdminProductsTabState extends ConsumerState<AdminProductsTab> {
                 itemBuilder: (context, index) {
                   final p = filtered[index];
                   final shopName = shopsById[p.shopId]?.name ?? p.shopId;
-                  final isApprovedVisible = p.isActive && !p.isModeratedBlocked;
-
                   return Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(14),
-                      leading: BazaarImage(
-                        imageUrl: p.imageUrl,
-                        width: 52,
-                        height: 52,
-                        fallbackIcon: Icons.shopping_bag_outlined,
-                      ),
-                      title: Text(
-                        '${p.brand} ${p.name} (${p.formattedPack})',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Column(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 4),
-                          Text(
-                            '$shopName • ${AppFormatters.formatPrice(p.price)} • Updated ${AppFormatters.formatRelativeTime(p.updatedAt)}',
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
+                          Row(
                             children: [
-                              StockBadge(status: p.stockStatus, strings: strings),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
+                              BazaarImage(
+                                imageUrl: p.imageUrl,
+                                width: 54,
+                                height: 54,
+                                borderRadius: 12,
+                                fallbackIcon: Icons.inventory_2_outlined,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${p.brand} ${p.name} (${p.formattedPack})',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    Text(
+                                      '$shopName • ${AppFormatters.formatPrice(p.price)}${p.hasDiscount ? " (MRP ${AppFormatters.formatPrice(p.effectiveMrp)})" : ""} • ${p.availableStockCount} units',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                decoration: BoxDecoration(
-                                  color: isApprovedVisible
-                                      ? AppColors.inStockBg
-                                      : AppColors.outOfStockBg,
-                                  borderRadius: BorderRadius.circular(8),
+                              ),
+                              Chip(
+                                label: Text(
+                                  strings.approvalLabel(p.approvalStatus),
+                                  style: const TextStyle(fontSize: 11),
                                 ),
-                                child: Text(
-                                  p.isModeratedBlocked
-                                      ? 'Blocked by Admin'
-                                      : (p.isActive ? 'Visible' : 'Seller Hidden'),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: isApprovedVisible
-                                        ? AppColors.inStock
-                                        : AppColors.outOfStock,
+                              ),
+                            ],
+                          ),
+                          if (p.approvalNote.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Review Note: ${p.approvalNote}',
+                              style: const TextStyle(
+                                color: AppColors.red,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (p.approvalStatus !=
+                                  ProductApprovalStatus.approved)
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.secondaryDark,
                                   ),
+                                  onPressed: () => ref
+                                      .read(productRepositoryProvider)
+                                      .reviewProductApproval(
+                                        adminUid: adminUid,
+                                        product: p,
+                                        status: ProductApprovalStatus.approved,
+                                      ),
+                                  icon: const Icon(Icons.check_rounded, size: 17),
+                                  label: const Text('Approve'),
+                                ),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    _openCorrectionOrRejectDialog(
+                                  context,
+                                  adminUid,
+                                  p,
+                                  ProductApprovalStatus.changesRequested,
+                                ),
+                                icon: const Icon(Icons.edit_note_rounded, size: 17),
+                                label: const Text('Request Fix'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    _openCorrectionOrRejectDialog(
+                                  context,
+                                  adminUid,
+                                  p,
+                                  ProductApprovalStatus.rejected,
+                                ),
+                                icon: const Icon(
+                                  Icons.block_rounded,
+                                  size: 17,
+                                  color: AppColors.red,
+                                ),
+                                label: const Text(
+                                  'Reject',
+                                  style: TextStyle(color: AppColors.red),
+                                ),
+                              ),
+                              FilterChip(
+                                label: const Text('Featured'),
+                                selected: p.isFeatured,
+                                onSelected: (v) => ref
+                                    .read(productRepositoryProvider)
+                                    .reviewProductApproval(
+                                      adminUid: adminUid,
+                                      product: p,
+                                      status: p.approvalStatus,
+                                      note: p.approvalNote,
+                                      isFeatured: v,
+                                    ),
+                              ),
+                              IconButton(
+                                tooltip: 'Edit Details',
+                                onPressed: () => showSellerProductFormDialog(
+                                  context: context,
+                                  ref: ref,
+                                  sellerUid: adminUid,
+                                  shopId: p.shopId,
+                                  categories: categories,
+                                  existing: p,
+                                  actorRole: UserRole.admin,
+                                ),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete Product',
+                                onPressed: () => ref
+                                    .read(productRepositoryProvider)
+                                    .deleteProduct(
+                                      actorUid: adminUid,
+                                      actorRole: UserRole.admin,
+                                      product: p,
+                                    ),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: AppColors.red,
                                 ),
                               ),
                             ],
                           ),
                         ],
-                      ),
-                      trailing: FilledButton.tonal(
-                        onPressed: () async {
-                          await ref
-                              .read(productRepositoryProvider)
-                              .moderateProduct(
-                                adminUid: adminUid,
-                                product: p,
-                                isActive: !isApprovedVisible,
-                              );
-                        },
-                        child: Text(isApprovedVisible ? 'Block' : 'Approve'),
                       ),
                     ),
                   );

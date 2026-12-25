@@ -6,7 +6,7 @@ import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 
-/// Prompts signed-out shoppers to log in or register before saving to their basket.
+/// Prompts signed-out shoppers to log in or register before adding items to Cart.
 Future<void> showSignInForBasketSheet(
   BuildContext context, {
   required AppStrings strings,
@@ -18,6 +18,7 @@ Future<void> showSignInForBasketSheet(
 
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     showDragHandle: true,
     builder: (sheetCtx) {
       return SafeArea(
@@ -36,7 +37,7 @@ Future<void> showSignInForBasketSheet(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
-                      Icons.shopping_basket_rounded,
+                      Icons.shopping_cart_rounded,
                       color: AppColors.primary,
                     ),
                   ),
@@ -98,18 +99,15 @@ Future<void> addProductToUserBasket({
   required AppStrings strings,
   int quantityDelta = 1,
 }) async {
+  final authUser = ref.read(firebaseAuthStateProvider).value;
   final profile = ref.read(currentUserProfileProvider).value;
-  if (profile == null) {
-    await showSignInForBasketSheet(
-      context,
-      strings: strings,
-    );
-    return;
-  }
-  if (!profile.isActive) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(strings.errorGeneric)),
-    );
+
+  if (profile == null || !profile.isActive) {
+    if (authUser != null && profile == null) {
+      context.go('/account-status');
+      return;
+    }
+    await showSignInForBasketSheet(context, strings: strings);
     return;
   }
 
@@ -125,175 +123,182 @@ Future<void> addProductToUserBasket({
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          duration: const Duration(seconds: 2),
           content: Text(strings.basketAdded),
           action: SnackBarAction(
             label: strings.viewBasket,
-            onPressed: () => context.go('/basket'),
+            onPressed: () => context.go('/cart'),
           ),
         ),
       );
   } catch (e) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${strings.errorGeneric} ($e)')),
+      SnackBar(content: Text('${strings.errorGeneric} $e')),
     );
   }
 }
 
+/// Top AppBar Cart button with live red item count badge.
 class BasketAppBarButton extends ConsumerWidget {
-  const BasketAppBarButton({
-    super.key,
-    required this.strings,
-  });
+  const BasketAppBarButton({super.key, required this.strings});
 
   final AppStrings strings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(basketItemCountProvider);
+    final itemCount = ref.watch(basketItemCountProvider);
     return IconButton(
-      tooltip: strings.basket,
-      onPressed: () => context.go('/basket'),
+      tooltip: strings.cart,
+      onPressed: () => context.go('/cart'),
       icon: Badge.count(
-        count: count,
-        isLabelVisible: count > 0,
-        child: const Icon(Icons.shopping_basket_outlined),
+        count: itemCount,
+        isLabelVisible: itemCount > 0,
+        backgroundColor: AppColors.red,
+        child: const Icon(Icons.shopping_cart_outlined),
       ),
     );
   }
 }
 
-/// Interactive save / mark / quantity stepper control for any product card or offer row.
-class BasketSaveControl extends ConsumerWidget {
-  const BasketSaveControl({
+/// Reusable Cart "Add +" / inline quantity stepper button on product cards & detail screens.
+class BasketActionButton extends ConsumerStatefulWidget {
+  const BasketActionButton({
     super.key,
     required this.product,
     required this.shop,
     required this.strings,
     this.compact = false,
+    this.fullWidth = false,
   });
 
   final Product product;
   final Shop? shop;
   final AppStrings strings;
   final bool compact;
+  final bool fullWidth;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BasketActionButton> createState() => _BasketActionButtonState();
+}
+
+class _BasketActionButtonState extends ConsumerState<BasketActionButton> {
+  bool _busy = false;
+
+  Future<void> _setQuantity(String uid, int nextQty) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(basketRepositoryProvider).setQuantity(
+            uid: uid,
+            productId: widget.product.productId,
+            quantityCount: nextQty,
+          );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(currentUserProfileProvider).value;
     final basketMap = ref.watch(basketByProductIdProvider);
-    final savedItem = basketMap[product.productId];
+    final existing = basketMap[widget.product.productId];
+    final outOfStock = widget.product.stockStatus == StockStatus.outOfStock;
 
-    if (profile == null || !profile.isActive || savedItem == null) {
-      return OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          visualDensity:
-              compact ? VisualDensity.compact : VisualDensity.standard,
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 12,
-            vertical: compact ? 6 : 8,
-          ),
+    if (existing != null && profile != null) {
+      return Container(
+        height: widget.compact ? 32 : 40,
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(10),
         ),
-        onPressed: () => addProductToUserBasket(
-          context: context,
-          ref: ref,
-          product: product,
-          shop: shop,
-          strings: strings,
-        ),
-        icon: Icon(
-          Icons.add_shopping_cart_rounded,
-          size: compact ? 16 : 18,
-        ),
-        label: Text(compact ? strings.saveShort : strings.saveToBasket),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: savedItem.isChecked
-            ? AppColors.inStockBg
-            : AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: savedItem.isChecked
-              ? AppColors.inStock.withValues(alpha: 0.4)
-              : AppColors.primary.withValues(alpha: 0.35),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: savedItem.isChecked
-                ? strings.remainingItems
-                : strings.markedDone,
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            padding: EdgeInsets.zero,
-            onPressed: () => ref.read(basketRepositoryProvider).toggleChecked(
-                  uid: profile.uid,
-                  productId: product.productId,
-                  isChecked: !savedItem.isChecked,
-                ),
-            icon: Icon(
-              savedItem.isChecked
-                  ? Icons.check_circle_rounded
-                  : Icons.shopping_basket_rounded,
-              size: 17,
-              color:
-                  savedItem.isChecked ? AppColors.inStock : AppColors.primary,
+        child: Row(
+          mainAxisSize:
+              widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            IconButton(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+              tooltip: 'Decrease',
+              icon: Icon(
+                existing.quantityCount <= 1
+                    ? Icons.delete_outline_rounded
+                    : Icons.remove_rounded,
+                size: 16,
+                color: Colors.white,
+              ),
+              onPressed: _busy
+                  ? null
+                  : () => _setQuantity(profile.uid, existing.quantityCount - 1),
             ),
-          ),
-          IconButton(
-            tooltip: savedItem.quantityCount <= 1
-                ? strings.removeFromBasket
-                : '-',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
-            padding: EdgeInsets.zero,
-            onPressed: () => ref.read(basketRepositoryProvider).setQuantity(
-                  uid: profile.uid,
-                  productId: product.productId,
-                  quantityCount: savedItem.quantityCount - 1,
-                ),
-            icon: Icon(
-              savedItem.quantityCount <= 1
-                  ? Icons.delete_outline_rounded
-                  : Icons.remove_rounded,
-              size: 16,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              '${savedItem.quantityCount}',
+            Text(
+              '${existing.quantityCount}',
               style: const TextStyle(
+                color: Colors.white,
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
               ),
             ),
-          ),
-          IconButton(
-            tooltip: '+',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
-            padding: EdgeInsets.zero,
-            onPressed: () => ref.read(basketRepositoryProvider).setQuantity(
-                  uid: profile.uid,
-                  productId: product.productId,
-                  quantityCount: savedItem.quantityCount + 1,
-                ),
-            icon: const Icon(
-              Icons.add_rounded,
-              size: 16,
-              color: AppColors.textPrimary,
+            IconButton(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+              tooltip: 'Increase',
+              icon: const Icon(
+                Icons.add_rounded,
+                size: 16,
+                color: Colors.white,
+              ),
+              onPressed: _busy
+                  ? null
+                  : () => _setQuantity(profile.uid, existing.quantityCount + 1),
             ),
+          ],
+        ),
+      );
+    }
+
+    final btn = SizedBox(
+      height: widget.compact ? 32 : 42,
+      width: widget.fullWidth ? double.infinity : null,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: outOfStock ? AppColors.textSecondary : AppColors.primary,
+          padding: EdgeInsets.symmetric(horizontal: widget.compact ? 12 : 16),
+          minimumSize: Size.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
           ),
-        ],
+        ),
+        onPressed: _busy || outOfStock
+            ? null
+            : () async {
+                setState(() => _busy = true);
+                try {
+                  await addProductToUserBasket(
+                    context: context,
+                    ref: ref,
+                    product: widget.product,
+                    shop: widget.shop,
+                    strings: widget.strings,
+                  );
+                } finally {
+                  if (mounted) setState(() => _busy = false);
+                }
+              },
+        child: Text(
+          outOfStock
+              ? (widget.strings.isHindi ? 'उपलब्ध नहीं' : 'Out')
+              : (widget.compact
+                  ? widget.strings.addButton
+                  : widget.strings.saveToBasket),
+          style: TextStyle(
+            fontSize: widget.compact ? 12 : 14,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
     );
+    return btn;
   }
 }

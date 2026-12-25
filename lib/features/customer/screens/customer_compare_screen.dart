@@ -322,7 +322,7 @@ class _CustomerCompareScreenState extends ConsumerState<CustomerCompareScreen> {
                                     const SizedBox(height: 6),
                                     Align(
                                       alignment: Alignment.centerRight,
-                                      child: BasketSaveControl(
+                                      child: BasketActionButton(
                                         product: entry.product,
                                         shop: entry.shop,
                                         strings: strings,

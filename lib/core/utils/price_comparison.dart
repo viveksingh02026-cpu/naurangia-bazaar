@@ -52,7 +52,7 @@ class PriceComparisonEngine {
     final grouped = <String, List<Product>>{};
 
     for (final product in products) {
-      if (!product.isActive) continue;
+      if (!product.isPubliclyVisible) continue;
       final shop = shopsById[product.shopId];
       if (shop == null || !shop.isPubliclyVisible) continue;
 

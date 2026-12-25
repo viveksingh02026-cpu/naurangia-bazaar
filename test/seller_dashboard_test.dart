@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,39 +9,41 @@ import 'package:naurangia_bazaar/features/seller/seller_shell_screen.dart';
 import 'helpers/fake_repositories.dart';
 
 void main() {
-  const sellerUser = AppUser(
-    uid: 'seller-1',
-    email: 'ramesh@shop.in',
-    displayName: 'Ramesh Sharma',
-    phone: '9876543210',
-    role: UserRole.seller,
-    shopId: 'shop-1',
-    isActive: true,
-  );
-
-  const shop = Shop(
-    shopId: 'shop-1',
-    name: 'Sharma Kirana Store',
-    nameHi: 'शर्मा किराना स्टोर',
-    ownerName: 'Ramesh Sharma',
-    phone: '9876543210',
-    whatsapp: '9876543210',
-    address: 'Main Chauraha',
-    isOpen: true,
-    isApproved: true,
-    isActive: true,
-    sellerUid: 'seller-1',
-  );
-
   testWidgets(
-      'SellerShellScreen manages products, quick price updates, stock, and shop profile',
+      'SellerShellScreen shows KPIs, manages Products/Orders, and edits Shop/UPI profile',
       (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(420, 920);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    const sellerUser = AppUser(
+      uid: 'seller-1',
+      email: 'seller1@naurangiabazaar.in',
+      displayName: 'Ramesh',
+      phone: '9876543210',
+      role: UserRole.seller,
+      shopId: 'shop-1',
+      isActive: true,
+      verificationStatus: VerificationStatus.approved,
+    );
+
     final fakeAuth = FakeAuthRepository(initialProfile: sellerUser);
-    final fakeShops = FakeShopRepository([shop]);
+    final fakeShops = FakeShopRepository([
+      const Shop(
+        shopId: 'shop-1',
+        name: 'Sharma Kirana',
+        ownerName: 'Ramesh',
+        phone: '9876543210',
+        whatsapp: '9876543210',
+        address: 'Naurangia Chauraha',
+        upiId: 'sharma@okaxis',
+        isOpen: true,
+        isApproved: true,
+        isActive: true,
+        sellerUid: 'seller-1',
+        verificationStatus: VerificationStatus.approved,
+      ),
+    ]);
     final fakeCategories = FakeCategoryRepository([
       const MarketCategory(
         categoryId: 'cat-1',
@@ -58,33 +61,62 @@ void main() {
         name: 'Mustard Oil',
         brand: 'Fortune',
         categoryId: 'cat-1',
-        price: 145,
+        price: 155,
+        mrp: 180,
         quantity: 1,
-        unit: 'litre',
+        unit: 'L',
+        availableStockCount: 20,
         stockStatus: StockStatus.inStock,
         imageUrl: '',
         isActive: true,
+        approvalStatus: ProductApprovalStatus.approved,
       ),
     ]);
-    final fakeLogs = FakeAuditLogRepository([
-      AuditLog(
-        logId: 'l-1',
-        actorUid: 'seller-1',
-        actorRole: UserRole.seller,
-        action: 'price_update',
-        entityType: 'product',
-        entityId: 'p-1',
-        shopId: 'shop-1',
-        productId: 'p-1',
-        summary: 'Fortune Mustard Oil updated to ₹145',
-        previousValue: '₹150',
-        newValue: '₹145',
-        timestamp: DateTime.now(),
-      ),
-    ]);
-    final fakeSettings = FakeSettingsRepository(
-      const AppSettings(supportPhone: '9876500000', supportWhatsapp: '9876500000'),
+    final fakeOrders = FakeOrderRepository(
+      initialOrders: [
+        BazaarOrder(
+          orderId: 'ord-101',
+          customerUid: 'cust-1',
+          customerName: 'Ankit',
+          customerPhone: '9876500011',
+          shopId: 'shop-1',
+          shopName: 'Sharma Kirana',
+          deliveryAreaId: 'naurangia',
+          deliveryAreaName: 'Naurangia',
+          deliveryAddress: 'Bus Stand Road',
+          status: OrderStatus.placed,
+          paymentMethod: PaymentMethod.upi,
+          paymentStatus: PaymentStatus.submitted,
+          upiTransactionRef: 'UTR12345',
+          subtotalAmount: 155,
+          totalAmount: 155,
+          items: const [
+            OrderItem(
+              productId: 'p-1',
+              productName: 'Mustard Oil',
+              brand: 'Fortune',
+              unitLabel: '1 L',
+              quantity: 1,
+              unitPrice: 155,
+              mrp: 180,
+            ),
+          ],
+          createdAt: DateTime.now(),
+        ),
+      ],
     );
+    final fakeReviews = FakeReviewRepository([
+      Review(
+        reviewId: 'rev-1',
+        shopId: 'shop-1',
+        shopName: 'Sharma Kirana',
+        customerUid: 'cust-1',
+        customerName: 'Ankit',
+        rating: 5,
+        comment: 'Best rate in market',
+        createdAt: DateTime.now(),
+      ),
+    ]);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -93,8 +125,17 @@ void main() {
           shopRepositoryProvider.overrideWithValue(fakeShops),
           categoryRepositoryProvider.overrideWithValue(fakeCategories),
           productRepositoryProvider.overrideWithValue(fakeProducts),
-          settingsRepositoryProvider.overrideWithValue(fakeSettings),
-          auditLogRepositoryProvider.overrideWithValue(fakeLogs),
+          settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+          auditLogRepositoryProvider.overrideWithValue(FakeAuditLogRepository()),
+          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+          orderRepositoryProvider.overrideWithValue(fakeOrders),
+          reviewRepositoryProvider.overrideWithValue(fakeReviews),
+          notificationRepositoryProvider
+              .overrideWithValue(FakeNotificationRepository()),
+          supportTicketRepositoryProvider
+              .overrideWithValue(FakeSupportTicketRepository()),
+          firebaseAuthStateProvider
+              .overrideWith((ref) => Stream<User?>.value(null)),
           currentUserProfileProvider
               .overrideWith((ref) => Stream<AppUser?>.value(sellerUser)),
         ],
@@ -103,37 +144,83 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Fortune Mustard Oil'), findsOneWidget);
+    // Dashboard KPIs & Add New Product CTA.
+    expect(find.text('Total Products'), findsOneWidget);
+    expect(find.text('Total Orders'), findsOneWidget);
+    expect(find.text('Total Earnings'), findsOneWidget);
+    expect(find.text('Shop Rating'), findsOneWidget);
 
-    // Quick update price.
-    await tester.tap(find.text('Update Price'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, '138');
-    await tester.tap(find.text('Update'));
+    await tester.scrollUntilVisible(
+      find.text('Add New Product'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add New Product'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('138'), findsWidgets);
-
-    // Add new product.
-    await tester.tap(find.text('Add Product'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Toor Dal');
-    await tester.enterText(find.byType(TextFormField).at(2), 'Tata Sampann');
-    await tester.enterText(find.byType(TextFormField).at(3), '165');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Iodized Salt');
+    await tester.enterText(find.byType(TextFormField).at(2), 'Tata');
+    await tester.enterText(find.byType(TextFormField).at(3), '30');
+    await tester.enterText(find.byType(TextFormField).at(4), '26');
     await tester.tap(find.text('Save Product'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tata Sampann Toor Dal'), findsOneWidget);
+    final productsAfterAdd = await fakeProducts.watchAllProducts().first;
+    expect(productsAfterAdd, hasLength(2));
+    final created = productsAfterAdd.where((p) => p.name == 'Iodized Salt').first;
+    expect(created.approvalStatus, ProductApprovalStatus.pending);
+    expect(created.discountPercent, greaterThan(0));
 
-    // Switch to My Shop tab and verify shopkeeper details & Contact Admin.
-    await tester.tap(find.text('My Shop'));
+    // Switch to Products tab and quick update price.
+    await tester.tap(find.text('Products'));
     await tester.pumpAndSettle();
-    expect(find.text('Sharma Kirana Store'), findsOneWidget);
-    expect(find.text('Contact Market Admin'), findsOneWidget);
+    await tester.tap(find.text('Price / Stock').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Update Price & Stock'), findsOneWidget);
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          )
+          .at(1),
+      '168',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
 
-    // Switch to History tab.
-    await tester.tap(find.text('History'));
+    final productsAfterUpdate = await fakeProducts.watchAllProducts().first;
+    expect(
+      productsAfterUpdate.where((p) => p.productId == 'p-1').first.price,
+      168,
+    );
+
+    // Switch to Orders tab and confirm order + verify UPI payment.
+    await tester.tap(find.text('Orders'));
     await tester.pumpAndSettle();
-    expect(find.text('Fortune Mustard Oil updated to ₹145'), findsOneWidget);
+    await tester.tap(find.text('Mark Confirmed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verify UPI Payment'));
+    await tester.pumpAndSettle();
+
+    final updatedOrders = await fakeOrders.watchAllOrders().first;
+    expect(updatedOrders.first.status, OrderStatus.confirmed);
+    expect(updatedOrders.first.paymentStatus, PaymentStatus.verified);
+
+    // Switch to Profile tab and inspect sub-sections.
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shop & UPI'), findsOneWidget);
+    await tester.tap(find.text('Sales Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total Sales (1)'), findsOneWidget);
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Reviews (1)')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reviews (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Best rate in market'), findsOneWidget);
   });
 }

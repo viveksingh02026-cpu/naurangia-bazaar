@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
@@ -211,6 +212,103 @@ void main() {
       expect(en.brandName, equals('NAURANGIA BAZAAR'));
       expect(hi.brandName, equals('नौरंगिया बाज़ार'));
       expect(hi.stockLabel(StockStatus.inStock), equals('स्टॉक में'));
+    });
+
+    test('AppConfig normalizes 10-digit Indian mobiles and internal auth alias', () {
+      expect(AppConfig.normalizeMobile10('+91 98765-43210'), equals('9876543210'));
+      expect(AppConfig.normalizeMobile10('09876543210'), equals('9876543210'));
+      expect(AppConfig.isValidMobile10('9876543210'), isTrue);
+      expect(AppConfig.isValidMobile10('12345'), isFalse);
+      expect(
+        AppConfig.mobileAuthEmail('9876543210'),
+        equals('m9876543210@user.naurangiabazaar.in'),
+      );
+    });
+
+    test('Product computes MRP discountPercent and enforces approvalStatus visibility', () {
+      const discounted = Product(
+        productId: 'p-disc',
+        shopId: 'sA',
+        name: 'Almonds',
+        brand: 'Nutraj',
+        categoryId: 'cat-1',
+        price: 300,
+        mrp: 400,
+        quantity: 500,
+        unit: 'g',
+        stockStatus: StockStatus.inStock,
+        imageUrl: '',
+        isActive: true,
+        approvalStatus: ProductApprovalStatus.approved,
+      );
+      expect(discounted.hasDiscount, isTrue);
+      expect(discounted.discountPercent, equals(25));
+      expect(discounted.isPubliclyVisible, isTrue);
+
+      final pending = discounted.copyWith(
+        approvalStatus: ProductApprovalStatus.pending,
+      );
+      expect(pending.isPubliclyVisible, isFalse);
+    });
+
+    test('BazaarOrder, AdBanner, MarketArea, and SuperAdmin roles parse cleanly', () {
+      expect(UserRole.tryParse('super_admin'), equals(UserRole.superAdmin));
+      expect(UserRole.superAdmin.isAdminLevel, isTrue);
+
+      final banner = AdBanner(
+        bannerId: 'b1',
+        title: 'Festive Deal',
+        isActive: true,
+        startDate: DateTime.now().subtract(const Duration(days: 1)),
+        endDate: DateTime.now().add(const Duration(days: 2)),
+      );
+      expect(banner.isCurrentlyScheduled(), isTrue);
+
+      final order = BazaarOrder.fromMap({
+        'orderId': 'ord-1',
+        'customerUid': 'c1',
+        'customerName': 'Raju',
+        'customerPhone': '9876543210',
+        'shopId': 's1',
+        'shopName': 'Sharma Store',
+        'deliveryAreaId': 'baluar',
+        'deliveryAreaName': 'Baluar',
+        'deliveryAddress': 'Ward 3',
+        'subtotalAmount': 250,
+        'totalAmount': 250,
+        'status': 'out_for_delivery',
+        'paymentMethod': 'upi',
+        'paymentStatus': 'submitted',
+        'items': [
+          {
+            'productId': 'p1',
+            'productName': 'Oil',
+            'quantity': 2,
+            'unitPrice': 125,
+            'mrp': 150,
+          },
+        ],
+      });
+      expect(order.status, equals(OrderStatus.outForDelivery));
+      expect(order.paymentMethod, equals(PaymentMethod.upi));
+      expect(order.totalItemCount, equals(2));
+      expect(order.items.first.lineSavings, equals(50));
+
+      final malformedItem = OrderItem.fromMap({
+        'productId': 123,
+        'productName': {'evil': true},
+        'productNameHi': ['bad'],
+        'brand': 99,
+        'unitLabel': false,
+        'quantity': '2',
+        'unitPrice': '145',
+        'mrp': 165,
+        'imageUrl': 404,
+      });
+      expect(malformedItem.productId, isEmpty);
+      expect(malformedItem.productName, isEmpty);
+      expect(malformedItem.quantity, equals(2));
+      expect(malformedItem.unitPrice, equals(145));
     });
   });
 }

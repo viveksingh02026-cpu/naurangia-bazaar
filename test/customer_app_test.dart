@@ -9,118 +9,32 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'helpers/fake_repositories.dart';
 
 void main() {
-  final testShops = [
-    const Shop(
-      shopId: 'shop-1',
-      name: 'Sharma Kirana Store',
-      nameHi: 'शर्मा किराना स्टोर',
-      ownerName: 'Ramesh Sharma',
-      phone: '9876543210',
-      whatsapp: '9876543210',
-      address: 'Main Chauraha',
-      landmark: 'Near Bus Stand',
-      isOpen: true,
-      isApproved: true,
-      isActive: true,
-    ),
-    const Shop(
-      shopId: 'shop-2',
-      name: 'Verma General Store',
-      nameHi: 'वर्मा जनरल स्टोर',
-      ownerName: 'Suresh Verma',
-      phone: '9876543211',
-      whatsapp: '9876543211',
-      address: 'Station Road',
-      isOpen: true,
-      isApproved: true,
-      isActive: true,
-    ),
-  ];
-
-  final testCategories = [
-    const MarketCategory(
-      categoryId: 'cat-grocery',
-      nameEn: 'Grocery',
-      nameHi: 'किराना',
-      iconKey: 'grocery',
-      sortOrder: 1,
-      isActive: true,
-    ),
-    const MarketCategory(
-      categoryId: 'cat-dairy',
-      nameEn: 'Dairy',
-      nameHi: 'डेयरी',
-      iconKey: 'dairy',
-      sortOrder: 2,
-      isActive: true,
-    ),
-  ];
-
-  final testProducts = [
-    Product(
-      productId: 'p1',
-      shopId: 'shop-1',
-      name: 'Mustard Oil',
-      nameHi: 'सरसों का तेल',
-      brand: 'Fortune',
-      categoryId: 'cat-grocery',
-      price: 148,
-      quantity: 1,
-      unit: 'litre',
-      stockStatus: StockStatus.inStock,
-      imageUrl: '',
-      isActive: true,
-      updatedAt: DateTime.now(),
-    ),
-    Product(
-      productId: 'p2',
-      shopId: 'shop-2',
-      name: 'Mustard Oil',
-      nameHi: 'सरसों का तेल',
-      brand: 'Fortune',
-      categoryId: 'cat-grocery',
-      price: 140,
-      quantity: 1,
-      unit: 'litre',
-      stockStatus: StockStatus.inStock,
-      imageUrl: '',
-      isActive: true,
-      updatedAt: DateTime.now(),
-    ),
-    Product(
-      productId: 'p3',
-      shopId: 'shop-2',
-      name: 'Fresh Paneer',
-      nameHi: 'ताज़ा पनीर',
-      brand: 'Amul',
-      categoryId: 'cat-dairy',
-      price: 90,
-      quantity: 200,
-      unit: 'g',
-      stockStatus: StockStatus.outOfStock,
-      imageUrl: '',
-      isActive: true,
-      updatedAt: DateTime.now(),
-    ),
-  ];
-
-  Widget buildTestApp() {
+  Widget buildCustomerApp({
+    required FakeShopRepository shopRepo,
+    required FakeCategoryRepository categoryRepo,
+    required FakeProductRepository productRepo,
+    FakeBannerRepository? bannerRepo,
+    FakeReviewRepository? reviewRepo,
+  }) {
     return ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
-        shopRepositoryProvider.overrideWithValue(FakeShopRepository(testShops)),
-        categoryRepositoryProvider
-            .overrideWithValue(FakeCategoryRepository(testCategories)),
-        productRepositoryProvider
-            .overrideWithValue(FakeProductRepository(testProducts)),
-        settingsRepositoryProvider.overrideWithValue(
-          FakeSettingsRepository(
-            const AppSettings(
-              noticeBannerEn: 'Naurangia Haat open till 9 PM today!',
-              noticeBannerHi: 'नौरंगिया हाट आज रात 9 बजे तक खुला है!',
-            ),
-          ),
-        ),
+        shopRepositoryProvider.overrideWithValue(shopRepo),
+        categoryRepositoryProvider.overrideWithValue(categoryRepo),
+        productRepositoryProvider.overrideWithValue(productRepo),
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        auditLogRepositoryProvider.overrideWithValue(FakeAuditLogRepository()),
+        basketRepositoryProvider.overrideWithValue(FakeBasketRepository()),
+        areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+        bannerRepositoryProvider
+            .overrideWithValue(bannerRepo ?? FakeBannerRepository()),
+        orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
+        reviewRepositoryProvider
+            .overrideWithValue(reviewRepo ?? FakeReviewRepository()),
+        notificationRepositoryProvider
+            .overrideWithValue(FakeNotificationRepository()),
+        supportTicketRepositoryProvider
+            .overrideWithValue(FakeSupportTicketRepository()),
         firebaseAuthStateProvider
             .overrideWith((ref) => Stream<User?>.value(null)),
         currentUserProfileProvider
@@ -131,68 +45,212 @@ void main() {
   }
 
   testWidgets(
-      'Customer App navigates Home -> Search -> Compare -> Product Detail -> Shop Detail on mobile',
+      'Customer App navigates Home, Area Filter, Search, Compare, Product & Shop Details cleanly on mobile',
       (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(buildTestApp());
+    final shopRepo = FakeShopRepository([
+      const Shop(
+        shopId: 'shop-1',
+        name: 'Verma Kirana',
+        ownerName: 'Rajesh Verma',
+        phone: '9876543210',
+        whatsapp: '9876543210',
+        address: 'Main Chauraha, Naurangia',
+        landmark: 'Near Bus Stand',
+        areaId: 'naurangia',
+        areaName: 'Naurangia',
+        isOpen: true,
+        isApproved: true,
+        isActive: true,
+        verificationStatus: VerificationStatus.approved,
+      ),
+      const Shop(
+        shopId: 'shop-2',
+        name: 'Gupta General Store',
+        ownerName: 'Anil Gupta',
+        phone: '9123456780',
+        whatsapp: '9123456780',
+        address: 'Station Road, Baluar',
+        areaId: 'baluar',
+        areaName: 'Baluar',
+        isOpen: true,
+        isApproved: true,
+        isActive: true,
+        verificationStatus: VerificationStatus.approved,
+      ),
+    ]);
+
+    final categoryRepo = FakeCategoryRepository([
+      const MarketCategory(
+        categoryId: 'cat-1',
+        nameEn: 'Grocery',
+        nameHi: 'किराना',
+        iconKey: 'grocery',
+        sortOrder: 1,
+        isActive: true,
+      ),
+      const MarketCategory(
+        categoryId: 'cat-2',
+        nameEn: 'Snacks',
+        nameHi: 'नाश्ता',
+        iconKey: 'general',
+        sortOrder: 2,
+        isActive: true,
+      ),
+    ]);
+
+    final now = DateTime.now();
+    final productRepo = FakeProductRepository([
+      Product(
+        productId: 'p-1',
+        shopId: 'shop-1',
+        name: 'Mustard Oil',
+        nameHi: 'सरसों तेल',
+        brand: 'Fortune',
+        categoryId: 'cat-1',
+        price: 155,
+        mrp: 180,
+        quantity: 1,
+        unit: 'L',
+        availableStockCount: 20,
+        stockStatus: StockStatus.inStock,
+        imageUrl: '',
+        isActive: true,
+        approvalStatus: ProductApprovalStatus.approved,
+        isFeatured: true,
+        updatedAt: now,
+      ),
+      Product(
+        productId: 'p-2',
+        shopId: 'shop-2',
+        name: 'Mustard Oil',
+        nameHi: 'सरसों तेल',
+        brand: 'Fortune',
+        categoryId: 'cat-1',
+        price: 142,
+        mrp: 180,
+        quantity: 1,
+        unit: 'L',
+        availableStockCount: 15,
+        stockStatus: StockStatus.inStock,
+        imageUrl: '',
+        isActive: true,
+        approvalStatus: ProductApprovalStatus.approved,
+        isFeatured: true,
+        updatedAt: now,
+      ),
+    ]);
+
+    final bannerRepo = FakeBannerRepository([
+      const AdBanner(
+        bannerId: 'b-1',
+        title: 'Naurangia Mega Savings',
+        subtitle: 'Fresh deals across nearby shops',
+        badgeText: 'MEGA SALE',
+        sortOrder: 1,
+        isActive: true,
+      ),
+    ]);
+
+    final reviewRepo = FakeReviewRepository([
+      Review(
+        reviewId: 'rev-1',
+        shopId: 'shop-1',
+        shopName: 'Verma Kirana',
+        customerUid: 'c-1',
+        customerName: 'Rohan',
+        rating: 5,
+        comment: 'Genuine items and fast service!',
+        createdAt: now,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      buildCustomerApp(
+        shopRepo: shopRepo,
+        categoryRepo: categoryRepo,
+        productRepo: productRepo,
+        bannerRepo: bannerRepo,
+        reviewRepo: reviewRepo,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Home renders brand and notice banner above the fold.
-    expect(find.text('NAURANGIA BAZAAR'), findsWidgets);
-    expect(find.text('Naurangia Haat open till 9 PM today!'), findsOneWidget);
+    // Redesigned Header + Countdown + Floating Help Chat + 5 Bottom Tabs.
+    expect(find.text('NAURANGIA BAZAAR'), findsOneWidget);
+    expect(find.textContaining('Delivery In'), findsOneWidget);
+    expect(find.text('Help Chat'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Categories'), findsOneWidget);
+    expect(find.text('My Shops'), findsOneWidget);
+    expect(find.text('Cart'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
 
-    // Scroll to verify Approved Local Shops card below the fold on mobile.
+    // Filter Home by Area ('Baluar') and inspect Nearby Shops.
     await tester.scrollUntilVisible(
-      find.text('Sharma Kirana Store'),
-      250,
+      find.text('Baluar'),
+      150,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Sharma Kirana Store'), findsWidgets);
-
-    // Toggle Hindi and verify Hindi notice & navigation labels.
-    await tester.tap(find.text('हिन्दी'));
-    await tester.pumpAndSettle();
-    expect(find.text('तुलना'), findsOneWidget);
-
-    // Switch back to English for assertions.
-    await tester.tap(find.text('English'));
+    await tester.tap(find.text('Baluar').first);
     await tester.pumpAndSettle();
 
-    // Navigate to Compare tab.
-    await tester.tap(find.text('Compare'));
-    await tester.pumpAndSettle();
-    expect(find.text('Fortune Mustard Oil'), findsOneWidget);
-    expect(find.text('Save ₹8'), findsOneWidget);
-    expect(find.text('Best Price'), findsOneWidget);
-
-    // Navigate to Search tab and test In Stock filter.
-    await tester.tap(find.text('Search'));
-    await tester.pumpAndSettle();
-    expect(find.text('Amul Fresh Paneer'), findsOneWidget);
-    await tester.tap(find.text('In Stock Only'));
-    await tester.pumpAndSettle();
-    expect(find.text('Amul Fresh Paneer'), findsNothing);
-
-    // Open a product detail screen and verify cross-shop offers & contact buttons.
-    await tester.tap(find.text('Fortune Mustard Oil').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Product Details'), findsOneWidget);
-    expect(find.textContaining('Call:'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Compare across Naurangia shops (2)'),
+      find.text('Gupta General Store'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Compare across Naurangia shops (2)'), findsOneWidget);
+    expect(find.text('Gupta General Store'), findsWidgets);
 
-    // Open Shop Details from Product Detail.
-    await tester.tap(find.text('Shop Details'));
+    // Open Compare Prices screen via Featured header action.
+    await tester.scrollUntilVisible(
+      find.text('Compare Prices'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Compare Prices'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Products in this Shop'), findsOneWidget);
+    expect(find.text('₹142'), findsWidgets);
+
+    // Switch bottom tabs: Categories -> My Shops -> Cart -> Account.
+    await tester.tap(find.text('Categories'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Grocery'), findsWidgets);
+
+    await tester.tap(find.text('My Shops'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All Areas').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Verma Kirana'), findsOneWidget);
+
+    // Open Shop Detail and verify Reviews.
+    await tester.tap(find.text('Verma Kirana'));
+    await tester.pumpAndSettle();
+    expect(find.text('Genuine items and fast service!'), findsOneWidget);
+    expect(find.textContaining('Call:'), findsWidgets);
+    expect(find.text('WhatsApp'), findsWidgets);
+
+    // Open Product Detail from Shop Details and verify Add + & Price comparison.
+    await tester.scrollUntilVisible(
+      find.text('Fortune Mustard Oil'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Fortune Mustard Oil').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('₹155'), findsWidgets);
+
+    // Back to root and toggle Hindi.
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('हि'));
+    await tester.pumpAndSettle();
+    expect(find.text('नौरंगिया बाज़ार'), findsOneWidget);
   });
 
   testWidgets('Customer App renders desktop NavigationRail layout cleanly',
@@ -201,15 +259,20 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(buildTestApp());
+    await tester.pumpWidget(
+      buildCustomerApp(
+        shopRepo: FakeShopRepository(),
+        categoryRepo: FakeCategoryRepository(),
+        productRepo: FakeProductRepository(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
-
-    await tester.tap(find.text('Categories'));
-    await tester.pumpAndSettle();
-    expect(find.text('Grocery (2)'), findsOneWidget);
-    expect(find.text('Dairy (1)'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Categories'), findsOneWidget);
+    expect(find.text('My Shops'), findsOneWidget);
+    expect(find.text('Cart'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
   });
 }

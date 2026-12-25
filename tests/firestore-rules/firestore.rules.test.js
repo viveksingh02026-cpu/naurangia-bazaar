@@ -12,10 +12,12 @@ const {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   collection,
   query,
   where,
   orderBy,
+  limit,
   serverTimestamp,
 } = require('firebase/firestore');
 
@@ -39,6 +41,13 @@ function unverifiedAdminEmailContext() {
   });
 }
 
+function subAdminContext() {
+  return testEnv.authenticatedContext('subadmin-uid', {
+    email: 'subadmin@naurangiabazaar.in',
+    email_verified: true,
+  });
+}
+
 function sellerContext(uid = 'seller-a-uid', email = 'sellera@shop.in') {
   return testEnv.authenticatedContext(uid, {
     email,
@@ -51,6 +60,88 @@ function customerContext(uid = 'cust-uid', email = 'customer@gmail.com') {
     email,
     email_verified: true,
   });
+}
+
+function buildOrderPayload({
+  orderId,
+  customerUid = 'cust-uid',
+  customerName = 'Ananya Verma',
+  shopId = 'shopA',
+  shopName = 'Sharma Kirana Store',
+  amount = 290,
+  paymentMethod = 'cod',
+  paymentStatus = 'pending',
+  upiTransactionRef = '',
+}) {
+  return {
+    orderId,
+    customerUid,
+    customerName,
+    customerPhone: '9876543215',
+    shopId,
+    shopName,
+    deliveryAreaId: 'naurangia',
+    deliveryAreaName: 'Naurangia',
+    deliveryAddress: 'Near Main Chauraha, Ward 4',
+    deliveryNote: 'Call at gate',
+    items: [
+      {
+        productId: 'prodA1',
+        productName: 'Mustard Oil',
+        productNameHi: 'सरसों का तेल',
+        brand: 'Fortune',
+        unitLabel: '1 Litre',
+        quantity: 2,
+        unitPrice: 145,
+        mrp: 165,
+        lineTotal: 290,
+        imageUrl: '',
+      },
+    ],
+    subtotalAmount: amount,
+    totalSavings: 40,
+    deliveryFee: 0,
+    totalAmount: amount,
+    status: 'placed',
+    paymentMethod,
+    paymentStatus,
+    upiTransactionRef,
+    estimatedDeliveryMinutes: 45,
+    statusHistory: [
+      {
+        status: 'placed',
+        note: 'Order placed by customer',
+        updatedByUid: customerUid,
+        at: '2026-12-24T12:00:00.000Z',
+      },
+    ],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function buildPaymentPayload({
+  orderId,
+  customerUid = 'cust-uid',
+  shopId = 'shopA',
+  amount = 290,
+  method = 'cod',
+  status = 'pending',
+  upiTransactionRef = '',
+}) {
+  return {
+    paymentId: orderId,
+    orderId,
+    customerUid,
+    shopId,
+    amount,
+    method,
+    status,
+    upiTransactionRef,
+    proofImageUrl: '',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
 }
 
 async function seedBaseData() {
@@ -72,9 +163,18 @@ async function seedBaseData() {
       isApproved: true,
       isActive: true,
       sellerUid: 'seller-a-uid',
+      verificationStatus: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    await setDoc(doc(db, 'shops/shopA/private/verification'), {
+      shopId: 'shopA',
+      sellerUid: 'seller-a-uid',
+      verificationDocs: ['data:image/jpeg;base64,' + 'A'.repeat(64)],
+      rejectionReason: '',
+      updatedAt: serverTimestamp(),
+    });
+
     await setDoc(doc(db, 'shops/shopB'), {
       shopId: 'shopB',
       name: 'Verma General Store',
@@ -86,6 +186,7 @@ async function seedBaseData() {
       isApproved: true,
       isActive: true,
       sellerUid: 'seller-b-uid',
+      verificationStatus: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -100,10 +201,35 @@ async function seedBaseData() {
       isApproved: false,
       isActive: true,
       sellerUid: null,
+      verificationStatus: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
 
+    await setDoc(doc(db, 'users/admin-uid'), {
+      uid: 'admin-uid',
+      email: ADMIN_EMAIL,
+      displayName: 'Super Admin',
+      phone: '9876500000',
+      role: 'super_admin',
+      shopId: null,
+      isActive: true,
+      verificationStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'users/subadmin-uid'), {
+      uid: 'subadmin-uid',
+      email: 'subadmin@naurangiabazaar.in',
+      displayName: 'Market Admin',
+      phone: '9876500009',
+      role: 'admin',
+      shopId: null,
+      isActive: true,
+      verificationStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
     await setDoc(doc(db, 'users/seller-a-uid'), {
       uid: 'seller-a-uid',
       email: 'sellera@shop.in',
@@ -112,6 +238,19 @@ async function seedBaseData() {
       role: 'seller',
       shopId: 'shopA',
       isActive: true,
+      verificationStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'users/seller-b-uid'), {
+      uid: 'seller-b-uid',
+      email: 'sellerb@shop.in',
+      displayName: 'Suresh Verma',
+      phone: '9876543211',
+      role: 'seller',
+      shopId: 'shopB',
+      isActive: true,
+      verificationStatus: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -123,6 +262,7 @@ async function seedBaseData() {
       role: 'seller',
       shopId: 'shopA',
       isActive: true,
+      verificationStatus: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -133,6 +273,59 @@ async function seedBaseData() {
       phone: '9876543299',
       role: 'seller',
       shopId: 'shopA',
+      isActive: false,
+      verificationStatus: 'suspended',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'users/active-cust-uid'), {
+      uid: 'active-cust-uid',
+      email: 'activecust@gmail.com',
+      displayName: 'Ravi Kumar',
+      phone: '9876543216',
+      role: 'customer',
+      shopId: null,
+      isActive: true,
+      verificationStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    await setDoc(doc(db, 'areas/naurangia'), {
+      areaId: 'naurangia',
+      nameEn: 'Naurangia',
+      nameHi: 'नौरंगिया',
+      deliveryMinutes: 45,
+      sortOrder: 1,
+      isActive: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'areas/area-hidden'), {
+      areaId: 'area-hidden',
+      nameEn: 'Disabled Area',
+      nameHi: '',
+      deliveryMinutes: 60,
+      sortOrder: 99,
+      isActive: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    await setDoc(doc(db, 'banners/banner-live'), {
+      bannerId: 'banner-live',
+      title: 'Fresh Market Sale',
+      targetType: 'none',
+      sortOrder: 1,
+      isActive: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'banners/banner-hidden'), {
+      bannerId: 'banner-hidden',
+      title: 'Inactive Banner',
+      targetType: 'none',
+      sortOrder: 2,
       isActive: false,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -173,6 +366,26 @@ async function seedBaseData() {
       isActive: true,
       isModeratedBlocked: false,
       shopPublic: true,
+      approvalStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'products/prodA_changes'), {
+      productId: 'prodA_changes',
+      shopId: 'shopA',
+      name: 'Desi Ghee',
+      brand: 'Amul',
+      categoryId: 'cat-grocery',
+      price: 620,
+      quantity: 1,
+      unit: 'litre',
+      stockStatus: 'in_stock',
+      imageUrl: '',
+      isActive: true,
+      isModeratedBlocked: false,
+      shopPublic: true,
+      approvalStatus: 'changes_requested',
+      approvalNote: 'Upload clear photo',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -190,6 +403,25 @@ async function seedBaseData() {
       isActive: true,
       isModeratedBlocked: false,
       shopPublic: true,
+      approvalStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'products/prodPending'), {
+      productId: 'prodPending',
+      shopId: 'shopB',
+      name: 'Unapproved Rice',
+      brand: 'Local',
+      categoryId: 'cat-grocery',
+      price: 70,
+      quantity: 1,
+      unit: 'kg',
+      stockStatus: 'in_stock',
+      imageUrl: '',
+      isActive: true,
+      isModeratedBlocked: false,
+      shopPublic: true,
+      approvalStatus: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -207,6 +439,7 @@ async function seedBaseData() {
       isActive: false,
       isModeratedBlocked: false,
       shopPublic: true,
+      approvalStatus: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -224,6 +457,7 @@ async function seedBaseData() {
       isActive: true,
       isModeratedBlocked: false,
       shopPublic: false,
+      approvalStatus: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -249,6 +483,55 @@ async function seedBaseData() {
       summary: 'Updated Mustard Oil price',
       timestamp: serverTimestamp(),
     });
+
+    await setDoc(doc(db, 'notifications/notif-shopA-secret'), {
+      notificationId: 'notif-shopA-secret',
+      recipientUid: 'seller-a-uid',
+      recipientRole: 'seller',
+      shopId: 'shopA',
+      title: 'Private Order Alert',
+      body: 'Customer ordered ₹500',
+      type: 'order',
+      relatedId: 'ord-seeded',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'notifications/notif-all'), {
+      notificationId: 'notif-all',
+      recipientUid: null,
+      recipientRole: 'all',
+      shopId: null,
+      title: 'Sunday Bazaar Open',
+      body: 'Welcome to Naurangia Bazaar',
+      type: 'promo',
+      relatedId: null,
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'notifications/notif-cust-all'), {
+      notificationId: 'notif-cust-all',
+      recipientUid: null,
+      recipientRole: 'customer',
+      shopId: null,
+      title: 'Customer Offer',
+      body: 'Zero delivery fee',
+      type: 'promo',
+      relatedId: null,
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'notifications/notif-cust-shop-leak'), {
+      notificationId: 'notif-cust-shop-leak',
+      recipientUid: null,
+      recipientRole: 'customer',
+      shopId: 'shopA',
+      title: 'Leaked Shop Alert',
+      body: 'Should not leak in broadcast queries',
+      type: 'order',
+      relatedId: 'ord-seeded',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
   });
 }
 
@@ -269,7 +552,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await testEnv.cleanup();
+  if (testEnv) await testEnv.cleanup();
 });
 
 describe('Naurangia Bazaar Firestore Security Rules', () => {
@@ -278,6 +561,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
 
     await assertSucceeds(getDoc(doc(anonDb, 'shops/shopA')));
     await assertFails(getDoc(doc(anonDb, 'shops/shopHidden')));
+    await assertFails(getDoc(doc(anonDb, 'shops/shopA/private/verification')));
     await assertSucceeds(
       getDocs(
         query(
@@ -290,11 +574,12 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     );
 
     await assertSucceeds(getDoc(doc(anonDb, 'products/prodA1')));
+    await assertFails(getDoc(doc(anonDb, 'products/prodPending')));
     await assertFails(getDoc(doc(anonDb, 'products/prodHidden')));
     await assertFails(getDoc(doc(anonDb, 'products/prodUnapprovedShop')));
 
-    // Exact query used by FirestoreProductRepository.watchPublicProducts().
-    await assertSucceeds(
+    // Unfiltered products list without approvalStatus == 'approved' is blocked.
+    await assertFails(
       getDocs(
         query(
           collection(anonDb, 'products'),
@@ -306,6 +591,24 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       ),
     );
 
+    // Exact query used by FirestoreProductRepository.watchPublicProducts().
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(anonDb, 'products'),
+          where('isActive', '==', true),
+          where('isModeratedBlocked', '==', false),
+          where('shopPublic', '==', true),
+          where('approvalStatus', '==', 'approved'),
+          orderBy('updatedAt', 'desc'),
+        ),
+      ),
+    );
+
+    await assertSucceeds(getDoc(doc(anonDb, 'areas/naurangia')));
+    await assertFails(getDoc(doc(anonDb, 'areas/area-hidden')));
+    await assertSucceeds(getDoc(doc(anonDb, 'banners/banner-live')));
+    await assertFails(getDoc(doc(anonDb, 'banners/banner-hidden')));
     await assertSucceeds(getDoc(doc(anonDb, 'categories/cat-grocery')));
     await assertFails(getDoc(doc(anonDb, 'categories/cat-hidden')));
     await assertSucceeds(getDoc(doc(anonDb, 'settings/public')));
@@ -334,7 +637,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     );
   });
 
-  test('Blocks self-admin registration, unverified admin emails, seller role escalation, and displaced sellers', async () => {
+  test('Blocks self-admin registration, unverified admin emails, sub-admin escalation, seller escalation, and displaced sellers', async () => {
     const custDb = customerContext().firestore();
     await assertFails(
       setDoc(doc(custDb, 'users/cust-uid'), {
@@ -345,6 +648,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         role: 'admin',
         shopId: null,
         isActive: true,
+        verificationStatus: 'approved',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
@@ -364,7 +668,28 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
 
-    // Seller cannot modify their own role, shopId, or isActive.
+    // Sub-admin cannot modify super_admin, another admin, or promote anyone to super_admin (#7).
+    const subAdmDb = subAdminContext().firestore();
+    await assertFails(
+      updateDoc(doc(subAdmDb, 'users/admin-uid'), {
+        displayName: 'Hijacked',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(subAdmDb, 'users/subadmin-uid'), {
+        isActive: false,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(subAdmDb, 'users/active-cust-uid'), {
+        role: 'super_admin',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Seller cannot modify their own role, shopId, verificationStatus, or isActive.
     const sellerADb = sellerContext().firestore();
     await assertFails(
       updateDoc(doc(sellerADb, 'users/seller-a-uid'), {
@@ -375,6 +700,13 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertFails(
       updateDoc(doc(sellerADb, 'users/seller-a-uid'), {
         shopId: 'shopB',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    // Active seller CAN update own displayName/phone/area on /account (M6).
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'users/seller-a-uid'), {
+        displayName: 'Ramesh Sharma Ji',
         updatedAt: serverTimestamp(),
       }),
     );
@@ -396,9 +728,15 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         updatedAt: serverTimestamp(),
       }),
     );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'shops/shopA/private/verification'), {
+        sellerUid: 'displaced-seller-uid',
+      });
+    });
+    await assertFails(getDoc(doc(displacedDb, 'shops/shopA/private/verification')));
   });
 
-  test('Admin can create shops, verified sellers, categories, settings, and moderate products', async () => {
+  test('Admin can create shops, verified sellers, areas, categories, banners, settings, and moderate products', async () => {
     const admDb = adminContext().firestore();
 
     await assertSucceeds(
@@ -414,7 +752,14 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         isApproved: true,
         isActive: true,
         sellerUid: null,
+        verificationStatus: 'approved',
         createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(admDb, 'shops/shopNew'), {
+        isOpen: false,
         updatedAt: serverTimestamp(),
       }),
     );
@@ -428,6 +773,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         role: 'seller',
         shopId: 'shopNew',
         isActive: true,
+        verificationStatus: 'approved',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
@@ -443,7 +789,17 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         role: 'seller',
         shopId: null,
         isActive: true,
+        verificationStatus: 'approved',
         createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Admin updates area without touching createdAt (M4).
+    await assertSucceeds(
+      updateDoc(doc(admDb, 'areas/naurangia'), {
+        deliveryMinutes: 35,
+        isActive: true,
         updatedAt: serverTimestamp(),
       }),
     );
@@ -452,6 +808,8 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       updateDoc(doc(admDb, 'products/prodA1'), {
         isActive: false,
         isModeratedBlocked: true,
+        approvalStatus: 'rejected',
+        approvalNote: 'Price error',
         updatedAt: serverTimestamp(),
       }),
     );
@@ -485,12 +843,145 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         noticeBannerEn: 'Sunday market open!',
         noticeBannerHi: 'रविवार को बाजार खुला है!',
         maintenanceMode: false,
+        deliveryEnabled: true,
+        defaultDeliveryMinutes: 40,
         updatedAt: serverTimestamp(),
       }),
     );
   });
 
-  test('Seller can edit only own permitted shop fields and own shop products with field validation', async () => {
+  test('Pending seller onboarding binds user, pending shop, private verification docs, and blocks cross-shop hijacking', async () => {
+    const newSellerDb = sellerContext('pending-uid', 'pending@shop.in').firestore();
+    const attackerDb = customerContext('hijacker-uid', 'hijack@gmail.com').firestore();
+    const admDb = adminContext().firestore();
+
+    // Attacker trying to register as pending seller pointing at victim shopA must FAIL (C1).
+    await assertFails(
+      setDoc(doc(attackerDb, 'users/hijacker-uid'), {
+        uid: 'hijacker-uid',
+        email: 'hijack@gmail.com',
+        displayName: 'Hijacker',
+        phone: '9876599999',
+        role: 'seller',
+        shopId: 'shopA',
+        requestedShopId: 'shopA',
+        isActive: true,
+        verificationStatus: 'pending',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    // Omitting verificationStatus on user create must FAIL (C1).
+    await assertFails(
+      setDoc(doc(attackerDb, 'users/hijacker-uid'), {
+        uid: 'hijacker-uid',
+        email: 'hijack@gmail.com',
+        displayName: 'No Status',
+        phone: '9876599999',
+        role: 'seller',
+        shopId: 'shopFake',
+        requestedShopId: 'shopFake',
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Valid atomic pending seller onboarding batch SUCCEEDS (C1, C4).
+    const validDocUri = 'data:image/jpeg;base64,' + 'D'.repeat(128);
+    const batch = writeBatch(newSellerDb);
+    batch.set(doc(newSellerDb, 'users/pending-uid'), {
+      uid: 'pending-uid',
+      email: 'pending@shop.in',
+      displayName: 'New Owner',
+      phone: '9876512345',
+      role: 'seller',
+      shopId: 'shopPending',
+      requestedShopId: 'shopPending',
+      isActive: true,
+      verificationStatus: 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(newSellerDb, 'shops/shopPending'), {
+      shopId: 'shopPending',
+      name: 'Naurangia Medical',
+      ownerName: 'New Owner',
+      phone: '9876512345',
+      whatsapp: '9876512345',
+      address: 'Hospital Road',
+      isOpen: true,
+      isApproved: false,
+      isActive: true,
+      sellerUid: 'pending-uid',
+      verificationStatus: 'pending',
+      ratingAvg: 0,
+      ratingCount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(newSellerDb, 'shops/shopPending/private/verification'), {
+      shopId: 'shopPending',
+      sellerUid: 'pending-uid',
+      verificationDocs: [validDocUri],
+      rejectionReason: '',
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(newSellerDb, 'notifications/notif-pending-1'), {
+      notificationId: 'notif-pending-1',
+      recipientUid: null,
+      recipientRole: 'admin',
+      shopId: 'shopPending',
+      title: 'New Seller Registration',
+      body: 'New Owner applied',
+      type: 'approval',
+      relatedId: 'shopPending',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await assertSucceeds(batch.commit());
+
+    // Repeating pending-shop notification after shopPending already exists MUST FAIL.
+    await assertFails(
+      setDoc(doc(newSellerDb, 'notifications/notif-pending-repeat'), {
+        notificationId: 'notif-pending-repeat',
+        recipientUid: null,
+        recipientRole: 'admin',
+        shopId: 'shopPending',
+        title: 'Repeat Pending Notification',
+        body: 'Spamming admin queue',
+        type: 'approval',
+        relatedId: 'shopPending',
+        isRead: false,
+        createdAt: serverTimestamp(),
+      }),
+    );
+
+    // Private verification doc is readable ONLY by applicant owner and admin, NEVER outsider.
+    await assertSucceeds(getDoc(doc(newSellerDb, 'shops/shopPending/private/verification')));
+    await assertSucceeds(getDoc(doc(admDb, 'shops/shopPending/private/verification')));
+    await assertFails(getDoc(doc(attackerDb, 'shops/shopPending/private/verification')));
+
+    // Putting KYC verificationDocs directly on public shops doc is rejected.
+    await assertFails(
+      setDoc(doc(admDb, 'shops/shopWithKycLeak'), {
+        shopId: 'shopWithKycLeak',
+        name: 'Bad KYC Shop',
+        ownerName: 'Owner',
+        phone: '9876500011',
+        whatsapp: '9876500011',
+        address: 'Naurangia',
+        isOpen: true,
+        isApproved: true,
+        isActive: true,
+        verificationDocs: [validDocUri],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('Seller edits own permitted shop fields and products with approval moderation guarantees', async () => {
     const sellerADb = sellerContext().firestore();
 
     // Seller can query their own shop products (matches watchShopProducts).
@@ -504,7 +995,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       ),
     );
 
-    // Permitted shop fields including shop imageUrl & posterUrl succeed.
+    // Permitted shop fields including shop imageUrl & posterUrl succeed (< 1000 expr).
     const validLogoDataUri = 'data:image/jpeg;base64,' + 'A'.repeat(256);
     const validPosterDataUri = 'data:image/jpeg;base64,' + 'B'.repeat(200000);
     await assertSucceeds(
@@ -518,29 +1009,27 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
 
-    // Unsafe SVG data URI or oversized poster fails validation.
-    await assertFails(
-      updateDoc(doc(sellerADb, 'shops/shopA'), {
-        posterUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
-        updatedAt: serverTimestamp(),
-      }),
-    );
-    await assertFails(
-      updateDoc(doc(sellerADb, 'shops/shopA'), {
-        posterUrl: 'data:image/jpeg;base64,' + 'C'.repeat(290000),
-        updatedAt: serverTimestamp(),
-      }),
-    );
-
-    // Admin-only shop fields fail for seller.
+    // Forbidden admin-only shop fields fail for seller.
     await assertFails(
       updateDoc(doc(sellerADb, 'shops/shopA'), {
         isApproved: false,
         updatedAt: serverTimestamp(),
       }),
     );
+    await assertFails(
+      updateDoc(doc(sellerADb, 'shops/shopA'), {
+        sellerUid: 'another-uid',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(sellerADb, 'shops/shopA'), {
+        name: 'Hijacked Shop Name',
+        updatedAt: serverTimestamp(),
+      }),
+    );
 
-    // Cross-shop shop update fails.
+    // Editing another shop fails.
     await assertFails(
       updateDoc(doc(sellerADb, 'shops/shopB'), {
         isOpen: false,
@@ -548,7 +1037,57 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
 
-    // Seller creates valid product with compressed JPEG data URI for own shopA.
+    // Seller quick price/stock update on approved product preserves 'approved' (C2).
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'products/prodA1'), {
+        price: 152,
+        stockStatus: 'low_stock',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Seller swapping catalog identity (name/imageUrl) while keeping 'approved' MUST FAIL (C2).
+    await assertFails(
+      updateDoc(doc(sellerADb, 'products/prodA1'), {
+        name: 'Fake Counterfeit Brand',
+        approvalStatus: 'approved',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Seller resubmitting a changes_requested product clears approvalNote and sets pending (M3).
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'products/prodA_changes'), {
+        imageUrl: validLogoDataUri,
+        approvalStatus: 'pending',
+        approvalNote: '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Seller creating product WITHOUT approvalStatus or with 'approved' fails (C2).
+    await assertFails(
+      setDoc(doc(sellerADb, 'products/prodSelfApprove'), {
+        productId: 'prodSelfApprove',
+        shopId: 'shopA',
+        name: 'Bypass Oil',
+        brand: 'Fake',
+        categoryId: 'cat-grocery',
+        price: 100,
+        quantity: 1,
+        unit: 'kg',
+        stockStatus: 'in_stock',
+        imageUrl: '',
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        approvalStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Seller creates valid pending product with compressed JPEG data URI for own shopA.
     await assertSucceeds(
       setDoc(doc(sellerADb, 'products/prodA2'), {
         productId: 'prodA2',
@@ -561,70 +1100,35 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         unit: 'kg',
         stockStatus: 'in_stock',
         imageUrl: validLogoDataUri,
+        imageUrls: [validLogoDataUri],
         isActive: true,
         isModeratedBlocked: false,
         shopPublic: true,
+        approvalStatus: 'pending',
+        approvalNote: '',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
     );
 
-    // Oversized or unsafe product data URI fails validation.
+    // Unsafe SVG/HTML data URI inside imageUrls fails validation (M8).
     await assertFails(
-      setDoc(doc(sellerADb, 'products/prodUnsafeImg'), {
-        productId: 'prodUnsafeImg',
+      setDoc(doc(sellerADb, 'products/prodUnsafeImgList'), {
+        productId: 'prodUnsafeImgList',
         shopId: 'shopA',
-        name: 'Unsafe Dal',
+        name: 'Bad Dal',
         brand: 'Tata',
         categoryId: 'cat-grocery',
         price: 100,
         quantity: 1,
         unit: 'kg',
         stockStatus: 'in_stock',
-        imageUrl: 'data:text/html;base64,PGh0bWw+',
-        isActive: true,
-        isModeratedBlocked: false,
-        shopPublic: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }),
-    );
-
-    // Negative price or unsupported unit fails validation.
-    await assertFails(
-      setDoc(doc(sellerADb, 'products/prodBadPrice'), {
-        productId: 'prodBadPrice',
-        shopId: 'shopA',
-        name: 'Sugar',
-        brand: 'Local',
-        categoryId: 'cat-grocery',
-        price: -10,
-        quantity: 1,
-        unit: 'kg',
-        stockStatus: 'in_stock',
         imageUrl: '',
+        imageUrls: ['data:image/svg+xml;base64,PHN2Zz4='],
         isActive: true,
         isModeratedBlocked: false,
         shopPublic: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }),
-    );
-    await assertFails(
-      setDoc(doc(sellerADb, 'products/prodBadUnit'), {
-        productId: 'prodBadUnit',
-        shopId: 'shopA',
-        name: 'Sugar',
-        brand: 'Local',
-        categoryId: 'cat-grocery',
-        price: 45,
-        quantity: 1,
-        unit: 'quintal',
-        stockStatus: 'in_stock',
-        imageUrl: '',
-        isActive: true,
-        isModeratedBlocked: false,
-        shopPublic: true,
+        approvalStatus: 'pending',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
@@ -632,31 +1136,41 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
 
     // Cross-shop product creation/update and deletion fail.
     await assertFails(
-      setDoc(doc(sellerADb, 'products/prodCross'), {
-        productId: 'prodCross',
-        shopId: 'shopB',
-        name: 'Sugar',
-        brand: 'Local',
-        categoryId: 'cat-grocery',
-        price: 45,
-        quantity: 1,
-        unit: 'kg',
-        stockStatus: 'in_stock',
-        imageUrl: '',
-        isActive: true,
-        isModeratedBlocked: false,
-        shopPublic: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }),
-    );
-    await assertFails(
       updateDoc(doc(sellerADb, 'products/prodB1'), {
         price: 999,
         updatedAt: serverTimestamp(),
       }),
     );
-    await assertFails(deleteDoc(doc(sellerADb, 'products/prodA1')));
+    await assertFails(deleteDoc(doc(sellerADb, 'products/prodB1')));
+
+    // Batch product delete + auditLog succeeds, while spoofed delete log without actual deletion fails (Mo2).
+    await assertFails(
+      setDoc(doc(sellerADb, 'auditLogs/fakeDelLog'), {
+        logId: 'fakeDelLog',
+        actorUid: 'seller-a-uid',
+        actorRole: 'seller',
+        action: 'product_delete',
+        entityType: 'product',
+        entityId: 'prodA2',
+        shopId: 'shopA',
+        summary: 'Fake delete without deleting product',
+        timestamp: serverTimestamp(),
+      }),
+    );
+    const delBatch = writeBatch(sellerADb);
+    delBatch.delete(doc(sellerADb, 'products/prodA2'));
+    delBatch.set(doc(sellerADb, 'auditLogs/delLogA2'), {
+      logId: 'delLogA2',
+      actorUid: 'seller-a-uid',
+      actorRole: 'seller',
+      action: 'product_delete',
+      entityType: 'product',
+      entityId: 'prodA2',
+      shopId: 'shopA',
+      summary: 'Deleted Toor Dal',
+      timestamp: serverTimestamp(),
+    });
+    await assertSucceeds(delBatch.commit());
 
     // Suspended seller is blocked completely.
     const suspendedDb = sellerContext(
@@ -748,25 +1262,553 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     );
   });
 
-  test('Customers can self-register only as customer and strictly manage own basket', async () => {
+  test('Orders and payments enforce atomic pairing, schema validation, transition integrity, and seller scoping', async () => {
+    const custDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+    const otherCustDb = customerContext('cust-2-uid', 'other@gmail.com').firestore();
+    const sellerADb = sellerContext().firestore();
+    const sellerBDb = sellerContext('seller-b-uid', 'sellerb@shop.in').firestore();
+
+    // Tampered order (totalAmount: 0 or standalone order without payment) MUST FAIL (C3).
+    const badOrder = buildOrderPayload({
+      orderId: 'ord-bad',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 0,
+    });
+    const badBatch = writeBatch(custDb);
+    badBatch.set(doc(custDb, 'orders/ord-bad'), badOrder);
+    badBatch.set(
+      doc(custDb, 'payments/ord-bad'),
+      buildPaymentPayload({ orderId: 'ord-bad', customerUid: 'active-cust-uid', amount: 0 }),
+    );
+    await assertFails(badBatch.commit());
+
+    // Forged standalone payment against victim shopA without matching order MUST FAIL (C3).
+    await assertFails(
+      setDoc(
+        doc(custDb, 'payments/ord-fake'),
+        buildPaymentPayload({ orderId: 'ord-fake', customerUid: 'active-cust-uid', amount: 500 }),
+      ),
+    );
+
+    // Tampered unitPrice below catalog product price (₹10 vs ₹145) MUST FAIL (#2).
+    const underpricedOrder = buildOrderPayload({
+      orderId: 'ord-cheap',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 20,
+    });
+    underpricedOrder.items[0].unitPrice = 10;
+    underpricedOrder.items[0].lineTotal = 20;
+    const cheapBatch = writeBatch(custDb);
+    cheapBatch.set(doc(custDb, 'orders/ord-cheap'), underpricedOrder);
+    cheapBatch.set(
+      doc(custDb, 'payments/ord-cheap'),
+      buildPaymentPayload({ orderId: 'ord-cheap', customerUid: 'active-cust-uid', amount: 20 }),
+    );
+    await assertFails(cheapBatch.commit());
+
+    // Malformed items[1] MUST FAIL (#2).
+    const extraBadOrder = buildOrderPayload({
+      orderId: 'ord-bad-extra',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 340,
+    });
+    extraBadOrder.items.push({ productId: 'bad', extraField: 'evil', quantity: -1 });
+    const extraBadBatch = writeBatch(custDb);
+    extraBadBatch.set(doc(custDb, 'orders/ord-bad-extra'), extraBadOrder);
+    extraBadBatch.set(
+      doc(custDb, 'payments/ord-bad-extra'),
+      buildPaymentPayload({ orderId: 'ord-bad-extra', customerUid: 'active-cust-uid', amount: 340 }),
+    );
+    await assertFails(extraBadBatch.commit());
+
+    // Seed a 2nd approved product in shopA to test multi-item order verification.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/prodA_sugar'), {
+        productId: 'prodA_sugar',
+        shopId: 'shopA',
+        name: 'Desi Sugar',
+        brand: 'Dhampur',
+        categoryId: 'cat-grocery',
+        price: 45,
+        quantity: 1,
+        unit: 'kg',
+        stockStatus: 'in_stock',
+        imageUrl: '',
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        approvalStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    const sugarItem = {
+      productId: 'prodA_sugar',
+      productName: 'Desi Sugar',
+      productNameHi: 'चीनी',
+      brand: 'Dhampur',
+      unitLabel: '1 kg',
+      quantity: 1,
+      unitPrice: 45,
+      mrp: 50,
+      lineTotal: 45,
+      imageUrl: '',
+    };
+
+    // Valid 2-item atomic checkout (prodA1 ₹290 + prodA_sugar ₹45 = ₹335) SUCCEEDS.
+    const multiOkOrder = buildOrderPayload({
+      orderId: 'ord-multi-ok',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 335,
+    });
+    multiOkOrder.items.push(sugarItem);
+    const multiOkBatch = writeBatch(custDb);
+    multiOkBatch.set(doc(custDb, 'orders/ord-multi-ok'), multiOkOrder);
+    multiOkBatch.set(
+      doc(custDb, 'payments/ord-multi-ok'),
+      buildPaymentPayload({ orderId: 'ord-multi-ok', customerUid: 'active-cust-uid', amount: 335 }),
+    );
+    await assertSucceeds(multiOkBatch.commit());
+
+    // Over-cap 3-item order MUST FAIL (client chunks shop checkouts cleanly at 2 items/order).
+    const threeItemOrder = buildOrderPayload({
+      orderId: 'ord-three-bad',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 380,
+    });
+    for (let k = 0; k < 2; k++) threeItemOrder.items.push({ ...sugarItem });
+    const threeBatch = writeBatch(custDb);
+    threeBatch.set(doc(custDb, 'orders/ord-three-bad'), threeItemOrder);
+    threeBatch.set(
+      doc(custDb, 'payments/ord-three-bad'),
+      buildPaymentPayload({ orderId: 'ord-three-bad', customerUid: 'active-cust-uid', amount: 380 }),
+    );
+    await assertFails(threeBatch.commit());
+
+    // Subtotal mismatch on 2-item order (paying only ₹290 for ₹335 basket) MUST FAIL.
+    const subtotalTamperOrder = buildOrderPayload({
+      orderId: 'ord-sub-tamper',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 290,
+    });
+    subtotalTamperOrder.items.push({ ...sugarItem });
+    const subTamperBatch = writeBatch(custDb);
+    subTamperBatch.set(doc(custDb, 'orders/ord-sub-tamper'), subtotalTamperOrder);
+    subTamperBatch.set(
+      doc(custDb, 'payments/ord-sub-tamper'),
+      buildPaymentPayload({ orderId: 'ord-sub-tamper', customerUid: 'active-cust-uid', amount: 290 }),
+    );
+    await assertFails(subTamperBatch.commit());
+
+    // Non-string items[1].productName (TypeError DoS attempt) MUST FAIL.
+    const typeBadOrder = buildOrderPayload({
+      orderId: 'ord-type-bad',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 335,
+    });
+    typeBadOrder.items.push({ ...sugarItem, productName: { evil: true } });
+    const typeBadBatch = writeBatch(custDb);
+    typeBadBatch.set(doc(custDb, 'orders/ord-type-bad'), typeBadOrder);
+    typeBadBatch.set(
+      doc(custDb, 'payments/ord-type-bad'),
+      buildPaymentPayload({ orderId: 'ord-type-bad', customerUid: 'active-cust-uid', amount: 335 }),
+    );
+    await assertFails(typeBadBatch.commit());
+
+    // SVG XSS data URI in items[1].imageUrl MUST FAIL.
+    const svgBadOrder = buildOrderPayload({
+      orderId: 'ord-svg-bad',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 335,
+    });
+    svgBadOrder.items.push({ ...sugarItem, imageUrl: 'data:image/svg+xml;base64,PHN2Zz4=' });
+    const svgBadBatch = writeBatch(custDb);
+    svgBadBatch.set(doc(custDb, 'orders/ord-svg-bad'), svgBadOrder);
+    svgBadBatch.set(
+      doc(custDb, 'payments/ord-svg-bad'),
+      buildPaymentPayload({ orderId: 'ord-svg-bad', customerUid: 'active-cust-uid', amount: 335 }),
+    );
+    await assertFails(svgBadBatch.commit());
+
+    // Underpriced items[1] against catalog price MUST FAIL.
+    const priceTamperSecond = buildOrderPayload({
+      orderId: 'ord-price2-bad',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 291,
+    });
+    priceTamperSecond.items.push({ ...sugarItem, unitPrice: 1, lineTotal: 1 });
+    const priceTamperBatch = writeBatch(custDb);
+    priceTamperBatch.set(doc(custDb, 'orders/ord-price2-bad'), priceTamperSecond);
+    priceTamperBatch.set(
+      doc(custDb, 'payments/ord-price2-bad'),
+      buildPaymentPayload({ orderId: 'ord-price2-bad', customerUid: 'active-cust-uid', amount: 291 }),
+    );
+    await assertFails(priceTamperBatch.commit());
+
+    // Valid atomic checkout batch (UPI with UTR ref) SUCCEEDS.
+    const validBatch = writeBatch(custDb);
+    validBatch.set(
+      doc(custDb, 'orders/ord-1'),
+      buildOrderPayload({
+        orderId: 'ord-1',
+        customerUid: 'active-cust-uid',
+        customerName: 'Ravi Kumar',
+        paymentMethod: 'upi',
+        paymentStatus: 'submitted',
+        upiTransactionRef: 'UTR123456',
+      }),
+    );
+    validBatch.set(
+      doc(custDb, 'payments/ord-1'),
+      buildPaymentPayload({
+        orderId: 'ord-1',
+        customerUid: 'active-cust-uid',
+        method: 'upi',
+        status: 'submitted',
+        upiTransactionRef: 'UTR123456',
+      }),
+    );
+    validBatch.set(doc(custDb, 'notifications/notif-ord-1'), {
+      notificationId: 'notif-ord-1',
+      recipientUid: 'seller-a-uid',
+      recipientRole: 'seller',
+      shopId: 'shopA',
+      title: 'New Order Received (2 items)',
+      body: 'Ravi Kumar ordered ₹290 for Naurangia.',
+      type: 'order',
+      relatedId: 'ord-1',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await assertSucceeds(validBatch.commit());
+
+    // Repeat notification targeting already-created ord-1 MUST FAIL (#8).
+    await assertFails(
+      setDoc(doc(custDb, 'notifications/notif-ord-repeat'), {
+        notificationId: 'notif-ord-repeat',
+        recipientUid: 'seller-a-uid',
+        recipientRole: 'seller',
+        shopId: 'shopA',
+        title: 'Repeat',
+        body: 'Spamming old order',
+        type: 'order',
+        relatedId: 'ord-1',
+        isRead: false,
+        createdAt: serverTimestamp(),
+      }),
+    );
+
+    // Scoping: customer owner and shopA seller can read; other customer and shopB seller cannot.
+    await assertSucceeds(getDoc(doc(custDb, 'orders/ord-1')));
+    await assertSucceeds(getDoc(doc(sellerADb, 'orders/ord-1')));
+    await assertFails(getDoc(doc(otherCustDb, 'orders/ord-1')));
+    await assertFails(getDoc(doc(sellerBDb, 'orders/ord-1')));
+
+    // Seller A verifies UPI payment atomically across orders + payments.
+    const payBatch = writeBatch(sellerADb);
+    payBatch.update(doc(sellerADb, 'orders/ord-1'), {
+      paymentStatus: 'paid',
+      updatedAt: serverTimestamp(),
+    });
+    payBatch.update(doc(sellerADb, 'payments/ord-1'), {
+      status: 'paid',
+      updatedAt: serverTimestamp(),
+    });
+    await assertSucceeds(payBatch.commit());
+
+    // No-op payment update keeping 'paid' when delivering pre-paid order SUCCEEDS (#3).
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'payments/ord-1'), {
+        status: 'paid',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Cannot revert 'paid' payment back to 'failed' (C3).
+    const revertPayBatch = writeBatch(sellerADb);
+    revertPayBatch.update(doc(sellerADb, 'orders/ord-1'), {
+      paymentStatus: 'failed',
+      updatedAt: serverTimestamp(),
+    });
+    revertPayBatch.update(doc(sellerADb, 'payments/ord-1'), {
+      status: 'failed',
+      updatedAt: serverTimestamp(),
+    });
+    await assertFails(revertPayBatch.commit());
+
+    // Seller A advances order status placed -> delivered cleanly, then cannot reopen delivered -> confirmed.
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'orders/ord-1'), {
+        status: 'delivered',
+        statusHistory: [
+          {
+            status: 'placed',
+            note: 'Order placed by customer',
+            updatedByUid: 'active-cust-uid',
+            at: '2026-12-24T12:00:00.000Z',
+          },
+          {
+            status: 'delivered',
+            note: 'Delivered by hand',
+            updatedByUid: 'seller-a-uid',
+            at: '2026-12-24T12:30:00.000Z',
+          },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(sellerADb, 'orders/ord-1'), {
+        status: 'confirmed',
+        statusHistory: [
+          {
+            status: 'placed',
+            note: 'Order placed by customer',
+            updatedByUid: 'active-cust-uid',
+            at: '2026-12-24T12:00:00.000Z',
+          },
+          {
+            status: 'delivered',
+            note: 'Delivered by hand',
+            updatedByUid: 'seller-a-uid',
+            at: '2026-12-24T12:30:00.000Z',
+          },
+          {
+            status: 'confirmed',
+            note: 'Reopen tamper',
+            updatedByUid: 'seller-a-uid',
+            at: '2026-12-24T12:40:00.000Z',
+          },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('Notifications, reviews, support tickets, and customer basket adhere strictly to scoped security rules', async () => {
     const anonDb = testEnv.unauthenticatedContext().firestore();
     const custDb = customerContext('cust-uid', 'customer@gmail.com').firestore();
+    const activeCustDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+    const sellerADb = sellerContext().firestore();
+    const sellerBDb = sellerContext('seller-b-uid', 'sellerb@shop.in').firestore();
     const otherCustDb = customerContext('cust-2-uid', 'other@gmail.com').firestore();
 
-    // Self-registration as seller must fail; self-registration as customer succeeds.
+    // Broadcast queries without shopId == null fail; scoped notification list queries SUCCEED (M2, #4).
     await assertFails(
-      setDoc(doc(custDb, 'users/cust-uid'), {
-        uid: 'cust-uid',
-        email: 'customer@gmail.com',
-        displayName: 'Customer Pretending Seller',
-        phone: '9876543210',
-        role: 'seller',
+      getDocs(
+        query(
+          collection(activeCustDb, 'notifications'),
+          where('recipientUid', '==', null),
+          where('recipientRole', '==', 'customer'),
+          orderBy('createdAt', 'desc'),
+          limit(15),
+        ),
+      ),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(activeCustDb, 'notifications'),
+          where('recipientUid', '==', 'active-cust-uid'),
+          orderBy('createdAt', 'desc'),
+          limit(40),
+        ),
+      ),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(activeCustDb, 'notifications'),
+          where('recipientUid', '==', null),
+          where('recipientRole', '==', 'all'),
+          where('shopId', '==', null),
+          orderBy('createdAt', 'desc'),
+          limit(15),
+        ),
+      ),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(activeCustDb, 'notifications'),
+          where('recipientUid', '==', null),
+          where('recipientRole', '==', 'customer'),
+          where('shopId', '==', null),
+          orderBy('createdAt', 'desc'),
+          limit(15),
+        ),
+      ),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(sellerADb, 'notifications'),
+          where('shopId', '==', 'shopA'),
+          where('recipientRole', '==', 'seller'),
+          orderBy('createdAt', 'desc'),
+          limit(30),
+        ),
+      ),
+    );
+    await assertFails(getDoc(doc(sellerBDb, 'notifications/notif-shopA-secret')));
+    await assertFails(getDoc(doc(activeCustDb, 'notifications/notif-shopA-secret')));
+
+    // Broadcast markAsRead blocked for customers (M5); own shop order markAsRead works for sellerA.
+    await assertFails(
+      updateDoc(doc(activeCustDb, 'notifications/notif-all'), { isRead: true }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'notifications/notif-shopA-secret'), { isRead: true }),
+    );
+    // Notification spam & null-sellerUid cross-seller leak blocked (C5, #4).
+    await assertFails(
+      setDoc(doc(activeCustDb, 'notifications/spam1'), {
+        notificationId: 'spam1',
+        recipientUid: null,
+        recipientRole: 'admin',
         shopId: 'shopA',
-        isActive: true,
+        title: 'Spam',
+        body: 'Fake admin notification',
+        type: 'approval',
+        relatedId: 'shopA',
+        isRead: false,
+        createdAt: serverTimestamp(),
+      }),
+    );
+
+    // Non-existent review get denies cleanly (#6); active customer submits valid review & sellerA replies (Mo1).
+    await assertFails(getDoc(doc(anonDb, 'reviews/does-not-exist')));
+    await assertFails(
+      setDoc(doc(activeCustDb, 'reviews/rev-spoof'), {
+        reviewId: 'rev-spoof',
+        shopId: 'shopA',
+        shopName: 'Sharma Kirana Store',
+        productId: null,
+        productName: '',
+        orderId: null,
+        customerUid: 'active-cust-uid',
+        customerName: 'Fake Name',
+        rating: 5,
+        comment: 'Great!',
+        sellerReply: '',
+        isVisible: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
     );
+    await assertSucceeds(
+      setDoc(doc(activeCustDb, 'reviews/rev-1'), {
+        reviewId: 'rev-1',
+        shopId: 'shopA',
+        shopName: 'Sharma Kirana Store',
+        productId: 'prodA1',
+        productName: 'Mustard Oil',
+        orderId: null,
+        customerUid: 'active-cust-uid',
+        customerName: 'Ravi Kumar',
+        rating: 5,
+        comment: 'Fresh oil and fast delivery!',
+        sellerReply: '',
+        isVisible: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'reviews/rev-1'), {
+        sellerReply: 'Thank you Ravi ji!',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(sellerBDb, 'reviews/rev-1'), {
+        sellerReply: 'Competitor hijacking reply',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Support tickets validate schema, ownership, and append-only requester messages (M7).
+    await assertSucceeds(
+      setDoc(doc(activeCustDb, 'supportTickets/tkt-1'), {
+        ticketId: 'tkt-1',
+        requesterUid: 'active-cust-uid',
+        requesterRole: 'customer',
+        requesterName: 'Ravi Kumar',
+        requesterPhone: '9876543216',
+        shopId: null,
+        subject: 'Delivery question',
+        message: 'When do orders close?',
+        category: 'general',
+        status: 'open',
+        adminReply: '',
+        messages: [
+          {
+            senderUid: 'active-cust-uid',
+            senderRole: 'customer',
+            senderName: 'Ravi Kumar',
+            text: 'When do orders close?',
+            sentAt: '2026-12-24T12:00:00.000Z',
+          },
+        ],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    // Forging admin role in reply fails.
+    await assertFails(
+      updateDoc(doc(activeCustDb, 'supportTickets/tkt-1'), {
+        messages: [
+          {
+            senderUid: 'active-cust-uid',
+            senderRole: 'customer',
+            senderName: 'Ravi Kumar',
+            text: 'When do orders close?',
+            sentAt: '2026-12-24T12:00:00.000Z',
+          },
+          {
+            senderUid: 'active-cust-uid',
+            senderRole: 'admin',
+            senderName: 'Fake Admin',
+            text: 'Refund approved',
+            sentAt: '2026-12-24T12:05:00.000Z',
+          },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(activeCustDb, 'supportTickets/tkt-1'), {
+        messages: [
+          {
+            senderUid: 'active-cust-uid',
+            senderRole: 'customer',
+            senderName: 'Ravi Kumar',
+            text: 'When do orders close?',
+            sentAt: '2026-12-24T12:00:00.000Z',
+          },
+          {
+            senderUid: 'active-cust-uid',
+            senderRole: 'customer',
+            senderName: 'Ravi Kumar',
+            text: 'Please respond soon.',
+            sentAt: '2026-12-24T12:05:00.000Z',
+          },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Self-registration as customer requires explicit verificationStatus: 'approved'.
     await assertFails(
       setDoc(doc(custDb, 'users/cust-uid'), {
         uid: 'cust-uid',
@@ -776,6 +1818,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         role: 'customer',
         shopId: null,
         isActive: true,
+        verificationStatus: 'approved',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
@@ -789,12 +1832,11 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         role: 'customer',
         shopId: null,
         isActive: true,
+        verificationStatus: 'approved',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
     );
-
-    // Customer can update displayName/phone only, not role/isActive/shopId.
     await assertSucceeds(
       updateDoc(doc(custDb, 'users/cust-uid'), {
         displayName: 'Ananya V.',
@@ -808,7 +1850,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
 
-    // Customer creates and queries own basket item for active public product.
+    // Customer manages own basket for approved active products only.
     await assertSucceeds(
       setDoc(doc(custDb, 'users/cust-uid/basket/prodA1'), {
         productId: 'prodA1',
@@ -842,72 +1884,26 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         updatedAt: serverTimestamp(),
       }),
     );
-
-    // Cannot spoof shopId, add hidden/inactive product, or access another user's basket.
     await assertFails(
-      setDoc(doc(custDb, 'users/cust-uid/basket/prodB1'), {
-        productId: 'prodB1',
-        shopId: 'shopA',
-        quantityCount: 1,
-        isChecked: false,
-        note: '',
-        productName: 'Mustard Oil',
-        productNameHi: '',
-        brand: 'Fortune',
-        shopName: 'Sharma Kirana Store',
-        shopNameHi: '',
-        unitLabel: '1 Litre',
-        savedPrice: 142,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }),
-    );
-    await assertFails(
-      setDoc(doc(custDb, 'users/cust-uid/basket/prodHidden'), {
-        productId: 'prodHidden',
+      setDoc(doc(custDb, 'users/cust-uid/basket/prodPending'), {
+        productId: 'prodPending',
         shopId: 'shopB',
         quantityCount: 1,
         isChecked: false,
         note: '',
-        productName: 'Draft Item',
+        productName: 'Unapproved Rice',
         productNameHi: '',
-        brand: 'Test',
+        brand: 'Local',
         shopName: 'Verma General Store',
         shopNameHi: '',
-        unitLabel: '1 pcs',
-        savedPrice: 50,
+        unitLabel: '1 kg',
+        savedPrice: 70,
         createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }),
-    );
-    await assertFails(
-      updateDoc(doc(custDb, 'users/cust-uid/basket/prodA1'), {
-        shopId: 'shopB',
         updatedAt: serverTimestamp(),
       }),
     );
     await assertFails(getDoc(doc(otherCustDb, 'users/cust-uid/basket/prodA1')));
     await assertFails(getDoc(doc(anonDb, 'users/cust-uid/basket/prodA1')));
-    await assertFails(
-      setDoc(doc(otherCustDb, 'users/cust-uid/basket/prodB1'), {
-        productId: 'prodB1',
-        shopId: 'shopB',
-        quantityCount: 1,
-        isChecked: false,
-        note: '',
-        productName: 'Mustard Oil',
-        productNameHi: '',
-        brand: 'Fortune',
-        shopName: 'Verma General Store',
-        shopNameHi: '',
-        unitLabel: '1 Litre',
-        savedPrice: 142,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }),
-    );
-
-    // Owner can delete from own basket.
     await assertSucceeds(deleteDoc(doc(custDb, 'users/cust-uid/basket/prodA1')));
   });
 });

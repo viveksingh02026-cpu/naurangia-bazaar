@@ -11,6 +11,16 @@ class AuthActionException implements Exception {
   String toString() => message;
 }
 
+class PhoneOtpChallenge {
+  const PhoneOtpChallenge({
+    this.verificationId,
+    this.webConfirmationResult,
+  });
+
+  final String? verificationId;
+  final ConfirmationResult? webConfirmationResult;
+}
+
 abstract class AuthRepository {
   Stream<User?> authStateChanges();
   User? get currentFirebaseUser;
@@ -28,9 +38,46 @@ abstract class AuthRepository {
     required String password,
     required String displayName,
     String phone = '',
+    String areaId = 'naurangia',
+    String areaName = 'Naurangia',
   });
 
+  Future<AppUser> registerSellerApplication({
+    required String ownerName,
+    required String phone,
+    String email = '',
+    required String password,
+    required String shopName,
+    required String shopAddress,
+    required String areaId,
+    required String areaName,
+    required String categoryId,
+    required String categoryName,
+    String shopPhotoUrl = '',
+    List<String> verificationDocs = const <String>[],
+  });
+
+  Future<PhoneOtpChallenge> sendPhoneOtp({required String phone10});
+
+  Future<AppUser?> completePhoneOtpSignIn({
+    required PhoneOtpChallenge challenge,
+    required String smsCode,
+    String displayName = '',
+    String areaId = 'naurangia',
+    String areaName = 'Naurangia',
+  });
+
+  Future<void> sendPasswordResetEmail(String identifierOrEmail);
+
   Future<AppUser?> signInWithGoogle({bool createCustomerIfMissing = true});
+
+  Future<void> updateCustomerProfile({
+    required String uid,
+    required String displayName,
+    required String phone,
+    required String areaId,
+    required String areaName,
+  });
 
   Future<void> changePassword({
     required String currentPassword,
@@ -58,12 +105,21 @@ abstract class AuthRepository {
     required bool isActive,
     String? reassignShopId,
   });
+
+  /// Super Admin only: updates a user's admin role (`admin` <-> `customer`).
+  Future<void> updateUserRole({
+    required String superAdminUid,
+    required String targetUid,
+    required UserRole newRole,
+    required bool isActive,
+  });
 }
 
 abstract class ShopRepository {
   Stream<List<Shop>> watchPublicShops();
   Stream<List<Shop>> watchAllShops();
   Stream<Shop?> watchShopById(String shopId);
+  Stream<ShopVerificationInfo?> watchShopVerification(String shopId);
 
   Future<String> createShop({
     required String adminUid,
@@ -87,6 +143,8 @@ abstract class ShopRepository {
     required Shop shop,
     required bool isApproved,
     required bool isActive,
+    VerificationStatus? verificationStatus,
+    String rejectionReason = '',
   });
 }
 
@@ -98,6 +156,11 @@ abstract class CategoryRepository {
     required String adminUid,
     required MarketCategory category,
     required bool isNew,
+  });
+
+  Future<void> deleteCategory({
+    required String adminUid,
+    required MarketCategory category,
   });
 }
 
@@ -120,12 +183,35 @@ abstract class ProductRepository {
     required Product previous,
     required double newPrice,
     required StockStatus newStockStatus,
+    double? newMrp,
+    int? newAvailableStockCount,
+  });
+
+  Future<void> toggleProductActive({
+    required String actorUid,
+    required UserRole actorRole,
+    required Product product,
+    required bool isActive,
+  });
+
+  Future<void> deleteProduct({
+    required String actorUid,
+    required UserRole actorRole,
+    required Product product,
   });
 
   Future<void> moderateProduct({
     required String adminUid,
     required Product product,
     required bool isActive,
+  });
+
+  Future<void> reviewProductApproval({
+    required String adminUid,
+    required Product product,
+    required ProductApprovalStatus status,
+    String note = '',
+    bool? isFeatured,
   });
 }
 
@@ -136,10 +222,12 @@ abstract class SettingsRepository {
     required String adminUid,
     required AppSettings settings,
   });
+
+  Future<int> migrateLegacyV1Data();
 }
 
 abstract class AuditLogRepository {
-  Stream<List<AuditLog>> watchAllAuditLogs({int limit = 150});
+  Stream<List<AuditLog>> watchAllAuditLogs({int limit = 200});
   Stream<List<AuditLog>> watchShopAuditLogs(String shopId, {int limit = 100});
 }
 
@@ -179,5 +267,159 @@ abstract class BasketRepository {
   Future<void> clearItems({
     required String uid,
     required List<String> productIds,
+  });
+}
+
+abstract class AreaRepository {
+  Stream<List<MarketArea>> watchActiveAreas();
+  Stream<List<MarketArea>> watchAllAreas();
+
+  Future<void> saveArea({
+    required String adminUid,
+    required MarketArea area,
+    required bool isNew,
+  });
+
+  Future<void> deleteArea({
+    required String adminUid,
+    required MarketArea area,
+  });
+
+  Future<void> seedDefaultAreasIfEmpty(String adminUid);
+}
+
+abstract class BannerRepository {
+  Stream<List<AdBanner>> watchActiveBanners();
+  Stream<List<AdBanner>> watchAllBanners();
+
+  Future<void> saveBanner({
+    required String adminUid,
+    required AdBanner banner,
+    required bool isNew,
+  });
+
+  Future<void> deleteBanner({
+    required String adminUid,
+    required AdBanner banner,
+  });
+}
+
+abstract class OrderRepository {
+  Stream<List<BazaarOrder>> watchCustomerOrders(String customerUid);
+  Stream<List<BazaarOrder>> watchShopOrders(String shopId);
+  Stream<List<BazaarOrder>> watchAllOrders();
+  Stream<BazaarOrder?> watchOrderById(String orderId);
+  Stream<List<PaymentRecord>> watchAllPayments();
+
+  /// Splits cart items per shop and atomically creates Orders + PaymentRecords,
+  /// clearing checked-out items from the customer's Cart (`users/{uid}/basket`).
+  Future<List<String>> placeOrdersFromCart({
+    required AppUser customer,
+    required List<BasketItem> cartItems,
+    required Map<String, Product> liveProductsById,
+    required Map<String, Shop> liveShopsById,
+    required String deliveryAreaId,
+    required String deliveryAreaName,
+    required String deliveryAddress,
+    required String contactPhone,
+    required PaymentMethod paymentMethod,
+    String deliveryNote = '',
+    String upiTransactionRef = '',
+    String paymentProofUrl = '',
+    int estimatedDeliveryMinutes = 45,
+  });
+
+  Future<void> updateOrderStatus({
+    required String actorUid,
+    required UserRole actorRole,
+    required BazaarOrder order,
+    required OrderStatus nextStatus,
+    String note = '',
+  });
+
+  Future<void> updatePaymentStatus({
+    required String actorUid,
+    required UserRole actorRole,
+    required BazaarOrder order,
+    required PaymentStatus nextPaymentStatus,
+  });
+}
+
+abstract class ReviewRepository {
+  Stream<List<Review>> watchPublicReviews();
+  Stream<List<Review>> watchPublicShopReviews(String shopId);
+  Stream<List<Review>> watchAllReviews();
+
+  Future<void> submitReview({
+    required AppUser customer,
+    required Shop shop,
+    Product? product,
+    String? orderId,
+    required int rating,
+    required String comment,
+  });
+
+  Future<void> replyToReview({
+    required String sellerUid,
+    required Review review,
+    required String reply,
+  });
+
+  Future<void> moderateReview({
+    required String adminUid,
+    required Review review,
+    required bool isVisible,
+  });
+
+  Future<void> deleteReview({
+    required String adminUid,
+    required Review review,
+  });
+}
+
+abstract class NotificationRepository {
+  Stream<List<AppNotification>> watchUserNotifications({
+    required String uid,
+    required UserRole role,
+    String? shopId,
+  });
+
+  Stream<List<AppNotification>> watchAllNotifications();
+
+  Future<void> sendNotification({
+    required String senderAdminUid,
+    required String recipientRole,
+    String? recipientUid,
+    String? shopId,
+    required String title,
+    required String body,
+    String type = 'promo',
+  });
+
+  Future<void> markAsRead(String notificationId);
+}
+
+abstract class SupportTicketRepository {
+  Stream<List<SupportTicket>> watchUserTickets(String uid);
+  Stream<List<SupportTicket>> watchAllTickets();
+
+  Future<String> createTicket({
+    required AppUser user,
+    required String subject,
+    required String message,
+    String category = 'general',
+  });
+
+  Future<void> addReply({
+    required SupportTicket ticket,
+    required AppUser sender,
+    required String text,
+    TicketStatus? nextStatus,
+  });
+
+  Future<void> updateStatus({
+    required String adminUid,
+    required SupportTicket ticket,
+    required TicketStatus status,
   });
 }

@@ -8,9 +8,12 @@ class AppSettings {
     this.tagline = AppConfig.brandTagline,
     this.supportPhone = '',
     this.supportWhatsapp = '',
+    this.supportEmail = '',
     this.noticeBannerEn = '',
     this.noticeBannerHi = '',
     this.maintenanceMode = false,
+    this.deliveryEnabled = true,
+    this.defaultDeliveryMinutes = 45,
     this.updatedAt,
   });
 
@@ -18,9 +21,12 @@ class AppSettings {
   final String tagline;
   final String supportPhone;
   final String supportWhatsapp;
+  final String supportEmail;
   final String noticeBannerEn;
   final String noticeBannerHi;
   final bool maintenanceMode;
+  final bool deliveryEnabled;
+  final int defaultDeliveryMinutes;
   final DateTime? updatedAt;
 
   String localizedNotice(String languageCode) {
@@ -31,6 +37,7 @@ class AppSettings {
   }
 
   factory AppSettings.fromMap(Map<String, dynamic> map) {
+    final eta = parseInt(map['defaultDeliveryMinutes'], fallback: 45);
     return AppSettings(
       marketName:
           (map['marketName'] as String?)?.trim().isNotEmpty == true
@@ -42,9 +49,12 @@ class AppSettings {
               : AppConfig.brandTagline,
       supportPhone: (map['supportPhone'] as String? ?? '').trim(),
       supportWhatsapp: (map['supportWhatsapp'] as String? ?? '').trim(),
+      supportEmail: (map['supportEmail'] as String? ?? '').trim(),
       noticeBannerEn: (map['noticeBannerEn'] as String? ?? '').trim(),
       noticeBannerHi: (map['noticeBannerHi'] as String? ?? '').trim(),
       maintenanceMode: parseBool(map['maintenanceMode'], fallback: false),
+      deliveryEnabled: parseBool(map['deliveryEnabled'], fallback: true),
+      defaultDeliveryMinutes: eta.clamp(15, 240),
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
   }
@@ -59,9 +69,12 @@ class AppSettings {
       'tagline': tagline,
       'supportPhone': supportPhone,
       'supportWhatsapp': supportWhatsapp,
+      'supportEmail': supportEmail,
       'noticeBannerEn': noticeBannerEn,
       'noticeBannerHi': noticeBannerHi,
       'maintenanceMode': maintenanceMode,
+      'deliveryEnabled': deliveryEnabled,
+      'defaultDeliveryMinutes': defaultDeliveryMinutes.clamp(15, 240),
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -71,9 +84,12 @@ class AppSettings {
     String? tagline,
     String? supportPhone,
     String? supportWhatsapp,
+    String? supportEmail,
     String? noticeBannerEn,
     String? noticeBannerHi,
     bool? maintenanceMode,
+    bool? deliveryEnabled,
+    int? defaultDeliveryMinutes,
     DateTime? updatedAt,
   }) {
     return AppSettings(
@@ -81,9 +97,13 @@ class AppSettings {
       tagline: tagline ?? this.tagline,
       supportPhone: supportPhone ?? this.supportPhone,
       supportWhatsapp: supportWhatsapp ?? this.supportWhatsapp,
+      supportEmail: supportEmail ?? this.supportEmail,
       noticeBannerEn: noticeBannerEn ?? this.noticeBannerEn,
       noticeBannerHi: noticeBannerHi ?? this.noticeBannerHi,
       maintenanceMode: maintenanceMode ?? this.maintenanceMode,
+      deliveryEnabled: deliveryEnabled ?? this.deliveryEnabled,
+      defaultDeliveryMinutes:
+          defaultDeliveryMinutes ?? this.defaultDeliveryMinutes,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
