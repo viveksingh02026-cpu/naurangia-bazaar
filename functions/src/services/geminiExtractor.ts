@@ -282,9 +282,9 @@ export async function extractProductsWithGemini(params: {
   }
   const cacheKey = hash.digest('hex');
 
-  const db = getDb();
   if (!params.bypassCache) {
     try {
+      const db = getDb();
       const cachedSnap = await db
         .collection('ai_extraction_cache')
         .doc(cacheKey)
@@ -391,19 +391,22 @@ export async function extractProductsWithGemini(params: {
   const estimatedCostUsd = estimateGeminiCostUsd(model, tokensUsed);
 
   // Persist to cache for repeat uploads / retry recovery
-  try {
-    await db
-      .collection('ai_extraction_cache')
-      .doc(cacheKey)
-      .set({
-        cacheKey,
-        model,
-        response: sanitized,
-        expiresAtMs: Date.now() + CACHE_TTL_MS,
-        createdAt: FieldValue.serverTimestamp(),
-      });
-  } catch {
-    // Non-fatal cache write failure
+  if (!params.bypassCache) {
+    try {
+      const db = getDb();
+      await db
+        .collection('ai_extraction_cache')
+        .doc(cacheKey)
+        .set({
+          cacheKey,
+          model,
+          response: sanitized,
+          expiresAtMs: Date.now() + CACHE_TTL_MS,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+    } catch {
+      // Non-fatal cache write failure
+    }
   }
 
   return {
