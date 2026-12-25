@@ -22,7 +22,7 @@ void main() {
     });
 
     testWidgets(
-      'LoginScreen hides Phone, OTP, Registration, and OR divider by default',
+      'LoginScreen keeps Seller Login ID & Password visible alongside Google Sign-In while hiding Mobile OTP and Create Account',
       (tester) async {
         final fakeAuth = FakeAuthRepository();
         await tester.pumpWidget(
@@ -45,10 +45,71 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Continue with Google'), findsOneWidget);
+        expect(find.text('Shop Seller / Admin Login'), findsOneWidget);
+        expect(find.text('Seller Login ID / Email *'), findsOneWidget);
+        expect(find.text('Password *'), findsOneWidget);
+        expect(find.text('Forgot Password?'), findsOneWidget);
+        expect(find.text('Sign In with Login ID'), findsOneWidget);
+
+        expect(find.text('Mobile OTP'), findsNothing);
+        expect(find.text('Send OTP'), findsNothing);
+        expect(find.text('Create Account'), findsNothing);
+        expect(find.text('Mobile Number (10 digits) *'), findsNothing);
         expect(find.text('OR'), findsNothing);
-        expect(find.text('Mobile Number'), findsNothing);
-        expect(find.text('OTP Login'), findsNothing);
-        expect(find.text('Password Login'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Shop Seller can sign in using Login ID and Password while kEnablePhoneOtpLogin is false',
+      (tester) async {
+        const sellerUser = AppUser(
+          uid: 'seller-1',
+          displayName: 'Verma Kirana Owner',
+          email: 'm9876543210@user.naurangiabazaar.in',
+          phone: '9876543210',
+          role: UserRole.seller,
+          shopId: 'shop-1',
+          isActive: true,
+          verificationStatus: VerificationStatus.approved,
+        );
+        final fakeAuth = FakeAuthRepository(initialUsers: [sellerUser]);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authRepositoryProvider.overrideWithValue(fakeAuth),
+            ],
+            child: MaterialApp.router(
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (_, _) => const LoginScreen(),
+                  ),
+                  GoRoute(
+                    path: '/seller',
+                    builder: (_, _) => const Scaffold(
+                      body: Center(child: Text('Seller Panel')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextFormField).at(0), '9876543210');
+        await tester.enterText(find.byType(TextFormField).at(1), 'sellerpass1');
+        final sellerSignInBtn = find.text('Sign In with Login ID');
+        await tester.ensureVisible(sellerSignInBtn);
+        await tester.tap(sellerSignInBtn);
+        await tester.pumpAndSettle();
+
+        expect(
+          fakeAuth.lastSignedInEmail,
+          'm9876543210@user.naurangiabazaar.in',
+        );
+        expect(find.text('Seller Panel'), findsOneWidget);
       },
     );
 

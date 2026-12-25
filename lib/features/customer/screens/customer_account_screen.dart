@@ -187,7 +187,7 @@ class CustomerAccountScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
-                  if (!kEnablePhoneOtpLogin)
+                  if (!kEnablePhoneOtpLogin) ...[
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
@@ -195,7 +195,18 @@ class CustomerAccountScreen extends ConsumerWidget {
                         icon: const Icon(Icons.g_mobiledata_rounded, size: 22),
                         label: Text(strings.continueWithGoogle),
                       ),
-                    )
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: () => context.go('/login?next=%2Faccount'),
+                      icon: const Icon(Icons.storefront_outlined, size: 17),
+                      label: Text(
+                        strings.isHindi
+                            ? 'दुकानदार हैं? लॉगिन ID व पासवर्ड से साइन इन करें'
+                            : 'Shop Seller? Sign in with Login ID & Password',
+                      ),
+                    ),
+                  ]
                   else
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
