@@ -107,8 +107,8 @@ class _BazaarImagePickerFieldState
     switch (widget.slot) {
       case BazaarImageSlot.shopPoster:
         return hi
-            ? 'दुकान का बोर्ड, बैनर या ऑफर पोस्टर (16:9 बड़े आकार में दिखेगा)'
-            : 'Wide storefront board, hoarding, or shop offer poster (featured large on shop page)';
+            ? 'दुकान / स्टोरी बैनर फ़ोटो (2.4:1 आकार में दिखेगा)'
+            : 'Wide storefront poster or story/update banner (2.4:1)';
       case BazaarImageSlot.shopLogo:
         return hi
             ? 'कैमरा या गैलरी से दुकान की पहचान का फ़ोटो अपलोड करें'
@@ -119,8 +119,8 @@ class _BazaarImagePickerFieldState
             : 'Take a live camera photo or choose a product photo from gallery';
       case BazaarImageSlot.adBanner:
         return hi
-            ? 'होम पेज स्लाइडर के लिए चौड़ा बैनर फ़ोटो अपलोड करें'
-            : 'Upload a wide promotional banner photo for the Home slider';
+            ? 'होम स्लाइडर के लिए स्लिम बैनर (1200×420 • 2.85:1)'
+            : 'Slim promotional banner for Home slider (1200×420 • 2.85:1)';
       case BazaarImageSlot.verificationDoc:
         return hi
             ? 'दुकान लाइसेंस, आधार या GST दस्तावेज़ की साफ़ फ़ोटो अपलोड करें'
@@ -190,69 +190,99 @@ class _BazaarImagePickerFieldState
     final hasImage = current.isNotEmpty;
     final hi = widget.strings.isHindi;
     final isPoster = widget.slot == BazaarImageSlot.shopPoster;
+    final isBanner = widget.slot == BazaarImageSlot.adBanner;
+    final isWide = isPoster || isBanner;
 
-    final previewBox = isPoster
-        ? AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.25),
-                ),
-              ),
-              child: hasImage
-                  ? Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        BazaarImage(
-                          imageUrl: current,
-                          borderRadius: 11,
-                          fit: BoxFit.cover,
-                          fallbackIcon: Icons.panorama_outlined,
-                        ),
-                        Positioned(
-                          right: 8,
-                          bottom: 8,
-                          child: FilledButton.tonalIcon(
-                            onPressed: () => showBazaarImagePreviewDialog(
-                              context,
-                              imageUrl: current,
-                              title: _title(),
-                            ),
-                            icon: const Icon(Icons.zoom_out_map_rounded, size: 16),
-                            label: Text(hi ? 'बड़ा देखें' : 'Preview'),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+    final previewBox = isWide
+        ? Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: isBanner ? 138 : 152),
+              child: AspectRatio(
+                aspectRatio: isBanner ? 2.85 : 2.4,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: hasImage
+                      ? Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Icon(
-                              Icons.add_photo_alternate_outlined,
-                              size: 34,
-                              color: AppColors.primary.withValues(alpha: 0.75),
+                            BazaarImage(
+                              imageUrl: current,
+                              borderRadius: 13,
+                              fit: BoxFit.cover,
+                              fallbackIcon: Icons.panorama_outlined,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              hi
-                                  ? 'यहाँ दुकान का पोस्टर (16:9) दिखेगा'
-                                  : 'Shop poster banner preview (16:9)',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: AppColors.textSecondary),
-                              textAlign: TextAlign.center,
+                            Positioned(
+                              right: 8,
+                              bottom: 8,
+                              child: FilledButton.tonalIcon(
+                                style: FilledButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                ),
+                                onPressed: () => showBazaarImagePreviewDialog(
+                                  context,
+                                  imageUrl: current,
+                                  title: _title(),
+                                ),
+                                icon: const Icon(
+                                  Icons.zoom_out_map_rounded,
+                                  size: 15,
+                                ),
+                                label: Text(
+                                  hi ? 'बड़ा देखें' : 'Preview',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
                             ),
                           ],
+                        )
+                      : Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                  size: 26,
+                                  color: AppColors.primary
+                                      .withValues(alpha: 0.75),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    isBanner
+                                        ? (hi
+                                            ? 'बैनर प्रीव्यू (2.85:1)'
+                                            : 'Banner preview (2.85:1)')
+                                        : (hi
+                                            ? 'पोस्टर / बैनर प्रीव्यू (2.4:1)'
+                                            : 'Poster / story banner (2.4:1)'),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                ),
+              ),
             ),
           )
         : InkWell(
@@ -274,53 +304,135 @@ class _BazaarImagePickerFieldState
             ),
           );
 
-    final actionButtons = Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        FilledButton.tonalIcon(
-          onPressed: (!_processing && widget.enabled)
-              ? () => _pick(BazaarImageSource.camera)
-              : null,
-          icon: const Icon(Icons.photo_camera_rounded, size: 18),
-          label: Text(hi ? 'लाइव कैमरा' : 'Live Camera'),
-        ),
-        OutlinedButton.icon(
-          onPressed: (!_processing && widget.enabled)
-              ? () => _pick(BazaarImageSource.gallery)
-              : null,
-          icon: const Icon(Icons.photo_library_outlined, size: 18),
-          label: Text(hi ? 'गैलरी' : 'Gallery'),
-        ),
-        TextButton.icon(
-          onPressed: (!_processing && widget.enabled)
-              ? () => setState(() => _showUrlField = !_showUrlField)
-              : null,
-          icon: const Icon(Icons.link_rounded, size: 18),
-          label: Text(
-            _showUrlField
-                ? (hi ? 'लिंक छिपाएँ' : 'Hide URL')
-                : (hi ? 'लिंक डालें' : 'Paste URL'),
-          ),
-        ),
-        if (hasImage && widget.enabled && !_processing)
-          TextButton.icon(
+    final compactPad = const EdgeInsets.symmetric(horizontal: 8, vertical: 6);
+    final compactMinSize = const Size(0, 34);
+    final cameraBtn = FilledButton.tonalIcon(
+      style: FilledButton.styleFrom(
+        padding: compactPad,
+        minimumSize: compactMinSize,
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: (!_processing && widget.enabled)
+          ? () => _pick(BazaarImageSource.camera)
+          : null,
+      icon: const Icon(Icons.photo_camera_rounded, size: 16),
+      label: Text(
+        hi ? 'लाइव कैमरा' : 'Live Camera',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12),
+      ),
+    );
+    final galleryBtn = OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        padding: compactPad,
+        minimumSize: compactMinSize,
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: (!_processing && widget.enabled)
+          ? () => _pick(BazaarImageSource.gallery)
+          : null,
+      icon: const Icon(Icons.photo_library_outlined, size: 16),
+      label: Text(
+        hi ? 'गैलरी' : 'Gallery',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12),
+      ),
+    );
+    final urlBtn = TextButton.icon(
+      style: TextButton.styleFrom(
+        padding: compactPad,
+        minimumSize: compactMinSize,
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: (!_processing && widget.enabled)
+          ? () => setState(() => _showUrlField = !_showUrlField)
+          : null,
+      icon: const Icon(Icons.link_rounded, size: 16),
+      label: Text(
+        _showUrlField
+            ? (hi ? 'लिंक छिपाएँ' : 'Hide URL')
+            : (hi ? 'लिंक डालें' : 'Paste URL'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12),
+      ),
+    );
+    final removeBtn = (hasImage && widget.enabled && !_processing)
+        ? TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.red,
+              padding: compactPad,
+              minimumSize: compactMinSize,
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
             onPressed: _clearImage,
-            icon: const Icon(Icons.delete_outline_rounded, size: 18),
-            label: Text(hi ? 'हटाएँ' : 'Remove'),
-          ),
-      ],
+            icon: const Icon(Icons.delete_outline_rounded, size: 16),
+            label: Text(
+              hi ? 'हटाएँ' : 'Remove',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          )
+        : null;
+
+    final actionButtons = LayoutBuilder(
+      builder: (context, btnConstraints) {
+        if (btnConstraints.maxWidth >= 420) {
+          return Row(
+            children: [
+              Expanded(child: cameraBtn),
+              const SizedBox(width: 6),
+              Expanded(child: galleryBtn),
+              const SizedBox(width: 6),
+              Expanded(child: urlBtn),
+              if (removeBtn != null) ...[
+                const SizedBox(width: 6),
+                Expanded(child: removeBtn),
+              ],
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: cameraBtn),
+                const SizedBox(width: 6),
+                Expanded(child: galleryBtn),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(child: urlBtn),
+                if (removeBtn != null) ...[
+                  const SizedBox(width: 6),
+                  Expanded(child: removeBtn),
+                ],
+              ],
+            ),
+          ],
+        );
+      },
     );
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isPoster
+        color: isWide
             ? AppColors.primarySoft.withValues(alpha: 0.35)
             : AppColors.surfaceMuted.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isPoster
+          color: isWide
               ? AppColors.primary.withValues(alpha: 0.3)
               : AppColors.border,
         ),
@@ -331,7 +443,7 @@ class _BazaarImagePickerFieldState
           Row(
             children: [
               Icon(
-                isPoster
+                isWide
                     ? Icons.panorama_rounded
                     : (widget.slot == BazaarImageSlot.shopLogo
                         ? Icons.storefront_rounded
@@ -349,7 +461,7 @@ class _BazaarImagePickerFieldState
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-              if (isPoster)
+              if (isWide)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -360,7 +472,9 @@ class _BazaarImagePickerFieldState
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    hi ? 'पोस्टर साइज' : 'Poster',
+                    isBanner
+                        ? '2.85:1'
+                        : (hi ? 'पोस्टर 2.4:1' : 'Banner 2.4:1'),
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -378,10 +492,10 @@ class _BazaarImagePickerFieldState
                 .bodySmall
                 ?.copyWith(color: AppColors.textSecondary),
           ),
-          const SizedBox(height: 12),
-          if (isPoster) ...[
+          const SizedBox(height: 10),
+          if (isWide) ...[
             previewBox,
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             actionButtons,
           ] else
             LayoutBuilder(

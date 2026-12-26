@@ -335,8 +335,10 @@ class AdminBannersTab extends ConsumerWidget {
                       contentPadding: const EdgeInsets.all(14),
                       leading: BazaarImage(
                         imageUrl: b.imageUrl,
-                        width: 72,
-                        height: 52,
+                        width: 114,
+                        height: 40,
+                        borderRadius: 8,
+                        fit: BoxFit.cover,
                         fallbackIcon: Icons.local_offer_rounded,
                       ),
                       title: Text(

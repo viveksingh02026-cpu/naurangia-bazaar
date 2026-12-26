@@ -388,106 +388,129 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           // 6. Promotional Advertisement Banner Slider
           const SizedBox(height: 16),
           if (banners.isNotEmpty) ...[
-            SizedBox(
-              height: 164,
-              child: PageView.builder(
-                controller: _bannerPageCtrl,
-                itemCount: banners.length,
-                onPageChanged: (i) => setState(() => _bannerIndex = i),
-                itemBuilder: (context, idx) {
-                  final banner = banners[idx];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => _handleBannerTap(banner),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (banner.imageUrl.trim().isNotEmpty)
-                              BazaarImage(
-                                imageUrl: banner.imageUrl,
-                                borderRadius: 16,
-                                fallbackIcon: Icons.local_offer_rounded,
-                              )
-                            else
-                              Container(
-                                decoration: const BoxDecoration(
-                                  gradient: AppColors.purpleGradient,
-                                ),
-                              ),
-                            Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    AppColors.primaryDark.withValues(alpha: 0.85),
-                                    AppColors.primaryDark.withValues(alpha: 0.25),
-                                  ],
-                                  begin: Alignment.bottomLeft,
-                                  end: Alignment.topRight,
-                                ),
-                              ),
-                              padding: const EdgeInsets.all(18),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  if (banner.badgeText.trim().isNotEmpty)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.secondary,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        banner.badgeText,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    banner.localizedTitle(strings.languageCode),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w900,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final bannerHeight =
+                    (constraints.maxWidth / 2.85).clamp(125.0, 138.0);
+                return SizedBox(
+                  height: bannerHeight,
+                  child: PageView.builder(
+                    controller: _bannerPageCtrl,
+                    itemCount: banners.length,
+                    onPageChanged: (i) => setState(() => _bannerIndex = i),
+                    itemBuilder: (context, idx) {
+                      final banner = banners[idx];
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Card(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => _handleBannerTap(banner),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (banner.imageUrl.trim().isNotEmpty)
+                                  BazaarImage(
+                                    imageUrl: banner.imageUrl,
+                                    borderRadius: 14,
+                                    fit: BoxFit.cover,
+                                    fallbackIcon: Icons.local_offer_rounded,
+                                  )
+                                else
+                                  Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: AppColors.purpleGradient,
                                     ),
                                   ),
-                                  if (banner
-                                      .localizedSubtitle(strings.languageCode)
-                                      .isNotEmpty)
-                                    Text(
-                                      banner.localizedSubtitle(
-                                        strings.languageCode,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.9),
-                                        fontSize: 12.5,
-                                      ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        AppColors.primaryDark
+                                            .withValues(alpha: 0.85),
+                                        AppColors.primaryDark
+                                            .withValues(alpha: 0.2),
+                                      ],
+                                      begin: Alignment.bottomLeft,
+                                      end: Alignment.topRight,
                                     ),
-                                ],
-                              ),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      if (banner.badgeText.trim().isNotEmpty)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.secondary,
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            banner.badgeText,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        banner.localizedTitle(
+                                          strings.languageCode,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      if (banner
+                                          .localizedSubtitle(
+                                            strings.languageCode,
+                                          )
+                                          .isNotEmpty)
+                                        Text(
+                                          banner.localizedSubtitle(
+                                            strings.languageCode,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.9),
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
             if (banners.length > 1)
               Padding(
@@ -512,10 +535,10 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               ),
           ] else
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 gradient: AppColors.purpleGradient,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 children: [

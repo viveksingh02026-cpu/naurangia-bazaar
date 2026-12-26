@@ -30,7 +30,9 @@ rules_version = '2';
 //     type, relatedId, isRead, createdAt
 // - supportTickets/{ticketId}: ticketId, requesterUid, requesterRole, requesterName, requesterPhone, shopId,
 //     subject, message, category, status, adminReply, messages (<= 100), createdAt, updatedAt
-// - settings/{docId}: docId == 'public'
+// - settings/{docId}: docId in ['public', 'daily_spotlight', 'ai_config'] (public get on 'public' & 'daily_spotlight'; admin-only writes)
+// - bazaar_feed/{feedId}: feedId, type ('seller_story' | 'local_update' | 'how_to_use'), title, titleHi, summary, content,
+//     imageUrl, youtubeUrl, linkedShopId, area, isPublished, priority, createdAt, updatedAt (public read if isPublished; admin-only write)
 // - auditLogs/{logId}: immutable append-only trail
 
 service cloud.firestore {
@@ -61,7 +63,7 @@ service cloud.firestore {
     }
 
     function isSuperAdminUserDoc(u) {
-      return u.isActive == true && u.role == 'super_admin';
+      return u.get('isActive', true) == true && u.get('role', '') == 'super_admin';
     }
 
     function isSuperAdmin() {
@@ -73,7 +75,7 @@ service cloud.firestore {
     }
 
     function isAdminUserDoc(u) {
-      return u.isActive == true && u.role in ['super_admin', 'admin'];
+      return u.get('isActive', true) == true && u.get('role', '') in ['super_admin', 'admin'];
     }
 
     function isAdmin() {

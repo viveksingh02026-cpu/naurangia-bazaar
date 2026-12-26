@@ -94,41 +94,48 @@ class CustomerStoryReaderScreen extends ConsumerWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
-                    if (heroUrl.isNotEmpty)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () => showBazaarImagePreviewDialog(
-                          context,
-                          imageUrl: heroUrl,
-                          title: story.localizedTitle(strings.languageCode),
-                          subtitle: areaLabel,
-                        ),
-                        child: BazaarImage(
-                          imageUrl: heroUrl,
-                          width: double.infinity,
-                          height: 240,
-                          borderRadius: 18,
-                          fallbackIcon: Icons.storefront_rounded,
-                        ),
-                      )
-                    else
-                      Container(
-                        height: 170,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF6415BD), Color(0xFF3E0B7A)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final bannerHeight =
+                            (constraints.maxWidth / 2.4).clamp(145.0, 155.0);
+                        if (heroUrl.isNotEmpty) {
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => showBazaarImagePreviewDialog(
+                              context,
+                              imageUrl: heroUrl,
+                              title: story.localizedTitle(strings.languageCode),
+                              subtitle: areaLabel,
+                            ),
+                            child: BazaarImage(
+                              imageUrl: heroUrl,
+                              width: double.infinity,
+                              height: bannerHeight,
+                              borderRadius: 14,
+                              fit: BoxFit.cover,
+                              fallbackIcon: Icons.storefront_rounded,
+                            ),
+                          );
+                        }
+                        return Container(
+                          height: bannerHeight,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF6415BD), Color(0xFF3E0B7A)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
                           ),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.storefront_rounded,
-                          size: 64,
-                          color: Colors.white,
-                        ),
-                      ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.storefront_rounded,
+                            size: 52,
+                            color: Colors.white,
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(height: 16),
                     Card(
                       child: Padding(

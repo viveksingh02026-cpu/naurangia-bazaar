@@ -45,6 +45,7 @@ class AdminSpotlightAndFeedTab extends StatelessWidget {
                 TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
+                  labelPadding: EdgeInsets.symmetric(horizontal: 14),
                   tabs: [
                     Tab(
                       icon: Icon(Icons.auto_awesome_rounded, size: 18),
@@ -56,7 +57,7 @@ class AdminSpotlightAndFeedTab extends StatelessWidget {
                     ),
                     Tab(
                       icon: Icon(Icons.ondemand_video_rounded, size: 18),
-                      text: 'How to Use (YouTube)',
+                      text: 'Guides',
                     ),
                   ],
                 ),
@@ -1085,9 +1086,10 @@ class _StoriesAndUpdatesSubTabState
                         children: [
                           BazaarImage(
                             imageUrl: item.effectiveThumbnailUrl,
-                            width: 64,
-                            height: 64,
-                            borderRadius: 12,
+                            width: 96,
+                            height: 40,
+                            borderRadius: 10,
+                            fit: BoxFit.cover,
                             fallbackIcon: isStory
                                 ? Icons.auto_stories_rounded
                                 : Icons.campaign_rounded,
@@ -1237,8 +1239,7 @@ class _HowToUseVideosSubTab extends ConsumerWidget {
                     controller: youtubeCtrl,
                     decoration: const InputDecoration(
                       labelText: 'YouTube URL *',
-                      hintText:
-                          'https://youtube.com/watch?v=... or https://youtu.be/...',
+                      hintText: 'https://youtu.be/... or watch?v=...',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1252,7 +1253,7 @@ class _HowToUseVideosSubTab extends ConsumerWidget {
                           Text(
                             videoId != null
                                 ? 'Extracted Video ID: $videoId'
-                                : 'Paste a valid YouTube link for live thumbnail preview',
+                                : 'Paste a YouTube link for preview',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -1262,10 +1263,19 @@ class _HowToUseVideosSubTab extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          YoutubeThumbnailPreview(
-                            youtubeUrl: value.text,
-                            height: 150,
-                            borderRadius: 12,
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 140),
+                              child: AspectRatio(
+                                aspectRatio: 16 / 9,
+                                child: YoutubeThumbnailPreview(
+                                  youtubeUrl: value.text,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  borderRadius: 12,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       );
@@ -1291,7 +1301,8 @@ class _HowToUseVideosSubTab extends ConsumerWidget {
                     controller: summaryCtrl,
                     maxLines: 2,
                     decoration: const InputDecoration(
-                      labelText: 'Short Description / Guide Summary',
+                      labelText: 'Short Summary',
+                      hintText: 'Short Summary',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1299,7 +1310,7 @@ class _HowToUseVideosSubTab extends ConsumerWidget {
                     controller: priorityCtrl,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
-                      labelText: 'Priority Order (higher shown first)',
+                      labelText: 'Priority Order',
                     ),
                   ),
                   SwitchListTile(

@@ -2031,6 +2031,37 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertSucceeds(getDoc(doc(adminDb, 'bazaar_feed/draft-1')));
     await assertSucceeds(getDocs(collection(adminDb, 'bazaar_feed')));
 
+    // Non-bootstrap logged-in admin (users/{uid}.role == 'admin') can also manage daily_spotlight & bazaar_feed
+    const subAdmDb = subAdminContext().firestore();
+    await assertSucceeds(
+      setDoc(doc(subAdmDb, 'settings/daily_spotlight'), validSpotlight),
+    );
+    await assertSucceeds(
+      setDoc(doc(subAdmDb, 'bazaar_feed/guide-1'), {
+        feedId: 'guide-1',
+        type: 'how_to_use',
+        title: 'How to Compare Prices',
+        titleHi: 'भाव तुलना कैसे करें',
+        summary: 'Short Summary',
+        content: '',
+        imageUrl: '',
+        youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ',
+        linkedShopId: null,
+        area: 'all',
+        isPublished: true,
+        priority: 10,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(subAdmDb, 'bazaar_feed/guide-1'), {
+        priority: 12,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(deleteDoc(doc(subAdmDb, 'bazaar_feed/guide-1')));
+
     // Only admin can delete feed items
     await assertFails(deleteDoc(doc(custDb, 'bazaar_feed/story-1')));
     await assertSucceeds(deleteDoc(doc(adminDb, 'bazaar_feed/draft-1')));

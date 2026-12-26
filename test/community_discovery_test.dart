@@ -1,12 +1,19 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/config/auth_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/utils/youtube_utils.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_spotlight_and_feed_tab.dart';
 import 'package:naurangia_bazaar/features/auth/login_screen.dart';
@@ -424,7 +431,7 @@ void main() {
 
   group('AdminSpotlightAndFeedTab', () {
     testWidgets(
-      'displays Daily Picks, Stories & Updates, and How to Use (YouTube) tabs',
+      'displays Daily Picks, Stories & Updates, and Guides tabs',
       (tester) async {
         final fakeSpotlight = FakeSpotlightRepository(const DailySpotlight());
         final fakeFeed = FakeBazaarFeedRepository([
@@ -481,27 +488,223 @@ void main() {
         expect(find.text('Bazaar Spotlight & Feed'), findsOneWidget);
         expect(find.text('Daily Picks'), findsOneWidget);
         expect(find.text('Stories & Updates'), findsOneWidget);
-        expect(find.text('How to Use (YouTube)'), findsOneWidget);
+        expect(find.text('Guides'), findsOneWidget);
 
         // Switch to Stories & Updates tab
         await tester.tap(find.text('Stories & Updates'));
         await tester.pumpAndSettle();
         expect(find.text('Verma Kirana Story'), findsOneWidget);
 
-        // Switch to How to Use (YouTube) tab & verify Video Guide dialog live ID
-        await tester.tap(find.text('How to Use (YouTube)'));
+        // Switch to Guides tab & verify Video Guide dialog compact layout + live ID
+        await tester.tap(find.text('Guides'));
         await tester.pumpAndSettle();
         expect(find.text('Searching Local Shops'), findsOneWidget);
         expect(find.text('Priority 8'), findsOneWidget);
 
         await tester.tap(find.text('Add Video Guide'));
         await tester.pumpAndSettle();
+        expect(
+          find.widgetWithText(TextField, 'Short Summary'),
+          findsAtLeastNWidgets(1),
+        );
         await tester.enterText(
           find.widgetWithText(TextField, 'YouTube URL *'),
           'https://youtube.com/shorts/9bZkp7q19f0',
         );
         await tester.pumpAndSettle();
         expect(find.text('Extracted Video ID: 9bZkp7q19f0'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('Banner Sizing & Compact Layout', () {
+    test(
+      'BazaarImageSlot.adBanner center-crops and resizes 2000x1500 image to 1200x420',
+      () async {
+        final src = img.Image(width: 2000, height: 1500);
+        img.fill(src, color: img.ColorRgb8(100, 21, 189));
+        final rawBytes = Uint8List.fromList(img.encodeJpg(src, quality: 90));
+
+        final result = await BazaarImageService(useIsolate: false)
+            .compressImageBytes(rawBytes, slot: BazaarImageSlot.adBanner);
+
+        expect(result.width, 1200);
+        expect(result.height, 420);
+        expect(result.dataUri.startsWith('data:image/jpeg;base64,'), isTrue);
+      },
+    );
+
+    testWidgets(
+      'BazaarImagePickerField renders compact 2x2 action bar on narrow 320px width without overflow',
+      (tester) async {
+        final thumb = img.Image(width: 48, height: 20);
+        img.fill(thumb, color: img.ColorRgb8(105, 201, 67));
+        final dataUri =
+            'data:image/jpeg;base64,${base64Encode(img.encodeJpg(thumb, quality: 80))}';
+        final controller = TextEditingController(text: dataUri);
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 320,
+                    child: SingleChildScrollView(
+                      child: BazaarImagePickerField(
+                        slot: BazaarImageSlot.shopPoster,
+                        controller: controller,
+                        strings: const AppStrings('en'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Live Camera'), findsOneWidget);
+        expect(find.text('Gallery'), findsOneWidget);
+        expect(find.text('Paste URL'), findsOneWidget);
+        expect(find.text('Remove'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'DailySpotlightSection renders compact horizontal cards and CustomerStoryReaderScreen uses 2.4:1 banner height',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final bannerImg = img.Image(width: 240, height: 100);
+        img.fill(bannerImg, color: img.ColorRgb8(100, 21, 189));
+        final bannerDataUri =
+            'data:image/jpeg;base64,${base64Encode(img.encodeJpg(bannerImg, quality: 80))}';
+
+        final fakeSpotlight = FakeSpotlightRepository(
+          DailySpotlight(
+            shopOfTheDay: SpotlightShop(
+              shopId: 'shop-1',
+              shopName: 'Mishra Electronics',
+              area: 'Naurangia',
+              tagline: 'Best appliances in Chauraha',
+              imageUrl: bannerDataUri,
+              isActive: true,
+            ),
+            productOfTheDay: SpotlightProduct(
+              productId: 'prod-1',
+              shopId: 'shop-1',
+              shopName: 'Mishra Electronics',
+              productName: 'LED Bulb Pack',
+              price: 160,
+              mrp: 200,
+              area: 'Naurangia',
+              imageUrl: bannerDataUri,
+              isActive: true,
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              spotlightRepositoryProvider.overrideWithValue(fakeSpotlight),
+              publicShopsProvider.overrideWith((_) => Stream.value(const [])),
+              publicProductsProvider
+                  .overrideWith((_) => Stream.value(const [])),
+            ],
+            child: MaterialApp.router(
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (_, _) => const Scaffold(
+                      body: SingleChildScrollView(
+                        padding: EdgeInsets.all(16),
+                        child: DailySpotlightSection(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mishra Electronics'), findsWidgets);
+        expect(find.text('LED Bulb Pack'), findsOneWidget);
+        final inkWells = find.descendant(
+          of: find.byType(DailySpotlightSection),
+          matching: find.byType(InkWell),
+        );
+        expect(inkWells, findsAtLeastNWidgets(2));
+        expect(
+          tester.getSize(inkWells.first).height,
+          inInclusiveRange(115.0, 125.0),
+        );
+        expect(
+          tester.getSize(inkWells.last).height,
+          inInclusiveRange(115.0, 125.0),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'CustomerStoryReaderScreen uses 2.4:1 banner height cleanly on mobile',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final bannerImg = img.Image(width: 240, height: 100);
+        img.fill(bannerImg, color: img.ColorRgb8(100, 21, 189));
+        final bannerDataUri =
+            'data:image/jpeg;base64,${base64Encode(img.encodeJpg(bannerImg, quality: 80))}';
+
+        final story = BazaarFeedItem(
+          feedId: 'story-banner',
+          type: BazaarFeedType.sellerStory,
+          title: 'Story Banner Check',
+          summary: 'Compact 2.4:1 story banner.',
+          content: 'Full story body.',
+          imageUrl: bannerDataUri,
+          area: 'Naurangia',
+          isPublished: true,
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              bazaarFeedRepositoryProvider
+                  .overrideWithValue(FakeBazaarFeedRepository([story])),
+            ],
+            child: MaterialApp.router(
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (_, _) => CustomerStoryReaderScreen(
+                      feedId: story.feedId,
+                      initialStory: story,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final bannerSize = tester.getSize(find.byType(BazaarImage).first);
+        expect(bannerSize.height, inInclusiveRange(145.0, 155.0));
+        expect(tester.takeException(), isNull);
       },
     );
   });

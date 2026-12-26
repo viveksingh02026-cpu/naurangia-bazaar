@@ -22,9 +22,11 @@ enum BazaarImageSlot {
     maxEncodedLength: 135000,
   ),
   adBanner(
-    maxDimension: 1280,
+    maxDimension: 1200,
     pickMaxDimension: 1600,
     maxEncodedLength: 250000,
+    targetWidth: 1200,
+    targetHeight: 420,
   ),
   verificationDoc(
     maxDimension: 900,
@@ -41,11 +43,15 @@ enum BazaarImageSlot {
     required this.maxDimension,
     required this.pickMaxDimension,
     required this.maxEncodedLength,
+    this.targetWidth,
+    this.targetHeight,
   });
 
   final int maxDimension;
   final int pickMaxDimension;
   final int maxEncodedLength;
+  final int? targetWidth;
+  final int? targetHeight;
 }
 
 enum BazaarImageSource {
@@ -122,6 +128,8 @@ class BazaarImageService {
       bytes: rawBytes,
       maxDimension: slot.maxDimension,
       maxEncodedLength: slot.maxEncodedLength,
+      targetWidth: slot.targetWidth,
+      targetHeight: slot.targetHeight,
     );
     if (kIsWeb || !useIsolate) {
       return _compressSync(payload);
@@ -135,11 +143,15 @@ class _CompressionRequest {
     required this.bytes,
     required this.maxDimension,
     required this.maxEncodedLength,
+    this.targetWidth,
+    this.targetHeight,
   });
 
   final Uint8List bytes;
   final int maxDimension;
   final int maxEncodedLength;
+  final int? targetWidth;
+  final int? targetHeight;
 }
 
 BazaarPickedImage _compressSync(_CompressionRequest req) {
@@ -149,15 +161,61 @@ BazaarPickedImage _compressSync(_CompressionRequest req) {
   }
 
   var working = img.bakeOrientation(decoded);
-  final longest = math.max(working.width, working.height);
-  if (longest > req.maxDimension) {
-    final scale = req.maxDimension / longest;
-    working = img.copyResize(
-      working,
-      width: math.max(1, (working.width * scale).round()),
-      height: math.max(1, (working.height * scale).round()),
-      interpolation: img.Interpolation.linear,
-    );
+
+  // Center-crop and resize banners cleanly to target dimensions (e.g. 1200x420).
+  if (req.targetWidth != null && req.targetHeight != null) {
+    final targetW = req.targetWidth!;
+    final targetH = req.targetHeight!;
+    final targetAspect = targetW / targetH;
+    final currentAspect = working.width / math.max(1, working.height);
+
+    if ((currentAspect - targetAspect).abs() > 0.01 &&
+        working.width >= 8 &&
+        working.height >= 8) {
+      if (currentAspect > targetAspect) {
+        final cropH = working.height;
+        final cropW = math.max(1, (cropH * targetAspect).round()).clamp(1, working.width);
+        final offsetX = math.max(0, (working.width - cropW) ~/ 2);
+        working = img.copyCrop(
+          working,
+          x: offsetX,
+          y: 0,
+          width: cropW,
+          height: cropH,
+        );
+      } else {
+        final cropW = working.width;
+        final cropH = math.max(1, (cropW / targetAspect).round()).clamp(1, working.height);
+        final offsetY = math.max(0, (working.height - cropH) ~/ 2);
+        working = img.copyCrop(
+          working,
+          x: 0,
+          y: offsetY,
+          width: cropW,
+          height: cropH,
+        );
+      }
+    }
+
+    if (working.width > targetW || working.height > targetH) {
+      working = img.copyResize(
+        working,
+        width: targetW,
+        height: targetH,
+        interpolation: img.Interpolation.linear,
+      );
+    }
+  } else {
+    final longest = math.max(working.width, working.height);
+    if (longest > req.maxDimension) {
+      final scale = req.maxDimension / longest;
+      working = img.copyResize(
+        working,
+        width: math.max(1, (working.width * scale).round()),
+        height: math.max(1, (working.height * scale).round()),
+        interpolation: img.Interpolation.linear,
+      );
+    }
   }
 
   const prefix = 'data:image/jpeg;base64,';
