@@ -1,12 +1,13 @@
 name: Publish Static CDN (Cloudflare Pages)
 
 on:
-  schedule:
-    # Incremental sync every 3 hours (updatedAt with 5-minute overlap).
-    - cron: '0 */3 * * *'
-    # Lightweight weekly reconcile every Sunday 02:30 UTC (08:00 IST).
-    # NEVER downloads media full/thumb base64 blobs.
-    - cron: '30 2 * * 0'
+  # Schedule temporarily disabled until CDN testing is complete (manual dispatch only).
+  # schedule:
+  #   # Incremental sync every 3 hours (updatedAt with 5-minute overlap).
+  #   - cron: '0 */3 * * *'
+  #   # Lightweight weekly reconcile every Sunday 02:30 UTC (08:00 IST).
+  #   # NEVER downloads media full/thumb base64 blobs.
+  #   - cron: '30 2 * * 0'
   workflow_dispatch:
     inputs:
       reconcile:
