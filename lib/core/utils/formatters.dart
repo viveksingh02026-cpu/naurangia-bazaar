@@ -22,6 +22,23 @@ class AppFormatters {
     return _inrDecimal.format(price);
   }
 
+  /// Always formats with 2 decimal places (e.g. ₹275.00, ₹1,499.00) for home cards.
+  static String formatPriceWithDecimals(double price) {
+    return _inrDecimal.format(price);
+  }
+
+  /// Compact review count formatter (e.g. 1240 -> 1.2K+, 986 -> 986+).
+  static String formatReviewCount(int count) {
+    if (count >= 1000) {
+      final k = count / 1000.0;
+      final text = k == k.roundToDouble()
+          ? k.toInt().toString()
+          : k.toStringAsFixed(1);
+      return '${text}K+';
+    }
+    return '$count';
+  }
+
   static String formatRelativeTime(
     DateTime? dateTime, {
     String languageCode = 'en',

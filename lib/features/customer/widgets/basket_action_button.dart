@@ -210,7 +210,7 @@ class _BasketActionButtonState extends ConsumerState<BasketActionButton> {
         height: widget.compact ? 32 : 40,
         decoration: BoxDecoration(
           color: AppColors.primary,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           mainAxisSize:
@@ -267,7 +267,7 @@ class _BasketActionButtonState extends ConsumerState<BasketActionButton> {
           padding: EdgeInsets.symmetric(horizontal: widget.compact ? 12 : 16),
           minimumSize: Size.zero,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
         onPressed: _busy || outOfStock

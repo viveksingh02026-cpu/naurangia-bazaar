@@ -44,7 +44,7 @@ class CustomerGridProductCard extends StatelessWidget {
                       imageUrl: product.imageUrl,
                       width: double.infinity,
                       height: 88,
-                      borderRadius: 12,
+                      borderRadius: 16,
                       fallbackIcon: Icons.shopping_bag_outlined,
                     ),
                   ),
@@ -54,12 +54,12 @@ class CustomerGridProductCard extends StatelessWidget {
                       left: 6,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
+                          horizontal: 8,
                           vertical: 3,
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary,
-                          borderRadius: BorderRadius.circular(8),
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.greenGradient,
+                          borderRadius: BorderRadius.all(Radius.circular(999)),
                         ),
                         child: Text(
                           '$discount% ${strings.offLabel}',
@@ -77,12 +77,12 @@ class CustomerGridProductCard extends StatelessWidget {
                       left: 6,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+                          horizontal: 8,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           strings.lowestPrice,
@@ -129,9 +129,10 @@ class CustomerGridProductCard extends StatelessWidget {
                         Text(
                           AppFormatters.formatPrice(product.price),
                           style: const TextStyle(
-                            color: AppColors.primary,
+                            color: AppColors.textPrimary,
                             fontWeight: FontWeight.w900,
-                            fontSize: 15,
+                            fontSize: 16,
+                            letterSpacing: -0.2,
                           ),
                         ),
                         if (product.hasDiscount)
@@ -184,8 +185,9 @@ class CustomerProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final discount = product.discountPercent;
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -206,12 +208,12 @@ class CustomerProductCard extends StatelessWidget {
                       left: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
+                          horizontal: 6,
                           vertical: 2,
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary,
-                          borderRadius: BorderRadius.circular(6),
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.greenGradient,
+                          borderRadius: BorderRadius.all(Radius.circular(999)),
                         ),
                         child: Text(
                           '-$discount%',
@@ -255,7 +257,7 @@ class CustomerProductCard extends StatelessWidget {
                                   .titleMedium
                                   ?.copyWith(
                                     fontWeight: FontWeight.w900,
-                                    color: AppColors.primary,
+                                    color: AppColors.textPrimary,
                                   ),
                             ),
                             if (product.hasDiscount)
@@ -296,7 +298,7 @@ class CustomerProductCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -326,7 +328,7 @@ class CustomerProductCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.surfaceMuted,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               '$offerCount ${strings.storesOffering}',
@@ -494,7 +496,7 @@ class CustomerShopCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
-                      vertical: 4,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
                       color: shop.isOpen
@@ -502,15 +504,31 @@ class CustomerShopCard extends StatelessWidget {
                           : AppColors.redSoft,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(
-                      shop.isOpen ? strings.openNow : strings.closedNow,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: shop.isOpen
-                            ? AppColors.inStock
-                            : AppColors.red,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: shop.isOpen
+                                ? AppColors.inStock
+                                : AppColors.red,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          shop.isOpen ? strings.openNow : strings.closedNow,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: shop.isOpen
+                                ? AppColors.inStock
+                                : AppColors.red,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -550,6 +568,54 @@ class CustomerShopCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Standard section heading for the redesigned storefront:
+/// bold title on the left, optional text action on the right.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+    this.actionIcon,
+  });
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final IconData? actionIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+          ),
+        ),
+        if (actionLabel != null && onAction != null)
+          if (actionIcon != null)
+            TextButton.icon(
+              onPressed: onAction,
+              icon: Icon(actionIcon, size: 16),
+              label: Text(actionLabel!),
+            )
+          else
+            TextButton(
+              onPressed: onAction,
+              child: Text(actionLabel!),
+            ),
+      ],
     );
   }
 }

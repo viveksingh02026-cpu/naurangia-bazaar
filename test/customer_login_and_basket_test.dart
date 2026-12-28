@@ -174,7 +174,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Cart').last);
+    await tester.tap(find.byTooltip('Cart'));
     await tester.pumpAndSettle();
     expect(find.text('Sign in to use Cart & Orders'), findsOneWidget);
     expect(find.text('Sign In / Create Account'), findsOneWidget);
@@ -280,7 +280,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Navigate to Cart tab.
-    await tester.tap(find.text('Cart').last);
+    await tester.tap(find.byTooltip('Cart'));
     await tester.pumpAndSettle();
 
     expect(find.text('Fortune Mustard Oil'), findsOneWidget);
