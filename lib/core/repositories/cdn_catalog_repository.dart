@@ -132,7 +132,7 @@ class CdnShopSummary {
 
   Shop toShop(CdnCatalogRepository cdn) {
     final resolvedLogo = cdn.resolveUrl(
-      photoUrl.isNotEmpty ? photoUrl : thumbUrl,
+      thumbUrl.isNotEmpty ? thumbUrl : photoUrl,
     );
     final resolvedPoster = cdn.resolveUrl(posterUrl);
     return Shop(
@@ -229,7 +229,7 @@ class CdnProductSummary {
 
   Product toProduct(CdnCatalogRepository cdn) {
     final resolvedPhoto = cdn.resolveUrl(
-      photoUrl.isNotEmpty ? photoUrl : thumbUrl,
+      thumbUrl.isNotEmpty ? thumbUrl : photoUrl,
     );
     return Product(
       productId: productId,

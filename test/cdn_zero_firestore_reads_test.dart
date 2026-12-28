@@ -98,6 +98,26 @@ class _CountingFeedRepo extends FakeBazaarFeedRepository {
       tracker.fail('watchPublishedFeedByType');
 }
 
+class _CountingNotificationRepo extends FakeNotificationRepository {
+  _CountingNotificationRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<AppNotification>> watchUserNotifications({
+    required String uid,
+    required UserRole role,
+    String? shopId,
+  }) =>
+      tracker.fail('watchUserNotifications');
+}
+
+class _CountingTicketRepo extends FakeSupportTicketRepository {
+  _CountingTicketRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<SupportTicket>> watchUserTickets(String uid) =>
+      tracker.fail('watchUserTickets');
+}
+
 void main() {
   testWidgets(
       'USE_CDN_CATALOG=true serves Home, Area filter, Shops, Shop Detail, Product Detail, Search & Refresh with 0 Firestore reads',
@@ -109,12 +129,17 @@ void main() {
 
     final tracker = _ReadTracker();
     final requestedPaths = <String>[];
+    var downloadedBytes = 0;
 
-    http.Response jsonUtf8(Map<String, dynamic> body) => http.Response.bytes(
-          utf8.encode(jsonEncode(body)),
-          200,
-          headers: const {'content-type': 'application/json; charset=utf-8'},
-        );
+    http.Response jsonUtf8(Map<String, dynamic> body) {
+      final bytes = utf8.encode(jsonEncode(body));
+      downloadedBytes += bytes.length;
+      return http.Response.bytes(
+        bytes,
+        200,
+        headers: const {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
 
     final mockClient = MockClient((req) async {
       requestedPaths.add(req.url.path);
@@ -265,9 +290,9 @@ void main() {
           basketRepositoryProvider.overrideWithValue(FakeBasketRepository()),
           orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
           notificationRepositoryProvider
-              .overrideWithValue(FakeNotificationRepository()),
+              .overrideWithValue(_CountingNotificationRepo(tracker)),
           supportTicketRepositoryProvider
-              .overrideWithValue(FakeSupportTicketRepository()),
+              .overrideWithValue(_CountingTicketRepo(tracker)),
           firebaseAuthStateProvider
               .overrideWith((ref) => Stream<User?>.value(null)),
           currentUserProfileProvider
@@ -379,5 +404,8 @@ void main() {
     );
 
     expect(tracker.count, 0);
+    // Initial cold JSON load for 2 areas + 2 shops: 5 JSON requests, ~1 KB total.
+    expect(requestedPaths.length, greaterThanOrEqualTo(5));
+    expect(downloadedBytes, greaterThan(0));
   });
 }

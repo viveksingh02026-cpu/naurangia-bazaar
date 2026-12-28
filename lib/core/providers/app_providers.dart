@@ -154,6 +154,11 @@ final userNotificationsProvider = StreamProvider<List<AppNotification>>((ref) {
   if (profile == null || !profile.isActive) {
     return Stream<List<AppNotification>>.value(const <AppNotification>[]);
   }
+  if (ref.watch(useCdnCatalogProvider) &&
+      !ref.watch(enableOrdersProvider) &&
+      profile.isCustomer) {
+    return Stream<List<AppNotification>>.value(const <AppNotification>[]);
+  }
   return ref.watch(notificationRepositoryProvider).watchUserNotifications(
         uid: profile.uid,
         role: profile.role,

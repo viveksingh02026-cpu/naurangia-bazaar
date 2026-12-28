@@ -127,7 +127,9 @@ Future<void> showBazaarImagePreviewDialog(
   required String title,
   String? subtitle,
 }) async {
-  if (imageUrl.trim().isEmpty) return;
+  final trimmed = imageUrl.trim();
+  if (trimmed.isEmpty) return;
+  final fullResUrl = trimmed.replaceFirst('/images/thumb/', '/images/full/');
   await showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -187,7 +189,7 @@ Future<void> showBazaarImagePreviewDialog(
                     maxScale: 4,
                     child: Center(
                       child: BazaarImage(
-                        imageUrl: imageUrl,
+                        imageUrl: fullResUrl,
                         fit: BoxFit.contain,
                         borderRadius: 0,
                         fallbackIcon: Icons.broken_image_outlined,

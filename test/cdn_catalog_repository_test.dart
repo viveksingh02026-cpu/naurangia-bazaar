@@ -130,4 +130,32 @@ void main() {
     await repo.fetchShopCatalog('shopA');
     expect(networkCalls, 2);
   });
+
+  test('toShop and toProduct prefer lightweight thumbUrl over full photoUrl for cards', () {
+    final repo = CdnCatalogRepository(
+      baseUrl: 'https://naurangia-bazaar.pages.dev',
+    );
+    const shopSummary = CdnShopSummary(
+      shopId: 'shop-1',
+      areaId: 'naurangia',
+      areaName: 'Naurangia',
+      name: 'Verma Kirana',
+      photoUrl: '/images/full/shop_1_logo.jpg',
+      thumbUrl: '/images/thumb/shop_1_logo.jpg',
+      posterUrl: '/images/full/shop_1_poster.jpg',
+    );
+    final shop = shopSummary.toShop(repo);
+    expect(shop.imageUrl, 'https://naurangia-bazaar.pages.dev/images/thumb/shop_1_logo.jpg');
+    expect(shop.posterUrl, 'https://naurangia-bazaar.pages.dev/images/full/shop_1_poster.jpg');
+
+    const prodSummary = CdnProductSummary(
+      productId: 'p-1',
+      shopId: 'shop-1',
+      name: 'Mustard Oil',
+      photoUrl: '/images/full/prod_1.jpg',
+      thumbUrl: '/images/thumb/prod_1.jpg',
+    );
+    final prod = prodSummary.toProduct(repo);
+    expect(prod.imageUrl, 'https://naurangia-bazaar.pages.dev/images/thumb/prod_1.jpg');
+  });
 }
