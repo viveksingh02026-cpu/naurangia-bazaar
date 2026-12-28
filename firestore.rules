@@ -67,64 +67,247 @@ service cloud.firestore {
         && request.auth.token.get('email_verified', false) == true;
     }
 
+    function isActiveUserDoc(u) {
+      return u.get('isActive', false) == true
+        && u.get('adminStatus', 'active') != 'suspended';
+    }
+
     function isActiveUser() {
-      return userExists()
-        && userData().get('isActive', false) == true
-        && userData().get('adminStatus', 'active') != 'suspended';
+      return userExists() && isActiveUserDoc(userData());
+    }
+
+    function isSuperAdminUser(u) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') == 'super_admin'
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+        );
     }
 
     function isSuperAdmin() {
       return isBootstrapSuperAdmin()
-        || (
-          isActiveUser()
-          && (
-            userData().get('role', '') == 'super_admin'
-            || (
-              userData().get('email', '') is string
-              && userData().get('email', '').lower() == 'viveksingh02026@gmail.com'
-            )
+        || (userExists() && isSuperAdminUser(userData()));
+    }
+
+    function isSubAdminUser(u) {
+      return isActiveUserDoc(u)
+        && u.get('role', '') in ['sub_admin', 'admin'];
+    }
+
+    function isSubAdmin() {
+      return userExists() && isSubAdminUser(userData());
+    }
+
+    function isSubOrSuperAdminUser(u) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') in ['super_admin', 'sub_admin', 'admin']
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+        );
+    }
+
+    function isSubOrSuperAdmin() {
+      return isBootstrapSuperAdmin()
+        || (userExists() && isSubOrSuperAdminUser(userData()));
+    }
+
+    function isAreaManagerUser(u) {
+      return isActiveUserDoc(u)
+        && u.get('role', '') == 'area_manager';
+    }
+
+    function isAreaManager() {
+      return userExists() && isAreaManagerUser(userData());
+    }
+
+    function isAdminUser(u) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') in ['super_admin', 'sub_admin', 'area_manager', 'admin']
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+        );
+    }
+
+    function isAdmin() {
+      return isBootstrapSuperAdmin()
+        || (userExists() && isAdminUser(userData()));
+    }
+
+    function isAreaInAssignedList(areaId, areas) {
+      return areaId is string
+        && areaId.size() > 0
+        && areas is list
+        && (areaId in areas);
+    }
+
+    function hasPermissionUser(u, perm) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') == 'super_admin'
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+          || (
+            u.get('role', '') == 'admin'
+            && (!('permissions' in u) || (u.get('permissions', {}) is map && u.get('permissions', {}).get(perm, false) == true))
+          )
+          || (
+            u.get('role', '') in ['sub_admin', 'area_manager']
+            && u.get('permissions', {}) is map
+            && u.get('permissions', {}).get(perm, false) == true
           )
         );
     }
 
-    function isSubAdmin() {
-      return isActiveUser()
-        && userData().get('role', '') in ['sub_admin', 'admin'];
-    }
-
-    function isAreaManager() {
-      return isActiveUser()
-        && userData().get('role', '') == 'area_manager';
-    }
-
-    function isAdmin() {
-      return isSuperAdmin() || isSubAdmin() || isAreaManager();
-    }
-
     function hasPermission(perm) {
-      return isSuperAdmin()
-        || (
-          isActiveUser()
-          && userData().get('role', '') == 'admin'
-          && !('permissions' in userData())
-        )
-        || (
-          (isSubAdmin() || isAreaManager())
-          && userData().get('permissions', {}) is map
-          && userData().get('permissions', {}).get(perm, false) == true
+      return isBootstrapSuperAdmin()
+        || (userExists() && hasPermissionUser(userData(), perm));
+    }
+
+    function hasSubAdminPermissionUser(u, perm) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') == 'super_admin'
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+          || (
+            u.get('role', '') == 'admin'
+            && (!('permissions' in u) || (u.get('permissions', {}) is map && u.get('permissions', {}).get(perm, false) == true))
+          )
+          || (
+            u.get('role', '') == 'sub_admin'
+            && u.get('permissions', {}) is map
+            && u.get('permissions', {}).get(perm, false) == true
+          )
+        );
+    }
+
+    function hasSubAdminPermission(perm) {
+      return isBootstrapSuperAdmin()
+        || (userExists() && hasSubAdminPermissionUser(userData(), perm));
+    }
+
+    function isSubAdminWithPermUser(u, perm) {
+      return isActiveUserDoc(u)
+        && (
+          (
+            u.get('role', '') == 'admin'
+            && (!('permissions' in u) || (u.get('permissions', {}) is map && u.get('permissions', {}).get(perm, false) == true))
+          )
+          || (
+            u.get('role', '') == 'sub_admin'
+            && u.get('permissions', {}) is map
+            && u.get('permissions', {}).get(perm, false) == true
+          )
+        );
+    }
+
+    function isSubAdminWithPerm(perm) {
+      return userExists() && isSubAdminWithPermUser(userData(), perm);
+    }
+
+    function canAccessAreaUser(u, areaId) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') in ['super_admin', 'sub_admin', 'admin']
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+          || (
+            u.get('role', '') == 'area_manager'
+            && isAreaInAssignedList(areaId, u.get('assignedAreas', []))
+          )
         );
     }
 
     function canAccessArea(areaId) {
-      return isSuperAdmin()
-        || isSubAdmin()
-        || (
-          isAreaManager()
-          && areaId is string
-          && areaId.size() > 0
-          && userData().get('assignedAreas', []) is list
-          && (areaId in userData().get('assignedAreas', []))
+      return isBootstrapSuperAdmin()
+        || (userExists() && canAccessAreaUser(userData(), areaId));
+    }
+
+    function hasAreaPermissionUser(u, perm, areaId) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') == 'super_admin'
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+          || (
+            u.get('role', '') == 'admin'
+            && (!('permissions' in u) || (u.get('permissions', {}) is map && u.get('permissions', {}).get(perm, false) == true))
+          )
+          || (
+            u.get('role', '') == 'sub_admin'
+            && u.get('permissions', {}) is map
+            && u.get('permissions', {}).get(perm, false) == true
+          )
+          || (
+            u.get('role', '') == 'area_manager'
+            && isAreaInAssignedList(areaId, u.get('assignedAreas', []))
+            && u.get('permissions', {}) is map
+            && u.get('permissions', {}).get(perm, false) == true
+          )
         );
+    }
+
+    function hasAreaPermission(perm, areaId) {
+      return isBootstrapSuperAdmin()
+        || (userExists() && hasAreaPermissionUser(userData(), perm, areaId));
+    }
+
+    function hasDualAreaPermissionUser(u, perm, areaId1, areaId2) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') == 'super_admin'
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+          || (
+            u.get('role', '') == 'admin'
+            && (!('permissions' in u) || (u.get('permissions', {}) is map && u.get('permissions', {}).get(perm, false) == true))
+          )
+          || (
+            u.get('role', '') == 'sub_admin'
+            && u.get('permissions', {}) is map
+            && u.get('permissions', {}).get(perm, false) == true
+          )
+          || (
+            u.get('role', '') == 'area_manager'
+            && isAreaInAssignedList(areaId1, u.get('assignedAreas', []))
+            && isAreaInAssignedList(areaId2, u.get('assignedAreas', []))
+            && u.get('permissions', {}) is map
+            && u.get('permissions', {}).get(perm, false) == true
+          )
+        );
+    }
+
+    function hasDualAreaPermission(perm, areaId1, areaId2) {
+      return isBootstrapSuperAdmin()
+        || (userExists() && hasDualAreaPermissionUser(userData(), perm, areaId1, areaId2));
+    }
+
+    function isAreaManagerForAreaUser(u, areaId) {
+      return isActiveUserDoc(u)
+        && u.get('role', '') == 'area_manager'
+        && isAreaInAssignedList(areaId, u.get('assignedAreas', []));
+    }
+
+    function isAreaManagerForArea(areaId) {
+      return userExists() && isAreaManagerForAreaUser(userData(), areaId);
+    }
+
+    function isAreaManagerWithAreaPermUser(u, perm, areaId) {
+      return isAreaManagerForAreaUser(u, areaId)
+        && u.get('permissions', {}) is map
+        && u.get('permissions', {}).get(perm, false) == true;
+    }
+
+    function isAreaManagerWithAreaPerm(perm, areaId) {
+      return userExists() && isAreaManagerWithAreaPermUser(userData(), perm, areaId);
+    }
+
+    function isAreaManagerWithAreaPermDualUser(u, perm, areaId1, areaId2) {
+      return isActiveUserDoc(u)
+        && u.get('role', '') == 'area_manager'
+        && isAreaInAssignedList(areaId1, u.get('assignedAreas', []))
+        && isAreaInAssignedList(areaId2, u.get('assignedAreas', []))
+        && u.get('permissions', {}) is map
+        && u.get('permissions', {}).get(perm, false) == true;
+    }
+
+    function isAreaManagerWithAreaPermDual(perm, areaId1, areaId2) {
+      return userExists() && isAreaManagerWithAreaPermDualUser(userData(), perm, areaId1, areaId2);
     }
 
     function isActiveAccountUser() {
@@ -444,17 +627,10 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function canAccessProduct(data) {
-      return isSuperAdmin()
-        || isSubAdmin()
-        || (
-          isAreaManager()
-          && (
-            data.get('areaId', '') != ''
-              ? canAccessArea(data.areaId)
-              : (shopExists(data.shopId) && canAccessArea(shopData(data.shopId).get('areaId', '')))
-          )
-        );
+    function productAreaId(data) {
+      return data.get('areaId', '') != ''
+        ? data.areaId
+        : (shopExists(data.shopId) ? shopData(data.shopId).get('areaId', '') : '');
     }
 
     function isAutoApproveProductsEnabled() {
@@ -824,31 +1000,69 @@ service cloud.firestore {
         && d.recipientUid == ord.customerUid;
     }
 
+    function canAdminCreateNotificationUser(u, d) {
+      return isActiveUserDoc(u)
+        && (
+          u.get('role', '') == 'super_admin'
+          || (u.get('email', '') is string && u.get('email', '').lower() == 'viveksingh02026@gmail.com')
+          || (
+            u.get('role', '') in ['sub_admin', 'admin']
+            && (
+              (u.get('role', '') == 'admin' && !('permissions' in u))
+              || (
+                u.get('permissions', {}) is map
+                && (
+                  u.get('permissions', {}).get('canSendNotifications', false) == true
+                  || (
+                    d.type == 'approval'
+                    && (
+                      u.get('permissions', {}).get('canApproveShops', false) == true
+                      || u.get('permissions', {}).get('canApproveProducts', false) == true
+                    )
+                  )
+                  || (
+                    d.type == 'order'
+                    && u.get('permissions', {}).get('canManageOrders', false) == true
+                  )
+                )
+              )
+            )
+          )
+          || (
+            u.get('role', '') == 'area_manager'
+            && d.shopId is string
+            && u.get('permissions', {}) is map
+            && (
+              (
+                d.type == 'approval'
+                && (
+                  u.get('permissions', {}).get('canApproveShops', false) == true
+                  || u.get('permissions', {}).get('canApproveProducts', false) == true
+                )
+              )
+              || (
+                d.type == 'order'
+                && u.get('permissions', {}).get('canManageOrders', false) == true
+              )
+            )
+            && shopExists(d.shopId)
+            && isAreaInAssignedList(shopData(d.shopId).get('areaId', ''), u.get('assignedAreas', []))
+          )
+        );
+    }
+
+    function canAdminCreateNotification(d) {
+      return isBootstrapSuperAdmin()
+        || (userExists() && canAdminCreateNotificationUser(userData(), d));
+    }
+
     function isValidNotificationCreate(notificationId) {
       let d = request.resource.data;
       return d.createdAt == request.time
         && d.isRead == false
         && isValidNotification(d, notificationId)
         && (
-          isSuperAdmin()
-          || (
-            isSubAdmin()
-            && (
-              hasPermission('canSendNotifications')
-              || (d.type == 'approval' && (hasPermission('canApproveShops') || hasPermission('canApproveProducts')))
-              || (d.type == 'order' && hasPermission('canManageOrders'))
-            )
-          )
-          || (
-            isAreaManager()
-            && d.shopId is string
-            && shopExists(d.shopId)
-            && canAccessArea(shopData(d.shopId).get('areaId', ''))
-            && (
-              (d.type == 'approval' && (hasPermission('canApproveShops') || hasPermission('canApproveProducts')))
-              || (d.type == 'order' && hasPermission('canManageOrders'))
-            )
-          )
+          canAdminCreateNotification(d)
           || (
             isAuthenticated()
             && d.type == 'approval'
@@ -1189,45 +1403,20 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isOwner(userId)
-        || isSuperAdmin()
-        || isSubAdmin()
+        || isSubOrSuperAdmin()
         || (
-          isAreaManager()
-          && resource != null
+          resource != null
           && resource.data.get('role', '') == 'seller'
           && resource.data.get('shopId', null) is string
           && shopExists(resource.data.shopId)
-          && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
+          && isAreaManagerForArea(shopData(resource.data.shopId).get('areaId', ''))
         );
       allow list: if isSuperAdmin();
       allow create: if isAuthenticated()
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && isValidUser(request.resource.data, userId)
         && (
-          isSuperAdmin()
-          || (
-            isSubAdmin()
-            && hasPermission('canApproveShops')
-            && request.resource.data.role in ['seller', 'customer']
-            && request.resource.data.email.lower() != 'viveksingh02026@gmail.com'
-            && !('adminStatus' in request.resource.data)
-            && !('permissions' in request.resource.data)
-            && !('assignedAreas' in request.resource.data)
-          )
-          || (
-            isAreaManager()
-            && hasPermission('canApproveShops')
-            && request.resource.data.role == 'seller'
-            && request.resource.data.email.lower() != 'viveksingh02026@gmail.com'
-            && !('adminStatus' in request.resource.data)
-            && !('permissions' in request.resource.data)
-            && !('assignedAreas' in request.resource.data)
-            && request.resource.data.get('shopId', null) is string
-            && shopExists(request.resource.data.shopId)
-            && canAccessArea(shopData(request.resource.data.shopId).get('areaId', ''))
-          )
-          || (
+          (
             isOwner(userId)
             && request.resource.data.role == 'customer'
             && request.resource.data.isActive == true
@@ -1259,43 +1448,34 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/shops/$(request.resource.data.shopId)).data.isActive == true
             && getAfter(/databases/$(database)/documents/shops/$(request.resource.data.shopId)).data.verificationStatus == 'pending'
           )
-        );
+          || isSuperAdmin()
+          || (
+            isSubAdminWithPerm('canApproveShops')
+            && request.resource.data.role in ['seller', 'customer']
+            && request.resource.data.email.lower() != 'viveksingh02026@gmail.com'
+            && !('adminStatus' in request.resource.data)
+            && !('permissions' in request.resource.data)
+            && !('assignedAreas' in request.resource.data)
+          )
+          || (
+            request.resource.data.role == 'seller'
+            && request.resource.data.email.lower() != 'viveksingh02026@gmail.com'
+            && !('adminStatus' in request.resource.data)
+            && !('permissions' in request.resource.data)
+            && !('assignedAreas' in request.resource.data)
+            && request.resource.data.get('shopId', null) is string
+            && shopExists(request.resource.data.shopId)
+            && isAreaManagerWithAreaPerm('canApproveShops', shopData(request.resource.data.shopId).get('areaId', ''))
+          )
+        )
+        && isValidUser(request.resource.data, userId);
       allow update: if isAuthenticated()
         && resource != null
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['uid', 'createdAt'])
-        && isValidUser(request.resource.data, userId)
         && passesSuperAdminSelfLockoutGuard(userId)
         && (
-          isSuperAdmin()
-          || (
-            isSubAdmin()
-            && hasPermission('canApproveShops')
-            && resource.data.role in ['seller', 'customer']
-            && request.resource.data.role in ['seller', 'customer']
-            && resource.data.get('email', '').lower() != 'viveksingh02026@gmail.com'
-            && areImmutableFieldsUnchanged(['email', 'adminStatus', 'permissions', 'assignedAreas'])
-          )
-          || (
-            isAreaManager()
-            && hasPermission('canApproveShops')
-            && resource.data.role == 'seller'
-            && request.resource.data.role == 'seller'
-            && areImmutableFieldsUnchanged(['email', 'role', 'adminStatus', 'permissions', 'assignedAreas'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive', 'verificationStatus', 'shopId', 'updatedAt'])
-            && request.resource.data.get('shopId', null) is string
-            && shopExists(request.resource.data.shopId)
-            && canAccessArea(shopData(request.resource.data.shopId).get('areaId', ''))
-            && (
-              !('shopId' in resource.data)
-              || resource.data.shopId == null
-              || (
-                shopExists(resource.data.shopId)
-                && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
-              )
-            )
-          )
-          || (
+          (
             isOwner(userId)
             && resource.data.isActive == true
             && areImmutableFieldsUnchanged([
@@ -1303,7 +1483,33 @@ service cloud.firestore {
               'requestedShopId', 'adminStatus', 'permissions', 'assignedAreas'
             ])
           )
-        );
+          || isSuperAdmin()
+          || (
+            resource.data.role in ['seller', 'customer']
+            && request.resource.data.role in ['seller', 'customer']
+            && resource.data.get('email', '').lower() != 'viveksingh02026@gmail.com'
+            && areImmutableFieldsUnchanged(['email', 'adminStatus', 'permissions', 'assignedAreas'])
+            && isSubAdminWithPerm('canApproveShops')
+          )
+          || (
+            resource.data.role == 'seller'
+            && request.resource.data.role == 'seller'
+            && areImmutableFieldsUnchanged(['email', 'role', 'adminStatus', 'permissions', 'assignedAreas'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive', 'verificationStatus', 'shopId', 'updatedAt'])
+            && request.resource.data.get('shopId', null) is string
+            && shopExists(request.resource.data.shopId)
+            && isAreaManagerWithAreaPerm('canApproveShops', shopData(request.resource.data.shopId).get('areaId', ''))
+            && (
+              !('shopId' in resource.data)
+              || resource.data.shopId == null
+              || (
+                shopExists(resource.data.shopId)
+                && isAreaManagerForArea(shopData(resource.data.shopId).get('areaId', ''))
+              )
+            )
+          )
+        )
+        && isValidUser(request.resource.data, userId);
       allow delete: if false;
 
       match /basket/{productId} {
@@ -1329,13 +1535,10 @@ service cloud.firestore {
     }
 
     match /shops/{shopId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (
+      allow get: if (
           resource != null
           && (
-            (isAreaManager() && canAccessArea(resource.data.get('areaId', '')))
-            || (resource.data.isApproved == true && resource.data.isActive == true)
+            (resource.data.isApproved == true && resource.data.isActive == true)
             || (
               isAuthenticated()
               && userExists()
@@ -1343,24 +1546,18 @@ service cloud.firestore {
               && userData().get('shopId', '') == shopId
               && resource.data.get('sellerUid', null) == request.auth.uid
             )
+            || isAreaManagerForArea(resource.data.get('areaId', ''))
           )
-        );
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
-        || (isAreaManager() && canAccessArea(resource.data.get('areaId', '')))
-        || (resource.data.isApproved == true && resource.data.isActive == true)
-        || (isActiveSellerForShop(shopId) && ('sellerUid' in resource.data) && resource.data.sellerUid == request.auth.uid);
+        )
+        || isSubOrSuperAdmin();
+      allow list: if (resource.data.isApproved == true && resource.data.isActive == true)
+        || (isActiveSellerForShop(shopId) && ('sellerUid' in resource.data) && resource.data.sellerUid == request.auth.uid)
+        || isSubOrSuperAdmin()
+        || isAreaManagerForArea(resource.data.get('areaId', ''));
       allow create: if request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canApproveShops'))
-          || (
-            isAreaManager()
-            && hasPermission('canApproveShops')
-            && canAccessArea(request.resource.data.get('areaId', ''))
-          )
-          || (
+          (
             isAuthenticated()
             && !userExists()
             && request.resource.data.get('sellerUid', null) == request.auth.uid
@@ -1377,66 +1574,45 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.shopId == shopId
             && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.verificationStatus == 'pending'
           )
+          || hasAreaPermission('canApproveShops', request.resource.data.get('areaId', ''))
         )
         && isValidShop(request.resource.data, shopId);
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['shopId', 'createdAt'])
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canApproveShops'))
-          || (
-            isAreaManager()
-            && hasPermission('canApproveShops')
-            && canAccessArea(resource.data.get('areaId', ''))
-            && canAccessArea(request.resource.data.get('areaId', ''))
-          )
-          || (
-            hasPermission('canManageSellerOverrides')
-            && canAccessArea(resource.data.get('areaId', ''))
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'storefrontPaused', 'disabledActions', 'updatedAt'
-            ])
-          )
-          || (
-            isAssignedShopSeller(shopId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'phone', 'whatsapp', 'address', 'landmark', 'description',
               'openingHours', 'imageUrl', 'posterUrl', 'isOpen',
               'areaId', 'areaName', 'categoryId', 'categoryName', 'upiId', 'upiQrUrl',
               'updatedAt'
             ])
+            && isAssignedShopSeller(shopId)
           )
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'storefrontPaused', 'disabledActions', 'updatedAt'
+            ])
+            && hasAreaPermission('canManageSellerOverrides', resource.data.get('areaId', ''))
+          )
+          || hasDualAreaPermission('canApproveShops', resource.data.get('areaId', ''), request.resource.data.get('areaId', ''))
         )
         && isValidShop(request.resource.data, shopId);
-      allow delete: if isSuperAdmin() || (isSubAdmin() && hasPermission('canApproveShops'));
+      allow delete: if hasSubAdminPermission('canApproveShops');
 
       match /private/{docId} {
         allow get: if docId == 'verification' && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canApproveShops'))
-          || (
-            isAreaManager()
-            && hasPermission('canApproveShops')
-            && shopExists(shopId)
-            && canAccessArea(shopData(shopId).get('areaId', ''))
-          )
-          || (isAuthenticated() && shopExists(shopId) && shopData(shopId).get('sellerUid', null) == request.auth.uid)
+          (isAuthenticated() && shopExists(shopId) && shopData(shopId).get('sellerUid', null) == request.auth.uid)
+          || hasSubAdminPermission('canApproveShops')
+          || (shopExists(shopId) && isAreaManagerWithAreaPerm('canApproveShops', shopData(shopId).get('areaId', '')))
         );
-        allow list: if isSuperAdmin() || isSubAdmin();
+        allow list: if isSubOrSuperAdmin();
         allow create: if docId == 'verification'
           && request.resource.data.updatedAt == request.time
           && isValidShopVerification(request.resource.data, shopId)
           && (
-            isSuperAdmin()
-            || (isSubAdmin() && hasPermission('canApproveShops'))
-            || (
-              isAreaManager()
-              && hasPermission('canApproveShops')
-              && shopExists(shopId)
-              && canAccessArea(shopData(shopId).get('areaId', ''))
-            )
-            || (
+            (
               isAuthenticated()
               && request.resource.data.get('sellerUid', null) == request.auth.uid
               && request.resource.data.rejectionReason == ''
@@ -1444,32 +1620,25 @@ service cloud.firestore {
               && getAfter(/databases/$(database)/documents/shops/$(shopId)).data.sellerUid == request.auth.uid
               && getAfter(/databases/$(database)/documents/shops/$(shopId)).data.isApproved == false
             )
+            || hasSubAdminPermission('canApproveShops')
+            || (shopExists(shopId) && isAreaManagerWithAreaPerm('canApproveShops', shopData(shopId).get('areaId', '')))
           );
         allow update: if docId == 'verification'
-          && (
-            isSuperAdmin()
-            || (isSubAdmin() && hasPermission('canApproveShops'))
-            || (
-              isAreaManager()
-              && hasPermission('canApproveShops')
-              && shopExists(shopId)
-              && canAccessArea(shopData(shopId).get('areaId', ''))
-            )
-          )
           && request.resource.data.updatedAt == request.time
-          && isValidShopVerification(request.resource.data, shopId);
-        allow delete: if isSuperAdmin() || (isSubAdmin() && hasPermission('canApproveShops'));
+          && isValidShopVerification(request.resource.data, shopId)
+          && (
+            hasSubAdminPermission('canApproveShops')
+            || (shopExists(shopId) && isAreaManagerWithAreaPerm('canApproveShops', shopData(shopId).get('areaId', '')))
+          );
+        allow delete: if hasSubAdminPermission('canApproveShops');
       }
     }
 
     match /products/{productId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (
+      allow get: if (
           resource != null
           && (
-            (isAreaManager() && canAccessProduct(resource.data))
-            || (
+            (
               resource.data.isActive == true
               && resource.data.isModeratedBlocked == false
               && resource.data.shopPublic == true
@@ -1479,31 +1648,24 @@ service cloud.firestore {
               && shopData(resource.data.shopId).isActive == true
             )
             || isAssignedShopSeller(resource.data.shopId)
+            || isAreaManagerForArea(productAreaId(resource.data))
           )
-        );
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
-        || (isAreaManager() && canAccessArea(resource.data.get('areaId', '')))
-        || (
+        )
+        || isSubOrSuperAdmin();
+      allow list: if (
           resource.data.isActive == true
           && resource.data.isModeratedBlocked == false
           && resource.data.shopPublic == true
           && resource.data.approvalStatus == 'approved'
         )
-        || isAssignedShopSeller(resource.data.shopId);
+        || isAssignedShopSeller(resource.data.shopId)
+        || isSubOrSuperAdmin()
+        || isAreaManagerForArea(resource.data.get('areaId', ''));
       allow create: if request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && isValidProduct(request.resource.data, productId)
         && shopExists(request.resource.data.shopId)
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canApproveProducts'))
-          || (
-            isAreaManager()
-            && hasPermission('canApproveProducts')
-            && canAccessProduct(request.resource.data)
-          )
-          || (
+          (
             isAssignedShopSeller(request.resource.data.shopId)
             && request.resource.data.isModeratedBlocked == false
             && request.resource.data.shopPublic == true
@@ -1519,21 +1681,15 @@ service cloud.firestore {
             && !('aiSourceJobId' in request.resource.data)
             && !('aiSourceItemId' in request.resource.data)
           )
-        );
+          || hasSubAdminPermission('canApproveProducts')
+          || isAreaManagerWithAreaPerm('canApproveProducts', productAreaId(request.resource.data))
+        )
+        && isValidProduct(request.resource.data, productId);
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['productId', 'shopId', 'createdAt'])
-        && isValidProduct(request.resource.data, productId)
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canApproveProducts'))
-          || (
-            isAreaManager()
-            && hasPermission('canApproveProducts')
-            && canAccessProduct(resource.data)
-            && canAccessProduct(request.resource.data)
-          )
-          || (
+          (
             isAssignedShopSeller(resource.data.shopId)
             && areImmutableFieldsUnchanged([
               'isModeratedBlocked', 'shopPublic', 'isFeatured', 'orderCount',
@@ -1553,144 +1709,109 @@ service cloud.firestore {
               )
             )
           )
-        );
+          || hasSubAdminPermission('canApproveProducts')
+          || isAreaManagerWithAreaPermDual('canApproveProducts', productAreaId(resource.data), productAreaId(request.resource.data))
+        )
+        && isValidProduct(request.resource.data, productId);
       allow delete: if resource != null
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canApproveProducts'))
-          || (
-            isAreaManager()
-            && hasPermission('canApproveProducts')
-            && canAccessProduct(resource.data)
-          )
-          || isAssignedShopSeller(resource.data.shopId)
+          isAssignedShopSeller(resource.data.shopId)
+          || hasSubAdminPermission('canApproveProducts')
+          || isAreaManagerWithAreaPerm('canApproveProducts', productAreaId(resource.data))
         );
     }
 
     match /areas/{areaId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (isAreaManager() && canAccessArea(areaId))
-        || (resource != null && resource.data.isActive == true);
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
-        || (isAreaManager() && canAccessArea(resource.data.get('areaId', '')))
-        || resource.data.isActive == true;
-      allow create: if (isSuperAdmin() || (isSubAdmin() && hasPermission('canManageAreas')))
+      allow get: if (resource != null && resource.data.isActive == true)
+        || isSubOrSuperAdmin()
+        || isAreaManagerForArea(areaId);
+      allow list: if resource.data.isActive == true
+        || isSubOrSuperAdmin()
+        || isAreaManagerForArea(resource.data.get('areaId', ''));
+      allow create: if hasSubAdminPermission('canManageAreas')
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && isValidArea(request.resource.data, areaId);
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['areaId', 'createdAt'])
-        && isValidArea(request.resource.data, areaId)
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canManageAreas'))
+          hasSubAdminPermission('canManageAreas')
           || (
-            hasPermission('canManageAreaOverrides')
-            && canAccessArea(areaId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'bannerEnabled', 'deliveryEnabled', 'ordersEnabled', 'customNotice', 'updatedAt'
             ])
+            && hasAreaPermission('canManageAreaOverrides', areaId)
           )
-        );
-      allow delete: if isSuperAdmin() || (isSubAdmin() && hasPermission('canManageAreas'));
+        )
+        && isValidArea(request.resource.data, areaId);
+      allow delete: if hasSubAdminPermission('canManageAreas');
     }
 
     match /banners/{bannerId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (
+      allow get: if (
           resource != null
           && (
             resource.data.isActive == true
-            || (isAreaManager() && canAccessArea(resource.data.get('areaId', '')))
+            || isAreaManagerForArea(resource.data.get('areaId', ''))
           )
-        );
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
-        || (isAreaManager() && canAccessArea(resource.data.get('areaId', '')))
-        || resource.data.isActive == true;
+        )
+        || isSubOrSuperAdmin();
+      allow list: if resource.data.isActive == true
+        || isSubOrSuperAdmin()
+        || isAreaManagerForArea(resource.data.get('areaId', ''));
       allow create: if request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && isValidBanner(request.resource.data, bannerId)
-        && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canManageBanners'))
-          || (
-            isAreaManager()
-            && hasPermission('canManageBanners')
-            && canAccessArea(request.resource.data.get('areaId', ''))
-          )
-        );
+        && hasAreaPermission('canManageBanners', request.resource.data.get('areaId', ''))
+        && isValidBanner(request.resource.data, bannerId);
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['bannerId', 'createdAt'])
-        && isValidBanner(request.resource.data, bannerId)
-        && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canManageBanners'))
-          || (
-            isAreaManager()
-            && hasPermission('canManageBanners')
-            && canAccessArea(resource.data.get('areaId', ''))
-            && canAccessArea(request.resource.data.get('areaId', ''))
-          )
-        );
+        && hasDualAreaPermission('canManageBanners', resource.data.get('areaId', ''), request.resource.data.get('areaId', ''))
+        && isValidBanner(request.resource.data, bannerId);
       allow delete: if resource != null
-        && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canManageBanners'))
-          || (
-            isAreaManager()
-            && hasPermission('canManageBanners')
-            && canAccessArea(resource.data.get('areaId', ''))
-          )
-        );
+        && hasAreaPermission('canManageBanners', resource.data.get('areaId', ''));
     }
 
     match /categories/{categoryId} {
-      allow get: if isAdmin() || (resource != null && resource.data.isActive == true);
-      allow list: if isAdmin() || resource.data.isActive == true;
-      allow create: if (isSuperAdmin() || (isSubAdmin() && hasPermission('canManageCategories')))
+      allow get: if (resource != null && resource.data.isActive == true) || isAdmin();
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if hasSubAdminPermission('canManageCategories')
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && isValidCategory(request.resource.data, categoryId);
       allow update: if resource != null
-        && (isSuperAdmin() || (isSubAdmin() && hasPermission('canManageCategories')))
+        && hasSubAdminPermission('canManageCategories')
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['categoryId', 'createdAt'])
         && isValidCategory(request.resource.data, categoryId);
-      allow delete: if isSuperAdmin() || (isSubAdmin() && hasPermission('canManageCategories'));
+      allow delete: if hasSubAdminPermission('canManageCategories');
     }
 
     match /orders/{orderId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (
+      allow get: if (
           resource != null
           && (
-            (isAreaManager() && canAccessArea(resource.data.get('deliveryAreaId', '')))
-            || (
+            (
               isAuthenticated()
               && (
                 resource.data.customerUid == request.auth.uid
                 || isAssignedShopSeller(resource.data.shopId)
               )
             )
+            || isAreaManagerForArea(resource.data.get('deliveryAreaId', ''))
           )
-        );
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
-        || (isAreaManager() && canAccessArea(resource.data.get('deliveryAreaId', '')))
-        || (
+        )
+        || isSubOrSuperAdmin();
+      allow list: if (
           isAuthenticated()
           && (
             resource.data.customerUid == request.auth.uid
             || isAssignedShopSeller(resource.data.shopId)
           )
-        );
+        )
+        || isSubOrSuperAdmin()
+        || isAreaManagerForArea(resource.data.get('deliveryAreaId', ''));
       allow create: if isValidOrderCreate(orderId);
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
@@ -1700,17 +1821,9 @@ service cloud.firestore {
           'subtotalAmount', 'totalSavings', 'deliveryFee', 'totalAmount', 'paymentMethod', 'createdAt'
         ])
         && (
-          (
-            (
-              isSuperAdmin()
-              || (isSubAdmin() && hasPermission('canManageOrders'))
-              || (
-                isAreaManager()
-                && hasPermission('canManageOrders')
-                && canAccessArea(resource.data.get('deliveryAreaId', ''))
-              )
-            )
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          isValidSellerOrderUpdate(orderId)
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'paymentStatus', 'statusHistory', 'upiTransactionRef',
               'estimatedDeliveryMinutes', 'deliveryNote', 'updatedAt'
             ])
@@ -1724,37 +1837,34 @@ service cloud.firestore {
             && request.resource.data.statusHistory is list
             && request.resource.data.statusHistory.size() >= 1
             && request.resource.data.statusHistory.size() <= 20
+            && hasAreaPermission('canManageOrders', resource.data.get('deliveryAreaId', ''))
           )
-          || isValidSellerOrderUpdate(orderId)
         );
       allow delete: if false;
     }
 
     match /payments/{paymentId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (
-          isAreaManager()
-          && exists(/databases/$(database)/documents/orders/$(paymentId))
-          && canAccessArea(get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', ''))
-        )
-        || (
+      allow get: if (
           isAuthenticated()
           && resource != null
           && (
             resource.data.customerUid == request.auth.uid
             || isAssignedShopSeller(resource.data.shopId)
           )
-        );
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
+        )
+        || isSubOrSuperAdmin()
         || (
+          exists(/databases/$(database)/documents/orders/$(paymentId))
+          && isAreaManagerForArea(get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', ''))
+        );
+      allow list: if (
           isAuthenticated()
           && (
             resource.data.customerUid == request.auth.uid
             || isAssignedShopSeller(resource.data.shopId)
           )
-        );
+        )
+        || isSubOrSuperAdmin();
       allow create: if isActiveAccountUser()
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
@@ -1774,19 +1884,6 @@ service cloud.firestore {
         ])
         && (
           (
-            (
-              isSuperAdmin()
-              || (isSubAdmin() && hasPermission('canManageOrders'))
-              || (
-                isAreaManager()
-                && hasPermission('canManageOrders')
-                && exists(/databases/$(database)/documents/orders/$(paymentId))
-                && canAccessArea(get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', ''))
-              )
-            )
-            && isValidPayment(request.resource.data, paymentId)
-          )
-          || (
             isAssignedShopSeller(resource.data.shopId)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
             && request.resource.data.status in ['pending', 'submitted', 'verified', 'paid', 'failed']
@@ -1799,32 +1896,41 @@ service cloud.firestore {
               )
             )
           )
+          || (
+            (
+              hasSubAdminPermission('canManageOrders')
+              || (
+                exists(/databases/$(database)/documents/orders/$(paymentId))
+                && isAreaManagerWithAreaPerm(
+                  'canManageOrders',
+                  get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', '')
+                )
+              )
+            )
+            && isValidPayment(request.resource.data, paymentId)
+          )
         );
       allow delete: if false;
     }
 
     match /reviews/{reviewId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (
+      allow get: if (
           resource != null
           && (
             resource.data.isVisible == true
             || (
-              isAreaManager()
-              && shopExists(resource.data.shopId)
-              && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
+              shopExists(resource.data.shopId)
+              && isAreaManagerForArea(shopData(resource.data.shopId).get('areaId', ''))
             )
           )
-        );
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
-        || (
-          isAreaManager()
-          && shopExists(resource.data.shopId)
-          && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
         )
-        || resource.data.isVisible == true;
+        || isSubOrSuperAdmin();
+      allow list: if resource.data.isVisible == true
+        || isSubOrSuperAdmin()
+        || (
+          shopExists(resource.data.shopId)
+          && isAreaManagerForArea(shopData(resource.data.shopId).get('areaId', ''))
+        );
       allow create: if isActiveAccountUser()
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
@@ -1858,37 +1964,30 @@ service cloud.firestore {
           'reviewId', 'shopId', 'shopName', 'productId', 'productName',
           'orderId', 'customerUid', 'customerName', 'rating', 'comment', 'createdAt'
         ])
-        && isValidReview(request.resource.data, reviewId)
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canModerateReviews'))
-          || (
-            isAreaManager()
-            && hasPermission('canModerateReviews')
-            && shopExists(resource.data.shopId)
-            && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sellerReply', 'updatedAt'])
+            && isAssignedShopSeller(resource.data.shopId)
           )
+          || hasSubAdminPermission('canModerateReviews')
           || (
-            isAssignedShopSeller(resource.data.shopId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sellerReply', 'updatedAt'])
+            shopExists(resource.data.shopId)
+            && isAreaManagerWithAreaPerm('canModerateReviews', shopData(resource.data.shopId).get('areaId', ''))
           )
-        );
+        )
+        && isValidReview(request.resource.data, reviewId);
       allow delete: if resource != null
         && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canModerateReviews'))
+          hasSubAdminPermission('canModerateReviews')
           || (
-            isAreaManager()
-            && hasPermission('canModerateReviews')
-            && shopExists(resource.data.shopId)
-            && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
+            shopExists(resource.data.shopId)
+            && isAreaManagerWithAreaPerm('canModerateReviews', shopData(resource.data.shopId).get('areaId', ''))
           )
         );
     }
 
     match /notifications/{notificationId} {
-      allow get, list: if isAdmin()
-        || (
+      allow get, list: if (
           isAuthenticated()
           && resource != null
           && (
@@ -1912,20 +2011,10 @@ service cloud.firestore {
               && isAssignedShopSeller(resource.data.shopId)
             )
           )
-        );
+        )
+        || isAdmin();
       allow create: if isValidNotificationCreate(notificationId);
       allow update: if (
-          (isSuperAdmin() || (isSubAdmin() && hasPermission('canSendNotifications')))
-          && isValidNotification(request.resource.data, notificationId)
-        )
-        || (
-          isAdmin()
-          && resource != null
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
-          && request.resource.data.isRead == true
-          && isValidNotification(request.resource.data, notificationId)
-        )
-        || (
           isAuthenticated()
           && resource != null
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
@@ -1938,17 +2027,28 @@ service cloud.firestore {
               && isAssignedShopSeller(resource.data.shopId)
             )
           )
+        )
+        || (
+          hasSubAdminPermission('canSendNotifications')
+          && isValidNotification(request.resource.data, notificationId)
+        )
+        || (
+          isAdmin()
+          && resource != null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+          && request.resource.data.isRead == true
+          && isValidNotification(request.resource.data, notificationId)
         );
-      allow delete: if isSuperAdmin() || (isSubAdmin() && hasPermission('canSendNotifications'));
+      allow delete: if hasSubAdminPermission('canSendNotifications');
     }
 
     match /supportTickets/{ticketId} {
-      allow get, list: if isAdmin()
-        || (
+      allow get, list: if (
           isAuthenticated()
           && resource != null
           && resource.data.requesterUid == request.auth.uid
-        );
+        )
+        || isAdmin();
       allow create: if isActiveAccountUser()
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
@@ -1962,11 +2062,8 @@ service cloud.firestore {
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['ticketId', 'requesterUid', 'requesterRole', 'createdAt'])
-        && isValidSupportTicket(request.resource.data, ticketId)
         && (
-          isSuperAdmin()
-          || ((isSubAdmin() || isAreaManager()) && hasPermission('canHandleSupport'))
-          || (
+          (
             isActiveAccountUser()
             && resource.data.requesterUid == request.auth.uid
             && !(resource.data.status in ['resolved', 'closed'])
@@ -1979,8 +2076,10 @@ service cloud.firestore {
               userData().role
             )
           )
-        );
-      allow delete: if isSuperAdmin() || (isSubAdmin() && hasPermission('canHandleSupport'));
+          || hasPermission('canHandleSupport')
+        )
+        && isValidSupportTicket(request.resource.data, ticketId);
+      allow delete: if hasSubAdminPermission('canHandleSupport');
     }
 
     match /settings/{docId} {
@@ -2001,7 +2100,7 @@ service cloud.firestore {
           || (docId == 'ai_config' && isSuperAdmin() && isValidAiConfig(request.resource.data))
           || (
             docId == 'daily_spotlight'
-            && (isSuperAdmin() || (isSubAdmin() && hasPermission('canManageSpotlight')))
+            && hasSubAdminPermission('canManageSpotlight')
             && isValidDailySpotlight(request.resource.data)
           )
         );
@@ -2009,87 +2108,54 @@ service cloud.firestore {
     }
 
     match /bazaar_feed/{feedId} {
-      allow get: if isSuperAdmin()
-        || isSubAdmin()
-        || (
+      allow get: if (
           resource != null
           && (
             resource.data.isPublished == true
-            || (isAreaManager() && canAccessArea(resource.data.get('area', '')))
+            || isAreaManagerForArea(resource.data.get('area', ''))
           )
-        );
-      allow list: if isSuperAdmin()
-        || isSubAdmin()
-        || (isAreaManager() && canAccessArea(resource.data.get('area', '')))
-        || resource.data.isPublished == true;
+        )
+        || isSubOrSuperAdmin();
+      allow list: if resource.data.isPublished == true
+        || isSubOrSuperAdmin()
+        || isAreaManagerForArea(resource.data.get('area', ''));
       allow create: if request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && isValidBazaarFeedItem(request.resource.data, feedId)
-        && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canManageSpotlight'))
-          || (
-            isAreaManager()
-            && hasPermission('canManageSpotlight')
-            && canAccessArea(request.resource.data.get('area', ''))
-          )
-        );
+        && hasAreaPermission('canManageSpotlight', request.resource.data.get('area', ''))
+        && isValidBazaarFeedItem(request.resource.data, feedId);
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged(['feedId', 'createdAt'])
-        && isValidBazaarFeedItem(request.resource.data, feedId)
-        && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canManageSpotlight'))
-          || (
-            isAreaManager()
-            && hasPermission('canManageSpotlight')
-            && canAccessArea(resource.data.get('area', ''))
-            && canAccessArea(request.resource.data.get('area', ''))
-          )
-        );
+        && hasDualAreaPermission('canManageSpotlight', resource.data.get('area', ''), request.resource.data.get('area', ''))
+        && isValidBazaarFeedItem(request.resource.data, feedId);
       allow delete: if resource != null
-        && (
-          isSuperAdmin()
-          || (isSubAdmin() && hasPermission('canManageSpotlight'))
-          || (
-            isAreaManager()
-            && hasPermission('canManageSpotlight')
-            && canAccessArea(resource.data.get('area', ''))
-          )
-        );
+        && hasAreaPermission('canManageSpotlight', resource.data.get('area', ''));
     }
 
     match /auditLogs/{logId} {
-      allow get: if isSuperAdmin()
-        || (isSubAdmin() && hasPermission('canViewReports'))
-        || (
-          isAreaManager()
-          && hasPermission('canViewReports')
-          && resource != null
-          && resource.data.get('shopId', null) is string
-          && shopExists(resource.data.shopId)
-          && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
-        )
-        || (
+      allow get: if (
           resource != null
           && resource.data.get('shopId', null) is string
           && isAssignedShopSeller(resource.data.get('shopId', ''))
-        );
-      allow list: if isSuperAdmin()
-        || (isSubAdmin() && hasPermission('canViewReports'))
-        || (
-          isAreaManager()
-          && hasPermission('canViewReports')
-          && ('shopId' in resource.data)
-          && resource.data.shopId is string
-          && shopExists(resource.data.shopId)
-          && canAccessArea(shopData(resource.data.shopId).get('areaId', ''))
         )
+        || hasSubAdminPermission('canViewReports')
+        || (
+          resource != null
+          && resource.data.get('shopId', null) is string
+          && shopExists(resource.data.shopId)
+          && isAreaManagerWithAreaPerm('canViewReports', shopData(resource.data.shopId).get('areaId', ''))
+        );
+      allow list: if hasSubAdminPermission('canViewReports')
         || (
           ('shopId' in resource.data)
           && resource.data.shopId is string
-          && isAssignedShopSeller(resource.data.shopId)
+          && (
+            isAssignedShopSeller(resource.data.shopId)
+            || (
+              shopExists(resource.data.shopId)
+              && isAreaManagerWithAreaPerm('canViewReports', shopData(resource.data.shopId).get('areaId', ''))
+            )
+          )
         );
       allow create: if isValidAuditLog(request.resource.data, logId)
         && (
