@@ -10,6 +10,10 @@ import 'package:naurangia_bazaar/app.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/repositories/cdn_catalog_repository.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_home_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_product_detail_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_search_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/customer_shop_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_repositories.dart';
@@ -301,14 +305,36 @@ void main() {
     expect(find.text('Gupta General Store'), findsOneWidget);
     await tester.tap(find.text('Gupta General Store'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Iodized Salt'), findsWidgets);
+    expect(find.byType(CustomerShopDetailScreen), findsOneWidget);
+
+    final shopProductFinder = find.descendant(
+      of: find.byType(CustomerShopDetailScreen),
+      matching: find.textContaining('Iodized Salt'),
+    );
+    await tester.scrollUntilVisible(
+      shopProductFinder,
+      150,
+      scrollable: find.descendant(
+        of: find.byType(CustomerShopDetailScreen),
+        matching: find.byType(Scrollable),
+      ).first,
+    );
+    await tester.ensureVisible(shopProductFinder.first);
+    await tester.pumpAndSettle();
 
     // 4. Product Detail screen reads from CDN.
-    await tester.tap(find.textContaining('Iodized Salt').first);
+    await tester.tap(shopProductFinder.first);
     await tester.pumpAndSettle();
-    expect(find.text('₹28'), findsWidgets);
+    expect(find.byType(CustomerProductDetailScreen), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CustomerProductDetailScreen),
+        matching: find.textContaining('₹28'),
+      ),
+      findsWidgets,
+    );
 
-    // Back to root and open Search screen.
+    // Back to root and open Home.
     await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
@@ -326,13 +352,31 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Trending Products'),
       -200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byType(CustomerHomeScreen),
+        matching: find.byType(Scrollable),
+      ).first,
     );
+    await tester.ensureVisible(find.text('View All').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('View All').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Salt');
+    expect(find.byType(CustomerSearchScreen), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(CustomerSearchScreen),
+        matching: find.byType(TextField),
+      ).first,
+      'Salt',
+    );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Iodized Salt'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byType(CustomerSearchScreen),
+        matching: find.textContaining('Iodized Salt'),
+      ),
+      findsWidgets,
+    );
 
     expect(tracker.count, 0);
   });
