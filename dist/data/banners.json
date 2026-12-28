@@ -18,7 +18,27 @@
       "isActive": true,
       "startDate": null,
       "endDate": null,
-      "updatedAt": "2026-12-28T21:47:41.686Z"
+      "updatedAt": "2026-12-28T22:15:08.012Z"
+    },
+    {
+      "bannerId": "B40chhtTZCVPuf2gPIxy",
+      "title": "nnhj",
+      "titleHi": "gh",
+      "subtitle": "b",
+      "subtitleHi": "",
+      "badgeText": "yh",
+      "imageUrl": "/images/full/banner_B40chhtTZCVPuf2gPIxy_0.jpg",
+      "thumbUrl": "/images/thumb/banner_B40chhtTZCVPuf2gPIxy_0.jpg",
+      "photoMediaId": "banner_B40chhtTZCVPuf2gPIxy_0",
+      "targetType": "none",
+      "targetId": "",
+      "targetLabel": "",
+      "areaId": "",
+      "sortOrder": 1,
+      "isActive": true,
+      "startDate": null,
+      "endDate": null,
+      "updatedAt": "2026-12-28T22:35:20.322Z"
     }
   ]
 }

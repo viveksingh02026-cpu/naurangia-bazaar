@@ -1,6 +1,6 @@
 {
-  "lastSyncAt": "2026-12-28T22:07:04.860Z",
-  "lastReconcileAt": "2026-12-28T22:07:04.860Z",
+  "lastSyncAt": "2026-12-28T22:58:48.395Z",
+  "lastReconcileAt": "2026-12-28T22:58:48.395Z",
   "mediaCursor": null,
   "mediaCursorSinceAt": null,
   "pendingDeploy": false,
@@ -78,6 +78,10 @@
       "nameEn": "njkkk",
       "nameHi": "njkkk",
       "iconKey": "vegetables",
+      "bgColorHex": "",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
       "sortOrder": 1,
       "updatedAt": "2026-12-28T21:23:14.489Z"
     },
@@ -86,6 +90,10 @@
       "nameEn": "tvbn",
       "nameHi": "tvbn",
       "iconKey": "pharmacy",
+      "bgColorHex": "",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
       "sortOrder": 169,
       "updatedAt": "2026-12-28T21:48:05.940Z"
     },
@@ -94,6 +102,10 @@
       "nameEn": "bbjj",
       "nameHi": "bbjj",
       "iconKey": "hardware",
+      "bgColorHex": "",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
       "sortOrder": 1,
       "updatedAt": "2026-12-28T21:23:58.652Z"
     }
@@ -207,6 +219,26 @@
     }
   },
   "banners": {
+    "B40chhtTZCVPuf2gPIxy": {
+      "bannerId": "B40chhtTZCVPuf2gPIxy",
+      "title": "nnhj",
+      "titleHi": "gh",
+      "subtitle": "b",
+      "subtitleHi": "",
+      "badgeText": "yh",
+      "imageUrl": "/images/full/banner_B40chhtTZCVPuf2gPIxy_0.jpg",
+      "thumbUrl": "/images/thumb/banner_B40chhtTZCVPuf2gPIxy_0.jpg",
+      "photoMediaId": "banner_B40chhtTZCVPuf2gPIxy_0",
+      "targetType": "none",
+      "targetId": "",
+      "targetLabel": "",
+      "areaId": "",
+      "sortOrder": 1,
+      "isActive": true,
+      "startDate": null,
+      "endDate": null,
+      "updatedAt": "2026-12-28T22:35:20.322Z"
+    },
     "KAqwTkVpa06CUzgYNZP2": {
       "bannerId": "KAqwTkVpa06CUzgYNZP2",
       "title": "cnjffu",
@@ -225,7 +257,7 @@
       "isActive": true,
       "startDate": null,
       "endDate": null,
-      "updatedAt": "2026-12-28T21:47:41.686Z"
+      "updatedAt": "2026-12-28T22:15:08.012Z"
     }
   },
   "feed": {},

@@ -5,6 +5,10 @@
       "nameEn": "bbjj",
       "nameHi": "bbjj",
       "iconKey": "hardware",
+      "bgColorHex": "",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
       "sortOrder": 1,
       "updatedAt": "2026-12-28T21:23:58.652Z"
     },
@@ -13,6 +17,10 @@
       "nameEn": "njkkk",
       "nameHi": "njkkk",
       "iconKey": "vegetables",
+      "bgColorHex": "",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
       "sortOrder": 1,
       "updatedAt": "2026-12-28T21:23:14.489Z"
     },
@@ -21,6 +29,10 @@
       "nameEn": "tvbn",
       "nameHi": "tvbn",
       "iconKey": "pharmacy",
+      "bgColorHex": "",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
       "sortOrder": 169,
       "updatedAt": "2026-12-28T21:48:05.940Z"
     }
