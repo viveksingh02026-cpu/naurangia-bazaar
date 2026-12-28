@@ -1,6 +1,26 @@
 {
   "banners": [
     {
+      "bannerId": "rrcuI9kbpoxX8gPWhymj",
+      "title": "hgghi",
+      "titleHi": "",
+      "subtitle": "bh",
+      "subtitleHi": "",
+      "badgeText": "",
+      "imageUrl": "/images/full/banner_rrcuI9kbpoxX8gPWhymj_0.jpg",
+      "thumbUrl": "/images/thumb/banner_rrcuI9kbpoxX8gPWhymj_0.jpg",
+      "photoMediaId": "banner_rrcuI9kbpoxX8gPWhymj_0",
+      "targetType": "none",
+      "targetId": "",
+      "targetLabel": "",
+      "areaId": "",
+      "sortOrder": 1,
+      "isActive": true,
+      "startDate": null,
+      "endDate": null,
+      "updatedAt": "2026-12-28T20:11:45.216Z"
+    },
+    {
       "bannerId": "HHlO4CVRZz0rVOjjyesW",
       "title": "hi",
       "titleHi": "bs",

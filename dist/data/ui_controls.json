@@ -1,0 +1,59 @@
+{
+  "configVersion": 5,
+  "updatedByUid": "WdafDFQwm3eg1edWeXpNvZznXCV2",
+  "updatedAt": "2026-12-28T20:29:21.875Z",
+  "global": {
+    "maintenanceModeTarget": "none",
+    "forceUpdateMessage": "A newer version of Naurangia Bazaar is available. Please update the app to continue.",
+    "forceUpdateEnabled": false,
+    "maintenanceMessage": "Naurangia Bazaar is undergoing scheduled maintenance. Please check back shortly.",
+    "announcementEnabled": false,
+    "googleSignInEnabled": true,
+    "minAppVersion": "1.0.0",
+    "phoneOtpEnabled": false,
+    "announcementText": ""
+  },
+  "customer": {
+    "enableAreaSwitcher": true,
+    "disabledNotices": {},
+    "showSpotlight": true,
+    "showLocalUpdates": true,
+    "enableCod": true,
+    "showPromoBanners": true,
+    "enableCartCheckout": true,
+    "showDeliveryCountdown": true,
+    "enableReviews": true,
+    "showCategories": true,
+    "enableUpi": true,
+    "showHelpChatFab": true,
+    "showSellerStories": true,
+    "showPriceComparison": true,
+    "homeSectionOrder": [
+      "banners",
+      "categories",
+      "spotlight",
+      "stories",
+      "updates",
+      "shops"
+    ],
+    "enableOrderPlacement": true
+  },
+  "seller": {
+    "allowOrders": true,
+    "allowPriceStockEdit": true,
+    "allowNewSellerRegistrations": true,
+    "showKpis": true,
+    "disabledNotices": {},
+    "allowUpiQrSettings": true,
+    "allowSellerStories": true,
+    "allowReviewReplies": true,
+    "autoApproveProducts": false,
+    "allowAddEditProducts": true,
+    "allowSalesReports": true
+  },
+  "overrides": {
+    "sellerDisabledActions": {},
+    "areaOverrides": {},
+    "frozenShopIds": []
+  }
+}

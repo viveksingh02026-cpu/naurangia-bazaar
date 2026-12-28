@@ -18,12 +18,12 @@
       "isOpen": true,
       "ratingAvg": 0,
       "ratingCount": 0,
-      "photoUrl": "",
-      "thumbUrl": "",
-      "posterUrl": "",
-      "photoMediaId": null,
-      "posterMediaId": null,
-      "updatedAt": "2026-12-28T11:53:10.791Z"
+      "photoUrl": "/images/full/shop_Cc4pR8W9NEXoJAp5rOuw_logo.jpg",
+      "thumbUrl": "/images/thumb/shop_Cc4pR8W9NEXoJAp5rOuw_logo.jpg",
+      "posterUrl": "/images/full/shop_Cc4pR8W9NEXoJAp5rOuw_poster.jpg",
+      "photoMediaId": "shop_Cc4pR8W9NEXoJAp5rOuw_logo",
+      "posterMediaId": "shop_Cc4pR8W9NEXoJAp5rOuw_poster",
+      "updatedAt": "2026-12-28T21:05:23.123Z"
     }
   ]
 }
