@@ -1,0 +1,59 @@
+{
+  "areas": [
+    {
+      "areaId": "naurangia",
+      "nameEn": "Naurangia",
+      "nameHi": "नौरंगिया",
+      "pinCode": "",
+      "sortOrder": 0,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    },
+    {
+      "areaId": "baluar",
+      "nameEn": "Baluar",
+      "nameHi": "बलुआर",
+      "pinCode": "",
+      "sortOrder": 1,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    },
+    {
+      "areaId": "panihawa",
+      "nameEn": "Panihawa",
+      "nameHi": "पनिहवा",
+      "pinCode": "",
+      "sortOrder": 2,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    },
+    {
+      "areaId": "goite",
+      "nameEn": "Goite",
+      "nameHi": "गोइती",
+      "pinCode": "",
+      "sortOrder": 3,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    },
+    {
+      "areaId": "kushinagar",
+      "nameEn": "Kushinagar",
+      "nameHi": "कुशीनगर",
+      "pinCode": "",
+      "sortOrder": 4,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    }
+  ]
+}

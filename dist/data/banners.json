@@ -1,0 +1,24 @@
+{
+  "banners": [
+    {
+      "bannerId": "HHlO4CVRZz0rVOjjyesW",
+      "title": "hi",
+      "titleHi": "bs",
+      "subtitle": "",
+      "subtitleHi": "",
+      "badgeText": "ndjd",
+      "imageUrl": "/images/full/banner_HHlO4CVRZz0rVOjjyesW_0.jpg",
+      "thumbUrl": "/images/thumb/banner_HHlO4CVRZz0rVOjjyesW_0.jpg",
+      "photoMediaId": "banner_HHlO4CVRZz0rVOjjyesW_0",
+      "targetType": "none",
+      "targetId": "",
+      "targetLabel": "",
+      "areaId": "",
+      "sortOrder": 1,
+      "isActive": true,
+      "startDate": null,
+      "endDate": null,
+      "updatedAt": "2026-12-28T11:54:14.540Z"
+    }
+  ]
+}

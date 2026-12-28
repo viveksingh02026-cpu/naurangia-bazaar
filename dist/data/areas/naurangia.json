@@ -1,0 +1,29 @@
+{
+  "areaId": "naurangia",
+  "shops": [
+    {
+      "shopId": "Cc4pR8W9NEXoJAp5rOuw",
+      "areaId": "naurangia",
+      "areaName": "Naurangia",
+      "categoryId": "cat-grocery",
+      "categoryName": "Grocery",
+      "name": "JAISWAL BUILDING MATERIALS",
+      "nameHi": "जायसवाल बिल्डिंग मटेरियल",
+      "address": "School Tola, Naurangia",
+      "landmark": "VI Tower",
+      "phone": "8858477550",
+      "whatsapp": "8858477550",
+      "openingHours": "08:00 AM - 08:00 PM",
+      "description": "",
+      "isOpen": true,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "photoUrl": "",
+      "thumbUrl": "",
+      "posterUrl": "",
+      "photoMediaId": null,
+      "posterMediaId": null,
+      "updatedAt": "2026-12-28T11:53:10.791Z"
+    }
+  ]
+}
