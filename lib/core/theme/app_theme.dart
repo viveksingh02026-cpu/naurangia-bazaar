@@ -160,42 +160,35 @@ class AppTheme {
           fontSize: 24,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.4,
-          height: 1.2,
         ),
         titleLarge: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
-          height: 1.25,
         ),
         titleMedium: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 16,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
-          height: 1.3,
         ),
         titleSmall: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          height: 1.3,
         ),
         bodyLarge: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 16,
-          height: 1.45,
         ),
         bodyMedium: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 14,
-          height: 1.45,
         ),
         bodySmall: TextStyle(
           color: AppColors.textSecondary,
           fontSize: 12,
-          height: 1.4,
         ),
         labelLarge: TextStyle(
           color: AppColors.textPrimary,
@@ -270,7 +263,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          minimumSize: const Size(0, 50),
+          minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.md),
@@ -282,7 +275,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
           side: const BorderSide(color: AppColors.border, width: 1.2),
-          minimumSize: const Size(0, 50),
+          minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.md),
