@@ -164,62 +164,66 @@ class NaurangiaHeaderLogo extends StatelessWidget {
     final iconSize = compact ? 30.0 : 38.0;
     final titleFontSize = compact ? 15.0 : 18.5;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            NaurangiaBagIcon(size: iconSize),
-            SizedBox(width: compact ? 5 : 7),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.brandTitleFirst,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: titleFontSize,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                    height: 0.98,
-                    letterSpacing: -0.3,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              NaurangiaBagIcon(size: iconSize),
+              SizedBox(width: compact ? 5 : 7),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    strings.brandTitleFirst,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: titleFontSize,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      height: 0.98,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                ),
-                Text(
-                  strings.brandTitleSecond,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: titleFontSize,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.secondary,
-                    height: 1.02,
-                    letterSpacing: -0.3,
+                  Text(
+                    strings.brandTitleSecond,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: titleFontSize,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.secondary,
+                      height: 1.02,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            ],
+          ),
+          if (!compact) ...[
+            const SizedBox(height: 2),
+            Text(
+              strings.tagline,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10.2,
+                fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryDark,
+                height: 1.1,
+              ),
             ),
           ],
-        ),
-        if (!compact) ...[
-          const SizedBox(height: 2),
-          Text(
-            strings.tagline,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10.2,
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryDark,
-              height: 1.1,
-            ),
-          ),
         ],
-      ],
+      ),
     );
   }
 }

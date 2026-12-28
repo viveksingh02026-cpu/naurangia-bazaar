@@ -106,133 +106,124 @@ void main() {
     final tracker = _ReadTracker();
     final requestedPaths = <String>[];
 
+    http.Response jsonUtf8(Map<String, dynamic> body) => http.Response.bytes(
+          utf8.encode(jsonEncode(body)),
+          200,
+          headers: const {'content-type': 'application/json; charset=utf-8'},
+        );
+
     final mockClient = MockClient((req) async {
       requestedPaths.add(req.url.path);
       switch (req.url.path) {
         case '/data/areas_list.json':
-          return http.Response(
-            jsonEncode({
-              'areas': [
-                {
-                  'areaId': 'naurangia',
-                  'nameEn': 'Naurangia',
-                  'nameHi': 'नौरंगिया',
-                  'pinCode': '274304',
-                  'sortOrder': 1,
-                },
-                {
-                  'areaId': 'baluar',
-                  'nameEn': 'Baluar',
-                  'nameHi': 'बलुआर',
-                  'pinCode': '274305',
-                  'sortOrder': 2,
-                },
-              ],
-            }),
-            200,
-          );
+          return jsonUtf8({
+            'areas': [
+              {
+                'areaId': 'naurangia',
+                'nameEn': 'Naurangia',
+                'nameHi': 'नौरंगिया',
+                'pinCode': '274304',
+                'sortOrder': 1,
+              },
+              {
+                'areaId': 'baluar',
+                'nameEn': 'Baluar',
+                'nameHi': 'बलुआर',
+                'pinCode': '274305',
+                'sortOrder': 2,
+              },
+            ],
+          });
         case '/data/areas/naurangia.json':
-          return http.Response(
-            jsonEncode({
-              'areaId': 'naurangia',
-              'shops': [
-                {
-                  'shopId': 'shop-1',
-                  'areaId': 'naurangia',
-                  'areaName': 'Naurangia',
-                  'categoryId': 'cat-grocery',
-                  'categoryName': 'Grocery',
-                  'name': 'Verma Kirana',
-                  'nameHi': 'वर्मा किराना',
-                  'address': 'Main Chauraha',
-                  'phone': '9876543210',
-                  'whatsapp': '9876543210',
-                  'isOpen': true,
-                  'ratingAvg': 4.8,
-                  'ratingCount': 24,
-                  'photoUrl': '',
-                  'thumbUrl': '',
-                  'posterUrl': '',
-                },
-              ],
-            }),
-            200,
-          );
+          return jsonUtf8({
+            'areaId': 'naurangia',
+            'shops': [
+              {
+                'shopId': 'shop-1',
+                'areaId': 'naurangia',
+                'areaName': 'Naurangia',
+                'categoryId': 'cat-grocery',
+                'categoryName': 'Grocery',
+                'name': 'Verma Kirana',
+                'nameHi': 'वर्मा किराना',
+                'address': 'Main Chauraha',
+                'phone': '9876543210',
+                'whatsapp': '9876543210',
+                'isOpen': true,
+                'ratingAvg': 4.8,
+                'ratingCount': 24,
+                'photoUrl': '',
+                'thumbUrl': '',
+                'posterUrl': '',
+              },
+            ],
+          });
         case '/data/areas/baluar.json':
-          return http.Response(
-            jsonEncode({
-              'areaId': 'baluar',
-              'shops': [
-                {
-                  'shopId': 'shop-2',
-                  'areaId': 'baluar',
-                  'areaName': 'Baluar',
-                  'categoryId': 'cat-grocery',
-                  'categoryName': 'Grocery',
-                  'name': 'Gupta General Store',
-                  'nameHi': 'गुप्ता जनरल स्टोर',
-                  'address': 'Station Road',
-                  'phone': '9123456780',
-                  'whatsapp': '9123456780',
-                  'isOpen': true,
-                  'ratingAvg': 4.5,
-                  'ratingCount': 10,
-                  'photoUrl': '',
-                  'thumbUrl': '',
-                  'posterUrl': '',
-                },
-              ],
-            }),
-            200,
-          );
+          return jsonUtf8({
+            'areaId': 'baluar',
+            'shops': [
+              {
+                'shopId': 'shop-2',
+                'areaId': 'baluar',
+                'areaName': 'Baluar',
+                'categoryId': 'cat-grocery',
+                'categoryName': 'Grocery',
+                'name': 'Gupta General Store',
+                'nameHi': 'गुप्ता जनरल स्टोर',
+                'address': 'Station Road',
+                'phone': '9123456780',
+                'whatsapp': '9123456780',
+                'isOpen': true,
+                'ratingAvg': 4.5,
+                'ratingCount': 10,
+                'photoUrl': '',
+                'thumbUrl': '',
+                'posterUrl': '',
+              },
+            ],
+          });
         case '/data/catalogs/shop-1.json':
-          return http.Response(
-            jsonEncode({
-              'shopId': 'shop-1',
-              'products': [
-                {
-                  'productId': 'p-1',
-                  'shopId': 'shop-1',
-                  'name': 'Mustard Oil',
-                  'nameHi': 'सरसों तेल',
-                  'brand': 'Fortune',
-                  'categoryId': 'cat-grocery',
-                  'price': 155,
-                  'mrp': 180,
-                  'quantity': 1,
-                  'unit': 'L',
-                  'stockStatus': 'in_stock',
-                  'photoUrl': '',
-                  'thumbUrl': '',
-                },
-              ],
-            }),
-            200,
-          );
+          return jsonUtf8({
+            'shopId': 'shop-1',
+            'products': [
+              {
+                'productId': 'p-1',
+                'shopId': 'shop-1',
+                'name': 'Mustard Oil',
+                'nameHi': 'सरसों तेल',
+                'brand': 'Fortune',
+                'categoryId': 'cat-grocery',
+                'price': 155,
+                'mrp': 180,
+                'quantity': 1,
+                'unit': 'L',
+                'stockStatus': 'in_stock',
+                'photoUrl': '',
+                'thumbUrl': '',
+              },
+            ],
+          });
         case '/data/catalogs/shop-2.json':
-          return http.Response(
-            jsonEncode({
-              'shopId': 'shop-2',
-              'products': [
-                {
-                  'productId': 'p-2',
-                  'shopId': 'shop-2',
-                  'name': 'Iodized Salt',
-                  'nameHi': 'टाटा नमक',
-                  'brand': 'Tata',
-                  'categoryId': 'cat-grocery',
-                  'price': 28,
-                  'mrp': 30,
-                  'quantity': 1,
-                  'unit': 'kg',
-                  'stockStatus': 'in_stock',
-                  'photoUrl': '',
-                  'thumbUrl': '',
-                },
-              ],
-            }),
-            200,
-          );
+          return jsonUtf8({
+            'shopId': 'shop-2',
+            'products': [
+              {
+                'productId': 'p-2',
+                'shopId': 'shop-2',
+                'name': 'Iodized Salt',
+                'nameHi': 'टाटा नमक',
+                'brand': 'Tata',
+                'categoryId': 'cat-grocery',
+                'price': 28,
+                'mrp': 30,
+                'quantity': 1,
+                'unit': 'kg',
+                'stockStatus': 'in_stock',
+                'photoUrl': '',
+                'thumbUrl': '',
+              },
+            ],
+          });
         default:
           return http.Response('Not found', 404);
       }
