@@ -3,7 +3,7 @@
   "lastReconcileAt": null,
   "mediaCursor": null,
   "mediaCursorSinceAt": null,
-  "pendingDeploy": true,
+  "pendingDeploy": false,
   "areas": {
     "baluar": {
       "areaId": "baluar",
