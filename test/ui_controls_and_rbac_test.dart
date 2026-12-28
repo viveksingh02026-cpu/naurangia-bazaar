@@ -225,6 +225,7 @@ void main() {
             shopRepositoryProvider.overrideWithValue(fakeShops),
             categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
             productRepositoryProvider.overrideWithValue(FakeProductRepository()),
+            settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
             orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
             areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
             bannerRepositoryProvider.overrideWithValue(FakeBannerRepository()),

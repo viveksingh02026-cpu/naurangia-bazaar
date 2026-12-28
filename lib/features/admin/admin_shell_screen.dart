@@ -90,7 +90,9 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
         ),
       );
     }
-    _triggerLegacyMigrationOnce();
+    if (profile.isSuperAdmin) {
+      _triggerLegacyMigrationOnce();
+    }
 
     final shops = ref.watch(adminShopsProvider).value ?? const <Shop>[];
     final products =
@@ -320,89 +322,91 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
               ),
               const Divider(color: Colors.white12, height: 1),
               Expanded(
-                child: ListView(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  children: [
-                    for (int i = 0; i < sections.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: ListTile(
-                          dense: true,
-                          selected: selectedSection.id == sections[i].id,
-                          selectedTileColor: Colors.white.withValues(alpha: 0.16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          leading: Icon(
-                            sections[i].icon,
-                            color: selectedSection.id == sections[i].id
-                                ? AppColors.secondary
-                                : Colors.white70,
-                            size: 20,
-                          ),
-                          title: Text(
-                            sections[i].label,
-                            style: TextStyle(
-                              color: selectedSection.id == sections[i].id
-                                  ? Colors.white
-                                  : Colors.white.withValues(alpha: 0.85),
-                              fontWeight: selectedSection.id == sections[i].id
-                                  ? FontWeight.w800
-                                  : FontWeight.w500,
-                              fontSize: 13.5,
+                  child: Column(
+                    children: [
+                      for (int i = 0; i < sections.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: ListTile(
+                            dense: true,
+                            selected: selectedSection.id == sections[i].id,
+                            selectedTileColor: Colors.white.withValues(alpha: 0.16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                          ),
-                          trailing: sections[i].badge != null
-                              ? Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.red,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    '${sections[i].badge}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
+                            leading: Icon(
+                              sections[i].icon,
+                              color: selectedSection.id == sections[i].id
+                                  ? AppColors.secondary
+                                  : Colors.white70,
+                              size: 20,
+                            ),
+                            title: Text(
+                              sections[i].label,
+                              style: TextStyle(
+                                color: selectedSection.id == sections[i].id
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.85),
+                                fontWeight: selectedSection.id == sections[i].id
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            trailing: sections[i].badge != null
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
                                     ),
-                                  ),
-                                )
-                              : null,
-                          onTap: () {
-                            setState(() => _selectedSectionId = sections[i].id);
-                            if (isDrawer) Navigator.of(context).pop();
-                          },
+                                    decoration: BoxDecoration(
+                                      color: AppColors.red,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${sections[i].badge}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                            onTap: () {
+                              setState(() => _selectedSectionId = sections[i].id);
+                              if (isDrawer) Navigator.of(context).pop();
+                            },
+                          ),
                         ),
-                      ),
-                    const Divider(color: Colors.white12, height: 18),
-                    ListTile(
-                      dense: true,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      leading: const Icon(
-                        Icons.logout_rounded,
-                        color: Color(0xFFFCA5A5),
-                        size: 20,
-                      ),
-                      title: const Text(
-                        'Logout',
-                        style: TextStyle(
+                      const Divider(color: Colors.white12, height: 18),
+                      ListTile(
+                        dense: true,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        leading: const Icon(
+                          Icons.logout_rounded,
                           color: Color(0xFFFCA5A5),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
+                          size: 20,
                         ),
+                        title: const Text(
+                          'Logout',
+                          style: TextStyle(
+                            color: Color(0xFFFCA5A5),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        onTap: () {
+                          if (isDrawer) Navigator.of(context).pop();
+                          _confirmSignOut();
+                        },
                       ),
-                      onTap: () {
-                        if (isDrawer) Navigator.of(context).pop();
-                        _confirmSignOut();
-                      },
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               Container(
@@ -482,26 +486,28 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                profile.isSuperAdmin
-                    ? 'Super Admin'
-                    : (profile.isAreaManager
-                        ? 'Area Mgr (${profile.assignedAreas.join(',')})'
-                        : 'Sub-Admin'),
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
+            if (isDesktop) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  profile.isSuperAdmin
+                      ? 'Super Admin'
+                      : (profile.isAreaManager
+                          ? 'Area Mgr (${profile.assignedAreas.join(',')})'
+                          : 'Sub-Admin'),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
+            ],
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
