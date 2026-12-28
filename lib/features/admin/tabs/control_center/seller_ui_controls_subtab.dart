@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 
 class SellerUiControlsSubtab extends StatelessWidget {

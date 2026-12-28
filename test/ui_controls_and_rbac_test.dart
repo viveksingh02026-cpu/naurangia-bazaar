@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/ui_controls_repository.dart';
 import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/features/admin/admin_shell_screen.dart';
@@ -214,33 +215,39 @@ void main() {
       ),
     ]);
 
-    List<Override> buildOverrides(AppUser activeUser) => [
-          firebaseAuthStateProvider.overrideWith((_) => Stream<User?>.value(null)),
-          currentUserProfileProvider.overrideWith((_) => Stream<AppUser?>.value(activeUser)),
-          authRepositoryProvider.overrideWithValue(fakeAuth),
-          shopRepositoryProvider.overrideWithValue(fakeShops),
-          categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
-          productRepositoryProvider.overrideWithValue(FakeProductRepository()),
-          orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
-          areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
-          bannerRepositoryProvider.overrideWithValue(FakeBannerRepository()),
-          reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
-          supportTicketRepositoryProvider.overrideWithValue(FakeSupportTicketRepository()),
-          notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
-          auditLogRepositoryProvider.overrideWithValue(FakeAuditLogRepository()),
-          aiListingRepositoryProvider.overrideWithValue(FakeAiListingRepository()),
-          spotlightRepositoryProvider.overrideWithValue(FakeSpotlightRepository()),
-          bazaarFeedRepositoryProvider.overrideWithValue(FakeBazaarFeedRepository()),
-          uiControlsRepositoryProvider.overrideWithValue(FakeUiControlsRepository()),
-        ];
+    Widget buildScopedAdmin(AppUser activeUser) => ProviderScope(
+          overrides: [
+            firebaseAuthStateProvider
+                .overrideWith((_) => Stream<User?>.value(null)),
+            currentUserProfileProvider
+                .overrideWith((_) => Stream<AppUser?>.value(activeUser)),
+            authRepositoryProvider.overrideWithValue(fakeAuth),
+            shopRepositoryProvider.overrideWithValue(fakeShops),
+            categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
+            productRepositoryProvider.overrideWithValue(FakeProductRepository()),
+            orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
+            areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
+            bannerRepositoryProvider.overrideWithValue(FakeBannerRepository()),
+            reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
+            supportTicketRepositoryProvider
+                .overrideWithValue(FakeSupportTicketRepository()),
+            notificationRepositoryProvider
+                .overrideWithValue(FakeNotificationRepository()),
+            auditLogRepositoryProvider.overrideWithValue(FakeAuditLogRepository()),
+            aiListingRepositoryProvider
+                .overrideWithValue(FakeAiListingRepository()),
+            spotlightRepositoryProvider
+                .overrideWithValue(FakeSpotlightRepository()),
+            bazaarFeedRepositoryProvider
+                .overrideWithValue(FakeBazaarFeedRepository()),
+            uiControlsRepositoryProvider
+                .overrideWithValue(FakeUiControlsRepository()),
+          ],
+          child: const MaterialApp(home: AdminShellScreen()),
+        );
 
     // 1. Sub-Admin sees Dashboard and Manage Sellers, NOT Settings or Control Center.
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: buildOverrides(subAdminLimited),
-        child: const MaterialApp(home: AdminShellScreen()),
-      ),
-    );
+    await tester.pumpWidget(buildScopedAdmin(subAdminLimited));
     await tester.pumpAndSettle();
 
     expect(find.text('Manage Sellers'), findsOneWidget);
@@ -249,12 +256,7 @@ void main() {
     expect(find.text('Manage Products'), findsNothing);
 
     // 2. Area Manager sees scoped shops only (Naurangia Shop, not Baluar Shop) when opening Manage Sellers.
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: buildOverrides(areaMgrNaurangia),
-        child: const MaterialApp(home: AdminShellScreen()),
-      ),
-    );
+    await tester.pumpWidget(buildScopedAdmin(areaMgrNaurangia));
     await tester.pumpAndSettle();
 
     expect(find.text('Area Mgr (naurangia)'), findsOneWidget);

@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
+import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class UiControlsPublishResult {
@@ -46,20 +47,19 @@ class FirestoreUiControlsRepository implements UiControlsRepository {
   FirestoreUiControlsRepository({
     FirebaseFirestore? firestore,
     http.Client? httpClient,
-    Duration cacheTtl = const Duration(minutes: 15),
+    this.cacheTtl = const Duration(minutes: 15),
     DateTime Function()? now,
     bool? useCdnCatalog,
     String? cdnBaseUrl,
   })  : _explicitFirestore = firestore,
         _http = httpClient ?? http.Client(),
-        _cacheTtl = cacheTtl,
         _now = now ?? DateTime.now,
         _useCdnCatalog = useCdnCatalog ?? AppConfig.useCdnCatalog,
         _cdnBaseUrl = cdnBaseUrl ?? AppConfig.cdnBaseUrl;
 
   final FirebaseFirestore? _explicitFirestore;
   final http.Client _http;
-  final Duration _cacheTtl;
+  final Duration cacheTtl;
   final DateTime Function() _now;
   final bool _useCdnCatalog;
   final String _cdnBaseUrl;
@@ -101,10 +101,10 @@ class FirestoreUiControlsRepository implements UiControlsRepository {
         cachedPayload != null &&
         cachedTsMs > 0 &&
         ageMs >= 0 &&
-        ageMs < _cacheTtl.inMilliseconds;
+        ageMs < cacheTtl.inMilliseconds;
 
     if (isFresh) {
-      final decoded = _tryDecode(cachedPayload!);
+      final decoded = _tryDecode(cachedPayload);
       if (decoded != null) return decoded;
     }
 

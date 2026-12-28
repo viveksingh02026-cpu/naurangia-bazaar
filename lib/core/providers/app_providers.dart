@@ -250,7 +250,7 @@ final publicSettingsProvider = StreamProvider<AppSettings>((ref) {
 /// Quota-safe remote UI & feature controls (`settings/ui_controls`).
 /// Uses cached one-time get() or CDN `/data/ui_controls.json`; never attaches `onSnapshot`.
 final uiControlsProvider = FutureProvider<UiControlsConfig>((ref) async {
-  final user = ref.watch(currentUserProfileProvider).valueOrNull;
+  final user = ref.watch(currentUserProfileProvider).value;
   final preferLive = user != null && user.isAdmin;
   return ref.watch(uiControlsRepositoryProvider).fetchUiControls(
         preferLiveFirestore: preferLive,

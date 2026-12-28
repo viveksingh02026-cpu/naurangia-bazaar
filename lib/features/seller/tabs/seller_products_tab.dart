@@ -558,7 +558,7 @@ class _QuickPriceStockDialogState extends ConsumerState<_QuickPriceStockDialog> 
         ),
         FeatureGate(
           featureKey: 'seller.price_stock_edit',
-          shopId: widget.shopId,
+          shopId: product.shopId,
           child: FilledButton(
             onPressed: _saving
                 ? null

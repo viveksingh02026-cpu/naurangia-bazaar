@@ -193,7 +193,7 @@ class _SellerProfileTabState extends ConsumerState<SellerProfileTab> {
                 (
                   1,
                   strings.isHindi ? 'बिक्री रिपोर्ट' : 'Sales Report',
-                  ref.watch(uiControlsProvider).valueOrNull?.isFeatureEnabled(
+                  ref.watch(uiControlsProvider).value?.isFeatureEnabled(
                         'seller.sales_reports',
                         shopId: widget.shopId,
                       ) ??

@@ -187,7 +187,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
     final selectedArea =
         areas.where((a) => a.areaId == selectedAreaId).firstOrNull;
-    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+    final controls = ref.watch(uiControlsProvider).value ??
         UiControlsConfig.defaults();
     final banners = rawBanners
         .where((b) =>

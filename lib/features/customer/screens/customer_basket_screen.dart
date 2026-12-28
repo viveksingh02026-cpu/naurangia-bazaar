@@ -908,7 +908,7 @@ class _CheckoutBottomSheetState extends ConsumerState<_CheckoutBottomSheet> {
     final strings = ref.watch(appStringsProvider);
     final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final settings = ref.watch(publicSettingsProvider).value;
-    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+    final controls = ref.watch(uiControlsProvider).value ??
         UiControlsConfig.defaults();
     final shopIdsInCart = widget.items.map((e) => e.shopId).toSet();
     final involvedShops = [

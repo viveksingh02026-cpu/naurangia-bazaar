@@ -38,7 +38,7 @@ class CustomerShell extends ConsumerWidget {
     final settings = ref.watch(publicSettingsProvider).value;
     final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
-    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+    final controls = ref.watch(uiControlsProvider).value ??
         UiControlsConfig.defaults();
 
     final isAdminViewer = profile?.isAdmin ?? false;

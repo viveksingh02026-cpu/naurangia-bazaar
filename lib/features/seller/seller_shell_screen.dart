@@ -101,7 +101,7 @@ class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
       );
     }
 
-    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+    final controls = ref.watch(uiControlsProvider).value ??
         UiControlsConfig.defaults();
     if (controls.global.requiresForceUpdate(AppConfig.appVersion)) {
       return SystemLockView(

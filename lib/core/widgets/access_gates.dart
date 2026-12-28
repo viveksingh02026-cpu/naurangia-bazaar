@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 
@@ -25,7 +25,7 @@ class FeatureGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+    final controls = ref.watch(uiControlsProvider).value ??
         UiControlsConfig.defaults();
     final enabled = controls.isFeatureEnabled(
       featureKey,
@@ -56,7 +56,7 @@ class RoleGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProfileProvider).valueOrNull;
+    final user = ref.watch(currentUserProfileProvider).value;
     if (user == null || !user.isActive || user.isStaffSuspended) {
       return fallback ?? const SizedBox.shrink();
     }
@@ -90,7 +90,7 @@ class PermissionGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProfileProvider).valueOrNull;
+    final user = ref.watch(currentUserProfileProvider).value;
     if (user == null || !user.isAdmin) {
       return fallback ?? const SizedBox.shrink();
     }

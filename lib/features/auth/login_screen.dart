@@ -43,7 +43,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     final remotePhone = ref
             .watch(uiControlsProvider)
-            .valueOrNull
+            .value
             ?.global
             .phoneOtpEnabled ??
         kEnablePhoneOtpLogin;
@@ -53,7 +53,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool get _enableGoogleSignIn {
     return ref
             .watch(uiControlsProvider)
-            .valueOrNull
+            .value
             ?.global
             .googleSignInEnabled ??
         true;
@@ -62,7 +62,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool get _allowSellerRegistration {
     return ref
             .watch(uiControlsProvider)
-            .valueOrNull
+            .value
             ?.seller
             .allowNewSellerRegistrations ??
         true;
