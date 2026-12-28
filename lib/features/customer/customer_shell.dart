@@ -100,6 +100,7 @@ class CustomerShell extends ConsumerWidget {
         areas: areas,
         selectedAreaId: selectedAreaId,
         selectedArea: selectedArea,
+        useCdnCatalog: ref.watch(useCdnCatalogProvider),
         deliveryEnabled: deliveryEnabled,
         etaMinutes: etaMinutes,
         ordersEnabled: ordersEnabled,
@@ -444,6 +445,7 @@ class _CustomerMenuDrawer extends StatelessWidget {
     required this.areas,
     required this.selectedAreaId,
     required this.selectedArea,
+    required this.useCdnCatalog,
     required this.deliveryEnabled,
     required this.etaMinutes,
     required this.ordersEnabled,
@@ -457,6 +459,7 @@ class _CustomerMenuDrawer extends StatelessWidget {
   final List<MarketArea> areas;
   final String selectedAreaId;
   final MarketArea? selectedArea;
+  final bool useCdnCatalog;
   final bool deliveryEnabled;
   final int etaMinutes;
   final bool ordersEnabled;
@@ -597,11 +600,12 @@ class _CustomerMenuDrawer extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    ChoiceChip(
-                      label: Text(strings.allAreas),
-                      selected: selectedAreaId == 'all',
-                      onSelected: (_) => onSelectArea('all'),
-                    ),
+                    if (!useCdnCatalog)
+                      ChoiceChip(
+                        label: Text(strings.allAreas),
+                        selected: selectedAreaId == 'all',
+                        onSelected: (_) => onSelectArea('all'),
+                      ),
                     for (final area in areas)
                       ChoiceChip(
                         label: Text(area.localizedName(strings.languageCode)),

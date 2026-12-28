@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:naurangia_bazaar/core/repositories/commerce_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/firestore_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final enableOrdersProvider = Provider<bool>((ref) => AppConfig.enableOrders);
 
@@ -95,17 +98,58 @@ final currentUserProfileProvider = StreamProvider<AppUser?>((ref) {
 });
 
 class SelectedAreaNotifier extends Notifier<String> {
+  static const String _prefsKey = 'nb_selected_area_id_v1';
+  bool _restoreStarted = false;
+  String? _savedArea;
+
   @override
   String build() {
     final profile = ref.watch(currentUserProfileProvider).value;
     if (profile != null && profile.areaId.isNotEmpty) {
       return profile.areaId;
     }
-    return 'all';
+    final useCdn = ref.watch(useCdnCatalogProvider);
+    if (!useCdn) {
+      return 'all';
+    }
+    if (!_restoreStarted) {
+      _restoreStarted = true;
+      Future<void>.microtask(_restoreSavedArea);
+    }
+    return _savedArea ?? '';
+  }
+
+  Future<void> _restoreSavedArea() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_prefsKey)?.trim() ?? '';
+      if (saved.isNotEmpty && saved != 'all') {
+        _savedArea = saved;
+        if (state.isEmpty) {
+          state = saved;
+        }
+      }
+    } catch (_) {
+      // Ignore preference read errors and let customer pick an area.
+    }
+  }
+
+  Future<void> _persistArea(String areaId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, areaId);
+    } catch (_) {
+      // Ignore preference write errors.
+    }
   }
 
   void select(String areaId) {
-    state = areaId;
+    final clean = areaId.trim();
+    if (clean.isNotEmpty && clean != 'all') {
+      _savedArea = clean;
+      unawaited(_persistArea(clean));
+    }
+    state = clean;
   }
 }
 
@@ -214,30 +258,17 @@ final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) {
 final publicShopsProvider = StreamProvider<List<Shop>>((ref) async* {
   if (ref.watch(useCdnCatalogProvider)) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
-    final selectedAreaId = ref.watch(selectedAreaIdProvider);
-    final List<String> areaIds;
-    if (selectedAreaId != 'all' && selectedAreaId.trim().isNotEmpty) {
-      areaIds = <String>[selectedAreaId.trim()];
-    } else {
-      final areas = await ref.watch(activeAreasProvider.future);
-      areaIds = areas.map((a) => a.areaId).toList(growable: false);
-    }
-    if (areaIds.isEmpty) {
+    final selectedAreaId = ref.watch(selectedAreaIdProvider).trim();
+    if (selectedAreaId.isEmpty || selectedAreaId == 'all') {
+      // Never load all areas together in CDN mode; wait for customer selection.
       yield const <Shop>[];
       return;
     }
-    final results = await Future.wait(
-      areaIds.map((id) => cdn.fetchAreaShops(id)),
-    );
-    final byId = <String, Shop>{};
-    for (final res in results) {
-      for (final s in res.data) {
-        if (s.shopId.isNotEmpty) {
-          byId[s.shopId] = s.toShop(cdn);
-        }
-      }
-    }
-    yield byId.values.toList(growable: false);
+    final res = await cdn.fetchAreaShops(selectedAreaId);
+    yield res.data
+        .where((s) => s.shopId.isNotEmpty)
+        .map((s) => s.toShop(cdn))
+        .toList(growable: false);
     return;
   }
   yield* ref.watch(shopRepositoryProvider).watchPublicShops();

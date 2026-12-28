@@ -99,14 +99,24 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release
+          CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+        run: |
+          CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
+          flutter build apk --release \
+            --dart-define=USE_CDN_CATALOG=true \
+            --dart-define=CDN_BASE_URL="$CDN_URL"
 
       - name: Build Android Split-ABI APKs (low-end device optimized)
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release --split-per-abi
+          CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+        run: |
+          CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
+          flutter build apk --release --split-per-abi \
+            --dart-define=USE_CDN_CATALOG=true \
+            --dart-define=CDN_BASE_URL="$CDN_URL"
 
       - name: Verify APK signing certificate
         run: |
@@ -117,7 +127,13 @@ jobs:
           fi
 
       - name: Build Responsive Web Bundle
-        run: flutter build web --release
+        env:
+          CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+        run: |
+          CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
+          flutter build web --release \
+            --dart-define=USE_CDN_CATALOG=true \
+            --dart-define=CDN_BASE_URL="$CDN_URL"
 
       - name: Upload Android Release APKs
         uses: actions/upload-artifact@v4

@@ -72,6 +72,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
     required List<MarketArea> areas,
     required List<MarketCategory> categories,
     required String selectedAreaId,
+    required bool useCdnCatalog,
     required AppStrings strings,
   }) async {
     await showModalBottomSheet<void>(
@@ -98,14 +99,17 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    ChoiceChip(
-                      label: Text(strings.allAreas),
-                      selected: selectedAreaId == 'all',
-                      onSelected: (_) {
-                        ref.read(selectedAreaIdProvider.notifier).select('all');
-                        Navigator.of(sheetCtx).pop();
-                      },
-                    ),
+                    if (!useCdnCatalog)
+                      ChoiceChip(
+                        label: Text(strings.allAreas),
+                        selected: selectedAreaId == 'all',
+                        onSelected: (_) {
+                          ref
+                              .read(selectedAreaIdProvider.notifier)
+                              .select('all');
+                          Navigator.of(sheetCtx).pop();
+                        },
+                      ),
                     for (final area in areas)
                       ChoiceChip(
                         label: Text(area.localizedName(strings.languageCode)),
@@ -172,11 +176,15 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final useCdnCatalog = ref.watch(useCdnCatalogProvider);
     final profile = ref.watch(currentUserProfileProvider).value;
     final settings = ref.watch(publicSettingsProvider).value;
-    final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
+    final areasAsync = ref.watch(activeAreasProvider);
+    final areas = areasAsync.value ?? const <MarketArea>[];
     final banners = ref.watch(activeBannersProvider).value ?? const <AdBanner>[];
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final needsAreaSelection =
+        useCdnCatalog && (selectedAreaId.isEmpty || selectedAreaId == 'all');
     final ordersEnabled = ref.watch(enableOrdersProvider);
     final ratingsByShop = ref.watch(shopRatingsByShopIdProvider);
     final basketMap = ref.watch(basketByProductIdProvider);
@@ -242,7 +250,8 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
     final recommendedProducts = List<Product>.from(showcaseProducts)
       ..sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
 
-    final isInitialLoading = shopsAsync.isLoading && productsAsync.isLoading;
+    final isInitialLoading = (needsAreaSelection && areasAsync.isLoading) ||
+        (!needsAreaSelection && shopsAsync.isLoading && productsAsync.isLoading);
     if (isInitialLoading) {
       return AppLoadingState(message: strings.loading);
     }
@@ -339,6 +348,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                   areas: areas,
                   categories: categories,
                   selectedAreaId: selectedAreaId,
+                  useCdnCatalog: useCdnCatalog,
                   strings: strings,
                 ),
                 child: Container(
@@ -464,115 +474,126 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
             },
           ),
 
-          // 4. Trending Products Heading & View All
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
+          // 4. First-time Area Picker (CDN mode: load only chosen area)
+          if (needsAreaSelection) ...[
+            const SizedBox(height: 16),
+            _FirstTimeAreaPromptCard(
+              areas: areas,
+              strings: strings,
+              onSelectArea: (areaId) =>
+                  ref.read(selectedAreaIdProvider.notifier).select(areaId),
+            ),
+          ] else ...[
+            // Trending Products Heading & View All
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    strings.trendingProducts,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF111827),
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+                InkWell(
                   borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  strings.trendingProducts,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF111827),
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-              InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => context.go('/search'),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        strings.viewAll,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 14,
-                        color: AppColors.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // 5. Three Product Cards
-          const SizedBox(height: 10),
-          if (trendingProducts.isEmpty)
-            AppEmptyState(
-              icon: Icons.inventory_2_outlined,
-              title: strings.noProductsFound,
-              subtitle: strings.priceNote,
-            )
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final cardWidth = (constraints.maxWidth - 16) / 3;
-                final displayCount = trendingProducts.length.clamp(1, 9);
-                return SizedBox(
-                  height: 204,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: displayCount,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, idx) {
-                      final product = trendingProducts[idx];
-                      final shop = shopsById[product.shopId];
-                      final rating = ratingsByShop[product.shopId];
-                      final inCartQty =
-                          basketMap[product.productId]?.quantityCount ?? 0;
-                      return SizedBox(
-                        width: cardWidth,
-                        child: _ReferenceTrendingProductCard(
-                          index: idx,
-                          product: product,
-                          shop: shop,
-                          ratingAvg: rating?.avg ?? shop?.ratingAvg ?? 0,
-                          ratingCount:
-                              rating?.count ?? shop?.ratingCount ?? 0,
-                          inCartQty: inCartQty,
-                          showAddToCart: ordersEnabled,
-                          strings: strings,
-                          onTap: () =>
-                              context.push('/products/${product.productId}'),
-                          onAddToCart: () => addProductToUserBasket(
-                            context: context,
-                            ref: ref,
-                            product: product,
-                            shop: shop,
-                            strings: strings,
+                  onTap: () => context.go('/search'),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          strings.viewAll,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
                           ),
                         ),
-                      );
-                    },
+                        const SizedBox(width: 3),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 14,
+                          color: AppColors.primary,
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              },
+                ),
+              ],
             ),
+
+            // 5. Three Product Cards
+            const SizedBox(height: 10),
+            if (trendingProducts.isEmpty)
+              AppEmptyState(
+                icon: Icons.inventory_2_outlined,
+                title: strings.noProductsFound,
+                subtitle: strings.priceNote,
+              )
+            else
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cardWidth = (constraints.maxWidth - 16) / 3;
+                  final displayCount = trendingProducts.length.clamp(1, 9);
+                  return SizedBox(
+                    height: 204,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: displayCount,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, idx) {
+                        final product = trendingProducts[idx];
+                        final shop = shopsById[product.shopId];
+                        final rating = ratingsByShop[product.shopId];
+                        final inCartQty =
+                            basketMap[product.productId]?.quantityCount ?? 0;
+                        return SizedBox(
+                          width: cardWidth,
+                          child: _ReferenceTrendingProductCard(
+                            index: idx,
+                            product: product,
+                            shop: shop,
+                            ratingAvg: rating?.avg ?? shop?.ratingAvg ?? 0,
+                            ratingCount:
+                                rating?.count ?? shop?.ratingCount ?? 0,
+                            inCartQty: inCartQty,
+                            showAddToCart: ordersEnabled,
+                            strings: strings,
+                            onTap: () =>
+                                context.push('/products/${product.productId}'),
+                            onAddToCart: () => addProductToUserBasket(
+                              context: context,
+                              ref: ref,
+                              product: product,
+                              shop: shop,
+                              strings: strings,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+          ],
 
           // 6. Special Offer Promotional Banner
           const SizedBox(height: 12),
@@ -622,7 +643,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
             ),
           ],
 
-          if (areas.isNotEmpty) ...[
+          if (areas.isNotEmpty && !needsAreaSelection) ...[
             const SizedBox(height: 18),
             Text(
               strings.selectArea,
@@ -636,17 +657,18 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      avatar: const Icon(Icons.public_rounded, size: 16),
-                      label: Text(strings.allAreas),
-                      selected: selectedAreaId == 'all',
-                      onSelected: (_) => ref
-                          .read(selectedAreaIdProvider.notifier)
-                          .select('all'),
+                  if (!useCdnCatalog)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        avatar: const Icon(Icons.public_rounded, size: 16),
+                        label: Text(strings.allAreas),
+                        selected: selectedAreaId == 'all',
+                        onSelected: (_) => ref
+                            .read(selectedAreaIdProvider.notifier)
+                            .select('all'),
+                      ),
                     ),
-                  ),
                   for (final area in areas)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -673,138 +695,140 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           const DailySpotlightSection(),
           const SellerStoriesStrip(),
 
-          const SizedBox(height: 22),
-          SectionHeader(
-            title: strings.featuredProductsSection,
-            actionLabel: strings.comparePrices,
-            actionIcon: Icons.compare_arrows_rounded,
-            onAction: () => context.go('/compare'),
-          ),
-          const SizedBox(height: 8),
-          if (effectiveFeatured.isEmpty)
-            AppEmptyState(
-              icon: Icons.inventory_2_outlined,
-              title: strings.noProductsFound,
-              subtitle: strings.priceNote,
-            )
-          else
-            SizedBox(
-              height: 244,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: effectiveFeatured.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, idx) {
-                  final p = effectiveFeatured[idx];
-                  final shop = shopsById[p.shopId];
-                  final isBest =
-                      p.price == bestKeyPrice[p.effectiveComparisonKey] &&
-                          p.stockStatus != StockStatus.outOfStock;
-                  return SizedBox(
-                    width: 166,
-                    child: CustomerGridProductCard(
-                      product: p,
-                      shop: shop,
-                      strings: strings,
-                      isBestPrice: isBest,
-                      onTap: () => context.push('/products/${p.productId}'),
+          if (!needsAreaSelection) ...[
+            const SizedBox(height: 22),
+            SectionHeader(
+              title: strings.featuredProductsSection,
+              actionLabel: strings.comparePrices,
+              actionIcon: Icons.compare_arrows_rounded,
+              onAction: () => context.go('/compare'),
+            ),
+            const SizedBox(height: 8),
+            if (effectiveFeatured.isEmpty)
+              AppEmptyState(
+                icon: Icons.inventory_2_outlined,
+                title: strings.noProductsFound,
+                subtitle: strings.priceNote,
+              )
+            else
+              SizedBox(
+                height: 244,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: effectiveFeatured.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, idx) {
+                    final p = effectiveFeatured[idx];
+                    final shop = shopsById[p.shopId];
+                    final isBest =
+                        p.price == bestKeyPrice[p.effectiveComparisonKey] &&
+                            p.stockStatus != StockStatus.outOfStock;
+                    return SizedBox(
+                      width: 166,
+                      child: CustomerGridProductCard(
+                        product: p,
+                        shop: shop,
+                        strings: strings,
+                        isBestPrice: isBest,
+                        onTap: () => context.push('/products/${p.productId}'),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+            if (comparisons.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              SectionHeader(
+                title: strings.compareAcrossShops,
+                actionLabel: strings.viewAll,
+                onAction: () => context.go('/compare'),
+              ),
+              const SizedBox(height: 6),
+              for (final group in comparisons.take(3))
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: AppColors.primarySoft,
+                      child: Icon(
+                        Icons.compare_arrows_rounded,
+                        color: AppColors.primary,
+                      ),
                     ),
+                    title: Text(
+                      '${group.brand} ${group.displayName} (${group.packLabel})',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      '${strings.lowestPrice}: ${AppFormatters.formatPrice(group.minPrice)} • ${group.shopCount} ${strings.storesOffering}',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push(
+                        '/products/${group.entries.first.product.productId}'),
+                  ),
+                ),
+            ],
+
+            const SizedBox(height: 22),
+            SectionHeader(
+              title: strings.nearbyShops,
+              actionLabel: strings.viewAll,
+              onAction: () => context.go('/shops'),
+            ),
+            const SizedBox(height: 8),
+            if (nearbyShops.isEmpty)
+              AppEmptyState(
+                icon: Icons.storefront_outlined,
+                title: strings.noShopsFound,
+              )
+            else
+              for (final shop in nearbyShops.take(4)) ...[
+                CustomerShopCard(
+                  shop: shop,
+                  strings: strings,
+                  productCount: productCountsByShop[shop.shopId] ?? 0,
+                  ratingAvg: ratingsByShop[shop.shopId]?.avg,
+                  ratingCount: ratingsByShop[shop.shopId]?.count ?? 0,
+                  onTap: () => context.push('/shops/${shop.shopId}'),
+                ),
+                const SizedBox(height: 10),
+              ],
+
+            if (recommendedProducts.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              SectionHeader(title: strings.recommendedForYou),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols = constraints.maxWidth >= 900
+                      ? 4
+                      : (constraints.maxWidth >= 600 ? 3 : 2);
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: recommendedProducts.take(8).length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      mainAxisExtent: 244,
+                    ),
+                    itemBuilder: (context, idx) {
+                      final p = recommendedProducts[idx];
+                      return CustomerGridProductCard(
+                        product: p,
+                        shop: shopsById[p.shopId],
+                        strings: strings,
+                        isBestPrice:
+                            p.price == bestKeyPrice[p.effectiveComparisonKey],
+                        onTap: () => context.push('/products/${p.productId}'),
+                      );
+                    },
                   );
                 },
               ),
-            ),
-
-          if (comparisons.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            SectionHeader(
-              title: strings.compareAcrossShops,
-              actionLabel: strings.viewAll,
-              onAction: () => context.go('/compare'),
-            ),
-            const SizedBox(height: 6),
-            for (final group in comparisons.take(3))
-              Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: AppColors.primarySoft,
-                    child: Icon(
-                      Icons.compare_arrows_rounded,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  title: Text(
-                    '${group.brand} ${group.displayName} (${group.packLabel})',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text(
-                    '${strings.lowestPrice}: ${AppFormatters.formatPrice(group.minPrice)} • ${group.shopCount} ${strings.storesOffering}',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context
-                      .push('/products/${group.entries.first.product.productId}'),
-                ),
-              ),
-          ],
-
-          const SizedBox(height: 22),
-          SectionHeader(
-            title: strings.nearbyShops,
-            actionLabel: strings.viewAll,
-            onAction: () => context.go('/shops'),
-          ),
-          const SizedBox(height: 8),
-          if (nearbyShops.isEmpty)
-            AppEmptyState(
-              icon: Icons.storefront_outlined,
-              title: strings.noShopsFound,
-            )
-          else
-            for (final shop in nearbyShops.take(4)) ...[
-              CustomerShopCard(
-                shop: shop,
-                strings: strings,
-                productCount: productCountsByShop[shop.shopId] ?? 0,
-                ratingAvg: ratingsByShop[shop.shopId]?.avg,
-                ratingCount: ratingsByShop[shop.shopId]?.count ?? 0,
-                onTap: () => context.push('/shops/${shop.shopId}'),
-              ),
-              const SizedBox(height: 10),
             ],
-
-          if (recommendedProducts.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            SectionHeader(title: strings.recommendedForYou),
-            const SizedBox(height: 10),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final cols = constraints.maxWidth >= 900
-                    ? 4
-                    : (constraints.maxWidth >= 600 ? 3 : 2);
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: recommendedProducts.take(8).length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: cols,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    mainAxisExtent: 244,
-                  ),
-                  itemBuilder: (context, idx) {
-                    final p = recommendedProducts[idx];
-                    return CustomerGridProductCard(
-                      product: p,
-                      shop: shopsById[p.shopId],
-                      strings: strings,
-                      isBestPrice:
-                          p.price == bestKeyPrice[p.effectiveComparisonKey],
-                      onTap: () => context.push('/products/${p.productId}'),
-                    );
-                  },
-                );
-              },
-            ),
           ],
 
           const LocalUpdatesHomeSection(),
@@ -1830,6 +1854,99 @@ class _SpecialOfferBanner extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FirstTimeAreaPromptCard extends StatelessWidget {
+  const _FirstTimeAreaPromptCard({
+    required this.areas,
+    required this.strings,
+    required this.onSelectArea,
+  });
+
+  final List<MarketArea> areas;
+  final AppStrings strings;
+  final ValueChanged<String> onSelectArea;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.location_on_rounded,
+                    color: AppColors.primary,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        strings.selectArea,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        strings.isHindi
+                            ? 'सिर्फ आपके क्षेत्र की दुकानें और दाम दिखाने के लिए अपना क्षेत्र चुनें।'
+                            : 'Pick your area once to load only nearby shops and prices.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (areas.isEmpty)
+              Text(
+                strings.loading,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: AppColors.textSecondary),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final area in areas)
+                    FilledButton.tonalIcon(
+                      onPressed: () => onSelectArea(area.areaId),
+                      icon: const Icon(Icons.location_on_rounded, size: 17),
+                      label: Text(area.localizedName(strings.languageCode)),
+                    ),
+                ],
+              ),
+          ],
         ),
       ),
     );

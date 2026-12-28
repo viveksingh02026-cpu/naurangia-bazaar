@@ -23,9 +23,12 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final useCdn = ref.watch(useCdnCatalogProvider);
     final shopsAsync = ref.watch(publicShopsProvider);
     final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final needsAreaSelection =
+        useCdn && (selectedAreaId.isEmpty || selectedAreaId == 'all');
     final ratingsByShop = ref.watch(shopRatingsByShopIdProvider);
     final products =
         ref.watch(publicProductsProvider).value ?? const <Product>[];
@@ -89,16 +92,17 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(strings.allAreas),
-                        selected: selectedAreaId == 'all',
-                        onSelected: (_) => ref
-                            .read(selectedAreaIdProvider.notifier)
-                            .select('all'),
+                    if (!useCdn)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(strings.allAreas),
+                          selected: selectedAreaId == 'all',
+                          onSelected: (_) => ref
+                              .read(selectedAreaIdProvider.notifier)
+                              .select('all'),
+                        ),
                       ),
-                    ),
                     for (final a in areas)
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
@@ -125,6 +129,15 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
               onRetry: () => refreshCustomerCatalog(ref),
             ),
             data: (shops) {
+              if (needsAreaSelection) {
+                return AppEmptyState(
+                  icon: Icons.location_on_outlined,
+                  title: strings.selectArea,
+                  subtitle: strings.isHindi
+                      ? 'ऊपर दिए गए विकल्पों में से अपना क्षेत्र चुनें।'
+                      : 'Choose your area above to view nearby shops.',
+                );
+              }
               final filtered = shops.where((s) {
                 if (selectedAreaId != 'all' && s.areaId != selectedAreaId) {
                   return false;

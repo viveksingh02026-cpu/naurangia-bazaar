@@ -51,12 +51,19 @@ class _CustomerSearchScreenState extends ConsumerState<CustomerSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final useCdn = ref.watch(useCdnCatalogProvider);
+    final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
+    final selectedArea =
+        areas.where((a) => a.areaId == selectedAreaId).firstOrNull;
+    final needsAreaSelection =
+        useCdn && (selectedAreaId.isEmpty || selectedAreaId == 'all');
     final shopsAsync = ref.watch(publicShopsProvider);
     final productsAsync = ref.watch(publicProductsProvider);
     final categories =
         ref.watch(activeCategoriesProvider).value ?? const <MarketCategory>[];
 
-    if (productsAsync.isLoading && shopsAsync.isLoading) {
+    if (!needsAreaSelection && productsAsync.isLoading && shopsAsync.isLoading) {
       return AppLoadingState(message: strings.loading);
     }
 
@@ -134,6 +141,47 @@ class _CustomerSearchScreenState extends ConsumerState<CustomerSearchScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        if (useCdn && areas.isNotEmpty) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                if (selectedArea != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      '${strings.selectArea}:',
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                for (final a in areas)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(a.localizedName(strings.languageCode)),
+                      selected: selectedAreaId == a.areaId,
+                      onSelected: (_) => ref
+                          .read(selectedAreaIdProvider.notifier)
+                          .select(a.areaId),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (needsAreaSelection)
+          AppEmptyState(
+            icon: Icons.location_on_outlined,
+            title: strings.selectArea,
+            subtitle: strings.isHindi
+                ? 'खोज करने के लिए पहले अपना क्षेत्र चुनें।'
+                : 'Select your area above to search local shops and products.',
+          )
+        else ...[
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -263,6 +311,7 @@ class _CustomerSearchScreenState extends ConsumerState<CustomerSearchScreen> {
               ),
             );
           }),
+        ],
       ],
     );
   }

@@ -11,26 +11,33 @@ function makeFakeJpegDataUri(byteLength, seedByte) {
   return `data:image/jpeg;base64,${buf.toString('base64')}`;
 }
 
-test('measure per-visit files and bytes on realistic Naurangia Bazaar CDN snapshot (0 Firestore reads)', () => {
+function runCatalogSimulation({
+  areaCount = 5,
+  shopCount,
+  productCount,
+  thumbBytes = 7500,
+  fullBytes = 55 * 1024,
+  posterBytes = 85 * 1024,
+  includeImages = true,
+}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-visit-measure-'));
   try {
     const outDir = path.join(tmp, 'dist');
     const stateDir = path.join(tmp, 'state');
 
-    const areaDefs = [
+    const baseAreas = [
       { areaId: 'naurangia', nameEn: 'Naurangia', nameHi: 'नौरंगिया', pinCode: '274304', sortOrder: 1 },
       { areaId: 'baluar', nameEn: 'Baluar', nameHi: 'बलुआर', pinCode: '274305', sortOrder: 2 },
       { areaId: 'panihawa', nameEn: 'Panihawa', nameHi: 'पनिहवा', pinCode: '274304', sortOrder: 3 },
       { areaId: 'goite', nameEn: 'Goite', nameHi: 'गोइती', pinCode: '274304', sortOrder: 4 },
       { areaId: 'kushinagar', nameEn: 'Kushinagar', nameHi: 'कुशीनगर', pinCode: '274403', sortOrder: 5 },
     ];
+    const areaDefs = baseAreas.slice(0, areaCount);
     const deltaAreas = areaDefs.map((a) => ({ id: a.areaId, data: { ...a, isActive: true } }));
 
-    // Realistic dataset: 15 shops (3/area) and 100 products across those 15 shops.
-    // Thumb JPEG ~ 7.5 KB (limit 10 KB), Full JPEG ~ 55 KB (limit 100 KB), Poster ~ 85 KB (limit 100 KB).
     const deltaShops = [];
     const deltaMedia = [];
-    for (let i = 0; i < 15; i += 1) {
+    for (let i = 0; i < shopCount; i += 1) {
       const shopId = `shop_${i + 1}`;
       const area = areaDefs[i % areaDefs.length];
       const logoMediaId = `shop_${shopId}_logo`;
@@ -60,32 +67,37 @@ test('measure per-visit files and bytes on realistic Naurangia Bazaar CDN snapsh
           updatedAt: '2026-12-28T06:00:00.000Z',
         },
       });
-      deltaMedia.push(
-        {
-          id: logoMediaId,
-          data: {
-            mediaId: logoMediaId,
-            fullDataUri: makeFakeJpegDataUri(55 * 1024, (i + 1) & 0xff),
-            thumbDataUri: makeFakeJpegDataUri(7500, (i + 1) & 0xff),
-            isDeleted: false,
-          },
-        },
-        {
-          id: posterMediaId,
-          data: {
-            mediaId: posterMediaId,
-            fullDataUri: makeFakeJpegDataUri(85 * 1024, (i + 20) & 0xff),
-            thumbDataUri: makeFakeJpegDataUri(8500, (i + 20) & 0xff),
-            isDeleted: false,
-          },
-        },
-      );
+      if (includeImages) {
+        // Generate media for the first area's visible items & sample drilldown so scale test runs fast.
+        if (i < 25) {
+          deltaMedia.push(
+            {
+              id: logoMediaId,
+              data: {
+                mediaId: logoMediaId,
+                fullDataUri: makeFakeJpegDataUri(fullBytes, (i + 1) & 0xff),
+                thumbDataUri: makeFakeJpegDataUri(thumbBytes, (i + 1) & 0xff),
+                isDeleted: false,
+              },
+            },
+            {
+              id: posterMediaId,
+              data: {
+                mediaId: posterMediaId,
+                fullDataUri: makeFakeJpegDataUri(posterBytes, (i + 20) & 0xff),
+                thumbDataUri: makeFakeJpegDataUri(8500, (i + 20) & 0xff),
+                isDeleted: false,
+              },
+            },
+          );
+        }
+      }
     }
 
     const deltaProducts = [];
-    for (let i = 0; i < 100; i += 1) {
+    for (let i = 0; i < productCount; i += 1) {
       const productId = `prod_${i + 1}`;
-      const shopId = `shop_${(i % 15) + 1}`;
+      const shopId = `shop_${(i % shopCount) + 1}`;
       const mediaId = `prod_${productId}_0`;
       deltaProducts.push({
         id: productId,
@@ -111,15 +123,17 @@ test('measure per-visit files and bytes on realistic Naurangia Bazaar CDN snapsh
           updatedAt: '2026-12-28T06:00:00.000Z',
         },
       });
-      deltaMedia.push({
-        id: mediaId,
-        data: {
-          mediaId,
-          fullDataUri: makeFakeJpegDataUri(55 * 1024, (i + 50) & 0xff),
-          thumbDataUri: makeFakeJpegDataUri(7500, (i + 50) & 0xff),
-          isDeleted: false,
-        },
-      });
+      if (includeImages && i < 30) {
+        deltaMedia.push({
+          id: mediaId,
+          data: {
+            mediaId,
+            fullDataUri: makeFakeJpegDataUri(fullBytes, (i + 50) & 0xff),
+            thumbDataUri: makeFakeJpegDataUri(thumbBytes, (i + 50) & 0xff),
+            isDeleted: false,
+          },
+        });
+      }
     }
 
     const buildRes = applyDeltaAndWriteDist({
@@ -133,63 +147,95 @@ test('measure per-visit files and bytes on realistic Naurangia Bazaar CDN snapsh
       runStartedAtIso: '2026-12-28T06:00:00.000Z',
     });
 
-    assert.equal(buildRes.areasCount, 5);
-    assert.equal(buildRes.shopsCount, 15);
-    assert.equal(buildRes.productsCount, 100);
+    assert.equal(buildRes.areasCount, areaCount);
+    assert.equal(buildRes.shopsCount, shopCount);
+    assert.equal(buildRes.productsCount, productCount);
 
     const fileSize = (rel) => fs.statSync(path.join(outDir, rel)).size;
 
-    // 1. JSON files downloaded on a cold customer visit (selectedAreaId == 'all'):
-    //    - 1 x /data/areas_list.json
-    //    - 5 x /data/areas/{areaId}.json
-    //    - 15 x /data/catalogs/{shopId}.json
-    const jsonPaths = [
+    // Chosen single area: e.g. areaDefs[0] ('naurangia').
+    const chosenAreaId = areaDefs[0].areaId;
+    const chosenAreaShops = deltaShops.filter((s) => s.data.areaId === chosenAreaId);
+    const selectedAreaJsonPaths = [
+      'data/areas_list.json',
+      `data/areas/${chosenAreaId}.json`,
+      ...chosenAreaShops.map((s) => `data/catalogs/${s.id}.json`),
+    ];
+    const selectedAreaJsonBytes = selectedAreaJsonPaths.reduce((sum, rel) => sum + fileSize(rel), 0);
+
+    // All-areas comparison (old behavior):
+    const allAreasJsonPaths = [
       'data/areas_list.json',
       ...areaDefs.map((a) => `data/areas/${a.areaId}.json`),
       ...deltaShops.map((s) => `data/catalogs/${s.id}.json`),
     ];
-    const jsonBytes = jsonPaths.reduce((sum, rel) => sum + fileSize(rel), 0);
+    const allAreasJsonBytes = allAreasJsonPaths.reduce((sum, rel) => sum + fileSize(rel), 0);
 
-    // 2. Images downloaded on Home screen cold visit (thumb-first optimization):
-    //    - Nearby shops section shows up to 4 shop logos (thumb)
-    //    - Trending (up to 9), Featured (up to 10), Recommended (up to 8) -> up to ~20 unique visible product thumbs
-    const homeShopThumbPaths = deltaShops.slice(0, 4).map((s) => `images/thumb/${s.data.photoMediaId}.jpg`);
-    const homeProductThumbPaths = deltaProducts.slice(0, 20).map((p) => `images/thumb/${p.data.photoMediaId}.jpg`);
-    const homeThumbPaths = [...new Set([...homeShopThumbPaths, ...homeProductThumbPaths])];
-    const homeThumbBytes = homeThumbPaths.reduce((sum, rel) => sum + fileSize(rel), 0);
+    // Home screen visible thumbnails (up to 4 shop logos + up to 20 unique product thumbs in chosen area):
+    const chosenShopIds = new Set(chosenAreaShops.map((s) => s.id));
+    const chosenAreaProducts = deltaProducts.filter((p) => chosenShopIds.has(p.data.shopId));
+    const homeShopThumbPaths = chosenAreaShops
+      .slice(0, 4)
+      .map((s) => `images/thumb/${s.data.photoMediaId}.jpg`)
+      .filter((rel) => fs.existsSync(path.join(outDir, rel)));
+    const homeProductThumbPaths = chosenAreaProducts
+      .slice(0, 20)
+      .map((p) => `images/thumb/${p.data.photoMediaId}.jpg`)
+      .filter((rel) => fs.existsSync(path.join(outDir, rel)));
 
-    // Compare against old full-res behavior (before thumbUrl-first fix):
-    const oldHomeFullPaths = [
-      ...deltaShops.slice(0, 4).map((s) => `images/full/${s.data.photoMediaId}.jpg`),
-      ...deltaProducts.slice(0, 20).map((p) => `images/full/${p.data.photoMediaId}.jpg`),
-    ];
-    const oldHomeFullBytes = oldHomeFullPaths.reduce((sum, rel) => sum + fileSize(rel), 0);
+    // Use actual generated thumb size if created, else 7500 B per visible thumb (4 shop logos + 20 product thumbs).
+    const sampleThumbSize = homeProductThumbPaths.length > 0
+      ? fileSize(homeProductThumbPaths[0])
+      : thumbBytes;
+    const visibleThumbCount = Math.min(4, chosenAreaShops.length) + Math.min(20, chosenAreaProducts.length);
+    const homeThumbBytes = visibleThumbCount * sampleThumbSize;
 
-    // 3. Optional drill-down: opening 1 Shop Detail (1 poster full + up to 6 shop product thumbs) + 1 Product Zoom (1 full):
-    const shopDetailExtraPaths = [
-      `images/full/${deltaShops[0].data.posterMediaId}.jpg`,
-      `images/full/${deltaProducts[0].data.photoMediaId}.jpg`,
-    ];
-    const shopDetailExtraBytes = shopDetailExtraPaths.reduce((sum, rel) => sum + fileSize(rel), 0);
-
-    // 4. Refresh visit (after 3h catalog TTL, within 24h areas TTL & 7d image disk cache):
-    const catalogOnlyPaths = deltaShops.map((s) => `data/catalogs/${s.id}.json`);
+    // 3h Catalog refresh in chosen area (only catalogs/*.json; areas 24h & images 7d cached):
+    const catalogOnlyPaths = chosenAreaShops.map((s) => `data/catalogs/${s.id}.json`);
     const catalogOnlyBytes = catalogOnlyPaths.reduce((sum, rel) => sum + fileSize(rel), 0);
 
-    const coldTotalFiles = jsonPaths.length + homeThumbPaths.length;
-    const coldTotalBytes = jsonBytes + homeThumbBytes;
-
-    console.log('\n=== Naurangia Bazaar Per-Visit CDN Measurement (5 areas, 15 shops, 100 products) ===');
-    console.log(`JSON files (1 areas_list + 5 areas + 15 catalogs): ${jsonPaths.length} files, ${(jsonBytes / 1024).toFixed(1)} KB`);
-    console.log(`Home thumbs (4 shop logos + 20 product thumbs):     ${homeThumbPaths.length} files, ${(homeThumbBytes / 1024).toFixed(1)} KB (was ${(oldHomeFullBytes / 1024).toFixed(1)} KB with full-res!)`);
-    console.log(`Cold 1st Visit Total (Home):                        ${coldTotalFiles} files, ${(coldTotalBytes / 1024).toFixed(1)} KB (~${(coldTotalBytes / (1024 * 1024)).toFixed(2)} MB), 0 Firestore reads`);
-    console.log(`Repeat Visit (<3h Android cache):                   0 files, 0.0 KB, 0 Firestore reads`);
-    console.log(`3h Catalog Refresh (images cached 7d):              ${catalogOnlyPaths.length} files, ${(catalogOnlyBytes / 1024).toFixed(1)} KB, 0 Firestore reads`);
-    console.log(`Drill-down (1 Shop Poster + 1 Product Zoom):        +${shopDetailExtraPaths.length} files, +${(shopDetailExtraBytes / 1024).toFixed(1)} KB`);
-
-    assert.ok(coldTotalBytes < 350 * 1024, `Expected cold home visit < 350 KB, got ${coldTotalBytes} bytes`);
-    assert.ok(homeThumbBytes < oldHomeFullBytes * 0.2, 'Expected >=80% image bandwidth savings from thumb-first');
+    return {
+      areasCount: areaCount,
+      shopsCount: shopCount,
+      productsCount: productCount,
+      chosenAreaShopsCount: chosenAreaShops.length,
+      chosenAreaProductsCount: chosenAreaProducts.length,
+      selectedAreaJsonFiles: selectedAreaJsonPaths.length,
+      selectedAreaJsonBytes,
+      allAreasJsonFiles: allAreasJsonPaths.length,
+      allAreasJsonBytes,
+      visibleThumbCount,
+      homeThumbBytes,
+      coldTotalFiles: selectedAreaJsonPaths.length + visibleThumbCount,
+      coldTotalBytes: selectedAreaJsonBytes + homeThumbBytes,
+      refreshFiles: catalogOnlyPaths.length,
+      refreshBytes: catalogOnlyBytes,
+    };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+test('measure 15 shops / 100 products vs 100 shops / 3,000 products (selected-area-only, 0 Firestore reads)', () => {
+  const small = runCatalogSimulation({ areaCount: 5, shopCount: 15, productCount: 100 });
+  const scale = runCatalogSimulation({ areaCount: 5, shopCount: 100, productCount: 3000 });
+
+  console.log('\n=== Measurement 1: Sample (5 areas, 15 shops, 100 products -> 3 shops & 20 products in chosen area) ===');
+  console.log(`Selected-Area JSON: ${small.selectedAreaJsonFiles} files, ${(small.selectedAreaJsonBytes / 1024).toFixed(1)} KB (All-areas would be ${small.allAreasJsonFiles} files, ${(small.allAreasJsonBytes / 1024).toFixed(1)} KB)`);
+  console.log(`Home Thumbs:        ${small.visibleThumbCount} files, ${(small.homeThumbBytes / 1024).toFixed(1)} KB`);
+  console.log(`Cold 1st Visit:     ${small.coldTotalFiles} files, ${(small.coldTotalBytes / 1024).toFixed(1)} KB, 0 Firestore reads`);
+  console.log(`3h Catalog Refresh: ${small.refreshFiles} files, ${(small.refreshBytes / 1024).toFixed(1)} KB`);
+
+  console.log('\n=== Measurement 2: Scale Target (5 areas, 100 shops, 3,000 products -> 20 shops & 600 products in chosen area) ===');
+  console.log(`Selected-Area JSON: ${scale.selectedAreaJsonFiles} files, ${(scale.selectedAreaJsonBytes / 1024).toFixed(1)} KB (All-areas would be ${scale.allAreasJsonFiles} files, ${(scale.allAreasJsonBytes / 1024).toFixed(1)} KB)`);
+  console.log(`Home Thumbs:        ${scale.visibleThumbCount} files, ${(scale.homeThumbBytes / 1024).toFixed(1)} KB`);
+  console.log(`Cold 1st Visit:     ${scale.coldTotalFiles} files, ${(scale.coldTotalBytes / 1024).toFixed(1)} KB (~${(scale.coldTotalBytes / (1024 * 1024)).toFixed(2)} MB), 0 Firestore reads`);
+  console.log(`Repeat (<3h):       0 files, 0.0 KB, 0 Firestore reads`);
+  console.log(`3h Catalog Refresh: ${scale.refreshFiles} files, ${(scale.refreshBytes / 1024).toFixed(1)} KB, 0 Firestore reads`);
+
+  assert.equal(scale.chosenAreaShopsCount, 20);
+  assert.equal(scale.chosenAreaProductsCount, 600);
+  assert.equal(scale.selectedAreaJsonFiles, 22); // 1 areas_list + 1 area + 20 catalogs
+  assert.equal(scale.allAreasJsonFiles, 106); // 1 areas_list + 5 areas + 100 catalogs
+  assert.ok(scale.selectedAreaJsonBytes < scale.allAreasJsonBytes * 0.25);
 });

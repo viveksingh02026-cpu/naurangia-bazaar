@@ -303,15 +303,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1. Home screen renders CDN data with 0 Firestore reads & directory mode hides Cart/Add +.
+    // 0. First launch without saved area fetches ONLY areas_list.json and prompts user to choose area.
+    expect(requestedPaths, equals(['/data/areas_list.json']));
+    expect(find.text('Select Area / Village'), findsOneWidget);
+    expect(find.text('All Areas'), findsNothing);
+    expect(requestedPaths, isNot(contains('/data/areas/naurangia.json')));
+    expect(requestedPaths, isNot(contains('/data/areas/baluar.json')));
+
+    // 1. Selecting Naurangia loads ONLY Naurangia shops & products (0 Firestore reads).
+    await tester.tap(find.widgetWithText(FilledButton, 'Naurangia'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Mustard Oil'), findsWidgets);
     expect(find.byTooltip('Cart'), findsNothing);
     expect(find.text('Add +'), findsNothing);
-    expect(requestedPaths, contains('/data/areas_list.json'));
     expect(requestedPaths, contains('/data/areas/naurangia.json'));
     expect(requestedPaths, contains('/data/catalogs/shop-1.json'));
+    expect(requestedPaths, isNot(contains('/data/areas/baluar.json')));
+    expect(requestedPaths, isNot(contains('/data/catalogs/shop-2.json')));
 
-    // 2. Area filter on Home loads Baluar shops + products from CDN.
+    // 2. Switching to Baluar loads ONLY Baluar shops + products from CDN.
     final baluarChip = find.widgetWithText(ChoiceChip, 'Baluar');
     await tester.scrollUntilVisible(
       baluarChip,
@@ -321,6 +331,7 @@ void main() {
     await tester.tap(baluarChip);
     await tester.pumpAndSettle();
     expect(find.textContaining('Iodized Salt'), findsWidgets);
+    expect(find.textContaining('Mustard Oil'), findsNothing);
     expect(requestedPaths, contains('/data/areas/baluar.json'));
     expect(requestedPaths, contains('/data/catalogs/shop-2.json'));
 
@@ -373,7 +384,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(requestedPaths.length, greaterThan(prevRequestCount));
 
-    // 6. Search screen filters CDN products with 0 Firestore reads.
+    // 6. Search screen filters ONLY inside the chosen area (Baluar) with 0 Firestore reads.
     await tester.scrollUntilVisible(
       find.text('Trending Products'),
       -200,
@@ -392,6 +403,21 @@ void main() {
         of: find.byType(CustomerSearchScreen),
         matching: find.byType(TextField),
       ).first,
+      'Mustard',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(CustomerSearchScreen),
+        matching: find.textContaining('Mustard Oil'),
+      ),
+      findsNothing,
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(CustomerSearchScreen),
+        matching: find.byType(TextField),
+      ).first,
       'Salt',
     );
     await tester.pumpAndSettle();
@@ -404,7 +430,7 @@ void main() {
     );
 
     expect(tracker.count, 0);
-    // Initial cold JSON load for 2 areas + 2 shops: 5 JSON requests, ~1 KB total.
+    // Only areas_list + chosen area(s) + chosen area's shop catalogs fetched.
     expect(requestedPaths.length, greaterThanOrEqualTo(5));
     expect(downloadedBytes, greaterThan(0));
   });
