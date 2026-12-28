@@ -37,13 +37,14 @@ jobs:
         run: |
           git config --global user.name "naurangia-cdn-bot"
           git config --global user.email "bot@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin cdn-state >/dev/null 2>&1; then
-            git clone --depth=1 --branch cdn-state "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" cdn-state
+          REPO_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$REPO_URL" cdn-state >/dev/null 2>&1; then
+            git clone --depth=1 --branch cdn-state "$REPO_URL" cdn-state
           else
             mkdir -p cdn-state
             cd cdn-state
             git init -b cdn-state
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git remote add origin "$REPO_URL"
             mkdir -p dist state
             echo '{}' > state/.keep
             git add .
