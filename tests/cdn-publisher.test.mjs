@@ -292,3 +292,72 @@ test('publishes banners.json with banner images and infers deterministic mediaId
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('publishes ui_controls.json, area overrides, banner areaId, and excludes paused shops', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-cdn-uictrl-'));
+  try {
+    const outDir = path.join(tmp, 'dist');
+    const stateDir = path.join(tmp, 'state');
+
+    const res = applyDeltaAndWriteDist({
+      outDir,
+      stateDir,
+      prevState: { lastSyncAt: null, areas: {}, shops: {}, products: {}, banners: {} },
+      deltaAreas: [
+        {
+          id: 'naurangia',
+          data: {
+            areaId: 'naurangia',
+            nameEn: 'Naurangia',
+            isActive: true,
+            sortOrder: 1,
+            bannerEnabled: false,
+            deliveryEnabled: true,
+            ordersEnabled: false,
+            customNotice: 'Evening rain delay',
+          },
+        },
+      ],
+      deltaShops: [
+        { id: 'shop_live', data: { shopId: 'shop_live', areaId: 'naurangia', name: 'Live Shop', isApproved: true, isActive: true, storefrontPaused: false } },
+        { id: 'shop_paused', data: { shopId: 'shop_paused', areaId: 'naurangia', name: 'Paused Shop', isApproved: true, isActive: true, storefrontPaused: true } },
+      ],
+      deltaBanners: [
+        { id: 'ban_area', data: { bannerId: 'ban_area', areaId: 'naurangia', title: 'Local Offer', isActive: true, sortOrder: 1 } },
+      ],
+      uiControls: {
+        configVersion: 4,
+        updatedByUid: 'admin-1',
+        updatedAt: '2026-12-28T14:00:00.000Z',
+        global: { maintenanceModeTarget: 'customers', googleSignInEnabled: false },
+        customer: { showPriceComparison: false },
+        seller: { autoApproveProducts: true },
+        overrides: { frozenShopIds: ['shop_frozen'] },
+      },
+      runStartedAtIso: '2026-12-28T14:05:00.000Z',
+    });
+
+    assert.equal(res.changed, true);
+    assert.equal(res.shopsCount, 1);
+
+    const uiControlsJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/ui_controls.json'), 'utf8'));
+    assert.equal(uiControlsJson.configVersion, 4);
+    assert.equal(uiControlsJson.global.maintenanceModeTarget, 'customers');
+    assert.equal(uiControlsJson.customer.showPriceComparison, false);
+    assert.equal(uiControlsJson.seller.autoApproveProducts, true);
+
+    const areasJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/areas_list.json'), 'utf8'));
+    assert.equal(areasJson.areas[0].bannerEnabled, false);
+    assert.equal(areasJson.areas[0].ordersEnabled, false);
+    assert.equal(areasJson.areas[0].customNotice, 'Evening rain delay');
+
+    const bannersJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/banners.json'), 'utf8'));
+    assert.equal(bannersJson.banners[0].areaId, 'naurangia');
+
+    const areaShops = JSON.parse(fs.readFileSync(path.join(outDir, 'data/areas/naurangia.json'), 'utf8'));
+    assert.equal(areaShops.shops.length, 1);
+    assert.equal(areaShops.shops[0].shopId, 'shop_live');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

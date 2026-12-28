@@ -59,6 +59,10 @@ export function serializePublicArea(docId, data = {}) {
     nameHi: String(data.nameHi || data.nameEn || data.name || '').trim(),
     pinCode: String(data.pinCode || '').trim(),
     sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0,
+    bannerEnabled: data.bannerEnabled !== false,
+    deliveryEnabled: data.deliveryEnabled !== false,
+    ordersEnabled: data.ordersEnabled !== false,
+    customNotice: String(data.customNotice || '').trim(),
   };
 }
 
@@ -68,7 +72,12 @@ export function serializePublicArea(docId, data = {}) {
 export function serializePublicShop(docId, data = {}, knownMediaIds = null) {
   const shopId = String(data.shopId || docId || '').trim();
   if (!isSafeId(shopId)) return null;
-  if (data.isDeleted === true || data.isActive !== true || data.isApproved !== true) {
+  if (
+    data.isDeleted === true ||
+    data.isActive !== true ||
+    data.isApproved !== true ||
+    data.storefrontPaused === true
+  ) {
     return null;
   }
   const inferredLogoId = `shop_${shopId}_logo`;
@@ -187,6 +196,7 @@ export function serializePublicBanner(docId, data = {}, knownMediaIds = null) {
     targetType: String(data.targetType || 'none').trim(),
     targetId: String(data.targetId || '').trim(),
     targetLabel: String(data.targetLabel || '').trim(),
+    areaId: String(data.areaId || '').trim(),
     sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0,
     isActive: true,
     startDate: toIsoString(data.startDate),
@@ -289,6 +299,7 @@ export function applyDeltaAndWriteDist({
   deltaProducts = [],
   deltaBanners = [],
   deltaMedia = [],
+  uiControls = null,
   reconcile = false,
   mediaCursor = null,
   mediaComplete = true,
@@ -532,6 +543,24 @@ export function applyDeltaAndWriteDist({
     filesChanged += 1;
   }
 
+  // 10b. Write ui_controls.json (0 Firestore reads for customer CDN mode).
+  if (uiControls && typeof uiControls === 'object') {
+    const serializedControls = {
+      configVersion: Number.isFinite(Number(uiControls.configVersion))
+        ? Number(uiControls.configVersion)
+        : 1,
+      updatedByUid: String(uiControls.updatedByUid || '').trim(),
+      updatedAt: toIsoString(uiControls.updatedAt),
+      global: uiControls.global || {},
+      customer: uiControls.customer || {},
+      seller: uiControls.seller || {},
+      overrides: uiControls.overrides || {},
+    };
+    if (writeJsonIfChanged(path.join(dataDir, 'ui_controls.json'), serializedControls)) {
+      filesChanged += 1;
+    }
+  }
+
   // 11. Write manifest.json ONLY if content files changed.
   const contentHash = crypto
     .createHash('sha256')
@@ -540,6 +569,7 @@ export function applyDeltaAndWriteDist({
       shops: Object.keys(shopsMap).sort(),
       products: Object.keys(productsMap).sort(),
       banners: sortedBanners.map((b) => b.bannerId),
+      uiControlsVersion: uiControls?.configVersion ?? null,
     }))
     .update(String(filesChanged))
     .digest('hex')
@@ -870,14 +900,33 @@ async function runCli() {
     console.log('[query] media: SKIPPED on weekly reconcile (0 read units; orphan cleanup runs locally).');
   }
 
+  // 1b. Read settings/ui_controls (1 read unit max) so CDN-mode customers pick up UI & emergency toggles at 0 Firestore reads.
+  let uiControlsData = null;
+  let uiControlsChangedSince = false;
+  if (totalReadUnits < maxReadUnits) {
+    try {
+      const uiSnap = await db.collection('settings').doc('ui_controls').get();
+      totalReadUnits += 1;
+      if (uiSnap.exists) {
+        uiControlsData = uiSnap.data() || null;
+        const updatedMs = uiControlsData?.updatedAt?.toDate
+          ? uiControlsData.updatedAt.toDate().getTime()
+          : (Date.parse(String(uiControlsData?.updatedAt || '')) || 0);
+        uiControlsChangedSince = !sinceDate || updatedMs >= sinceDate.getTime();
+      }
+    } catch (err) {
+      console.warn('[warn] Could not read settings/ui_controls:', err.message);
+    }
+  }
+
   const totalDeltaDocs =
     areasDocs.length + shopsDocs.length + productsDocs.length + bannersDocs.length + mediaDocs.length;
   console.log(
     `Total estimated read units: ${totalReadUnits} / ${maxReadUnits} ` +
-      `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete})`,
+      `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete}, uiControlsChanged=${uiControlsChangedSince})`,
   );
 
-  if (!reconcile && sinceDate && !prevState.mediaCursor && totalDeltaDocs === 0) {
+  if (!reconcile && sinceDate && !prevState.mediaCursor && totalDeltaDocs === 0 && !uiControlsChangedSince) {
     console.log('No changes detected since last sync. Skipping build & Cloudflare deploy.');
     writeGithubOutput('has_changes', 'false');
     writeGithubOutput('est_read_units', String(totalReadUnits));
@@ -894,6 +943,7 @@ async function runCli() {
     deltaProducts: productsDocs,
     deltaBanners: bannersDocs,
     deltaMedia: mediaDocs,
+    uiControls: uiControlsData,
     reconcile,
     mediaCursor,
     mediaComplete,

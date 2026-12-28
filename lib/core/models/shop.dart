@@ -31,6 +31,8 @@ class Shop {
     this.upiQrUrl = '',
     this.ratingAvg = 0,
     this.ratingCount = 0,
+    this.storefrontPaused = false,
+    this.disabledActions = const <String>[],
     this.createdAt,
     this.updatedAt,
   });
@@ -62,6 +64,8 @@ class Shop {
   final String upiQrUrl;
   final double ratingAvg;
   final int ratingCount;
+  final bool storefrontPaused;
+  final List<String> disabledActions;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -72,6 +76,7 @@ class Shop {
   bool get isPubliclyVisible =>
       isApproved &&
       isActive &&
+      !storefrontPaused &&
       effectiveVerificationStatus == VerificationStatus.approved;
 
   String localizedName(String languageCode) {
@@ -125,6 +130,13 @@ class Shop {
       upiQrUrl: (map['upiQrUrl'] as String? ?? '').trim(),
       ratingAvg: parseDouble(map['ratingAvg'], fallback: 0),
       ratingCount: parseInt(map['ratingCount'], fallback: 0),
+      storefrontPaused: parseBool(map['storefrontPaused'], fallback: false),
+      disabledActions:
+          (map['disabledActions'] as List<dynamic>? ?? const <dynamic>[])
+              .whereType<String>()
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList(),
       createdAt: parseFirestoreDate(map['createdAt']),
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
@@ -164,6 +176,8 @@ class Shop {
       'upiQrUrl': upiQrUrl,
       'ratingAvg': ratingAvg,
       'ratingCount': ratingCount,
+      if (storefrontPaused) 'storefrontPaused': storefrontPaused,
+      if (disabledActions.isNotEmpty) 'disabledActions': disabledActions,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -253,6 +267,8 @@ class Shop {
       'upiQrUrl': upiQrUrl,
       'ratingAvg': ratingAvg,
       'ratingCount': ratingCount,
+      'storefrontPaused': storefrontPaused,
+      'disabledActions': disabledActions,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -286,6 +302,8 @@ class Shop {
     String? upiQrUrl,
     double? ratingAvg,
     int? ratingCount,
+    bool? storefrontPaused,
+    List<String>? disabledActions,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -317,6 +335,8 @@ class Shop {
       upiQrUrl: upiQrUrl ?? this.upiQrUrl,
       ratingAvg: ratingAvg ?? this.ratingAvg,
       ratingCount: ratingCount ?? this.ratingCount,
+      storefrontPaused: storefrontPaused ?? this.storefrontPaused,
+      disabledActions: disabledActions ?? this.disabledActions,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

@@ -8,6 +8,7 @@ import 'package:naurangia_bazaar/firebase_options.dart';
 class AppConfig {
   const AppConfig._();
 
+  static const String appVersion = '2.0.0';
   static const String brandName = 'NAURANGIA BAZAAR';
   static const String brandTagline = 'Your Local Market, Now Digital.';
   static const String locationLabel = 'Naurangia Chauraha, Uttar Pradesh';

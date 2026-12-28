@@ -2,11 +2,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/core/widgets/system_lock_view.dart';
 import 'package:naurangia_bazaar/features/seller/seller_providers.dart';
 import 'package:naurangia_bazaar/features/seller/tabs/seller_dashboard_tab.dart';
 import 'package:naurangia_bazaar/features/seller/tabs/seller_orders_tab.dart';
@@ -99,8 +101,29 @@ class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
       );
     }
 
+    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+        UiControlsConfig.defaults();
+    if (controls.global.requiresForceUpdate(AppConfig.appVersion)) {
+      return SystemLockView(
+        isForceUpdate: true,
+        minAppVersion: controls.global.minAppVersion,
+        message: controls.global.forceUpdateMessage,
+      );
+    }
+    if (controls.global.isMaintenanceBlockedForRole(
+      isSeller: true,
+      isAdmin: false,
+    )) {
+      return SystemLockView(
+        isForceUpdate: false,
+        message: controls.global.maintenanceMessage,
+      );
+    }
+
     final shopId = profile.shopId!;
     final shop = ref.watch(sellerShopProvider(shopId)).value;
+    final shopFrozen = (shop?.storefrontPaused ?? false) ||
+        controls.overrides.isShopFrozen(shopId);
     final orders =
         ref.watch(sellerOrdersProvider(shopId)).value ?? const <BazaarOrder>[];
     final activeOrderCount = orders
@@ -114,7 +137,7 @@ class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
 
     final isWide = MediaQuery.sizeOf(context).width >= 780;
 
-    final body = switch (_selectedIndex) {
+    final rawBody = switch (_selectedIndex) {
       0 => SellerDashboardTab(
           sellerUid: profile.uid,
           shopId: shopId,
@@ -133,6 +156,38 @@ class _SellerShellScreenState extends ConsumerState<SellerShellScreen> {
           shopId: shopId,
         ),
     };
+
+    final body = Column(
+      children: [
+        if (controls.global.announcementEnabled &&
+            controls.global.announcementText.trim().isNotEmpty)
+          GlobalAnnouncementBar(text: controls.global.announcementText),
+        if (shopFrozen)
+          Container(
+            width: double.infinity,
+            color: AppColors.redSoft,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: const Row(
+              children: [
+                Icon(Icons.pause_circle_filled_rounded,
+                    color: AppColors.red, size: 18),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Storefront Paused by Admin: Customers cannot view this shop and seller mutations are locked.',
+                    style: TextStyle(
+                      color: AppColors.red,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Expanded(child: rawBody),
+      ],
+    );
 
     return Scaffold(
       appBar: AppBar(

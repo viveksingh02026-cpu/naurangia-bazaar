@@ -37,6 +37,7 @@ class AdBanner {
     this.targetType = BannerTargetType.none,
     this.targetId = '',
     this.targetLabel = '',
+    this.areaId = '',
     this.sortOrder = 0,
     this.isActive = true,
     this.startDate,
@@ -55,6 +56,7 @@ class AdBanner {
   final BannerTargetType targetType;
   final String targetId;
   final String targetLabel;
+  final String areaId;
   final int sortOrder;
   final bool isActive;
   final DateTime? startDate;
@@ -94,6 +96,7 @@ class AdBanner {
       targetType: BannerTargetType.fromString(map['targetType']),
       targetId: (map['targetId'] as String? ?? '').trim(),
       targetLabel: (map['targetLabel'] as String? ?? '').trim(),
+      areaId: (map['areaId'] as String? ?? '').trim(),
       sortOrder: parseInt(map['sortOrder'], fallback: 0),
       isActive: parseBool(map['isActive'], fallback: true),
       startDate: parseFirestoreDate(map['startDate']),
@@ -122,6 +125,7 @@ class AdBanner {
       'targetType': targetType.value,
       'targetId': targetId.trim(),
       'targetLabel': targetLabel.trim(),
+      if (areaId.trim().isNotEmpty) 'areaId': areaId.trim(),
       'sortOrder': sortOrder,
       'isActive': isActive,
       'startDate': startDate?.toIso8601String(),
@@ -142,6 +146,7 @@ class AdBanner {
       'targetType': targetType.value,
       'targetId': targetId.trim(),
       'targetLabel': targetLabel.trim(),
+      if (areaId.trim().isNotEmpty) 'areaId': areaId.trim(),
       'sortOrder': sortOrder,
       'isActive': isActive,
       'startDate': startDate?.toIso8601String(),
@@ -160,6 +165,7 @@ class AdBanner {
     BannerTargetType? targetType,
     String? targetId,
     String? targetLabel,
+    String? areaId,
     int? sortOrder,
     bool? isActive,
     DateTime? startDate,
@@ -178,6 +184,7 @@ class AdBanner {
       targetType: targetType ?? this.targetType,
       targetId: targetId ?? this.targetId,
       targetLabel: targetLabel ?? this.targetLabel,
+      areaId: areaId ?? this.areaId,
       sortOrder: sortOrder ?? this.sortOrder,
       isActive: isActive ?? this.isActive,
       startDate: clearStartDate ? null : (startDate ?? this.startDate),

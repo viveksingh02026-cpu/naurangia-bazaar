@@ -37,7 +37,8 @@ class AccountStatusScreen extends ConsumerWidget {
         profile.role == UserRole.seller &&
         (profile.verificationStatus == VerificationStatus.pending ||
             (shop != null && !shop.isApproved));
-    final isSuspended = profile != null && !profile.isActive;
+    final isSuspended =
+        profile != null && (!profile.isActive || profile.isStaffSuspended);
 
     final String title;
     final String description;
@@ -68,9 +69,13 @@ class AccountStatusScreen extends ConsumerWidget {
       bgTint = AppColors.redSoft;
     } else if (isSuspended) {
       title = strings.isHindi ? 'खाता निलंबित है' : 'Account Suspended';
-      description = strings.isHindi
-          ? 'यह खाता वर्तमान में निलंबित है। कृपया मार्केट एडमिन से संपर्क करें।'
-          : 'This account is currently suspended. Please contact the Market Admin for assistance.';
+      description = profile.role.isAdminLevel
+          ? (strings.isHindi
+              ? 'आपकी स्टाफ़ (${profile.role.value}) अनुमतियाँ सुपर एडमिन द्वारा निलंबित कर दी गई हैं।'
+              : 'Your admin staff access (${profile.role.value}) has been suspended by the Super Admin.')
+          : (strings.isHindi
+              ? 'यह खाता वर्तमान में निलंबित है। कृपया मार्केट एडमिन से संपर्क करें।'
+              : 'This account is currently suspended. Please contact the Market Admin for assistance.');
       icon = Icons.block_rounded;
       accent = AppColors.red;
       bgTint = AppColors.redSoft;

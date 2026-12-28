@@ -15,6 +15,8 @@ class AuditLog {
     required this.summary,
     this.previousValue,
     this.newValue,
+    this.assignedAreas = const <String>[],
+    this.changedKeys = const <String>[],
     this.timestamp,
   });
 
@@ -29,6 +31,8 @@ class AuditLog {
   final String summary;
   final String? previousValue;
   final String? newValue;
+  final List<String> assignedAreas;
+  final List<String> changedKeys;
   final DateTime? timestamp;
 
   factory AuditLog.fromMap(Map<String, dynamic> map, {String? documentId}) {
@@ -50,6 +54,16 @@ class AuditLog {
       summary: (map['summary'] as String? ?? '').trim(),
       previousValue: (map['previousValue'] as String?)?.trim(),
       newValue: (map['newValue'] as String?)?.trim(),
+      assignedAreas: (map['assignedAreas'] as List<dynamic>? ?? const <dynamic>[])
+          .whereType<String>()
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      changedKeys: (map['changedKeys'] as List<dynamic>? ?? const <dynamic>[])
+          .whereType<String>()
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList(),
       timestamp: parseFirestoreDate(map['timestamp']),
     );
   }
@@ -74,6 +88,8 @@ class AuditLog {
       'summary': summary,
       'previousValue': previousValue,
       'newValue': newValue,
+      if (assignedAreas.isNotEmpty) 'assignedAreas': assignedAreas,
+      if (changedKeys.isNotEmpty) 'changedKeys': changedKeys,
       'timestamp': FieldValue.serverTimestamp(),
     };
   }

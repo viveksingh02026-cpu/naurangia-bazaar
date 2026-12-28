@@ -36,6 +36,15 @@ class AdminBannersTab extends ConsumerWidget {
         TextEditingController(text: (existing?.sortOrder ?? 1).toString());
 
     var targetType = existing?.targetType ?? BannerTargetType.none;
+    final actor = ref.read(currentUserProfileProvider).value;
+    final availableAreas =
+        ref.read(adminAreasProvider).value ?? const <MarketArea>[];
+    var areaId = (existing?.areaId ?? '').trim();
+    if (actor != null && actor.isAreaManager && areaId.isEmpty) {
+      areaId = actor.assignedAreas.isNotEmpty
+          ? actor.assignedAreas.first
+          : (availableAreas.isNotEmpty ? availableAreas.first.areaId : '');
+    }
     var isActive = existing?.isActive ?? true;
     var startDate = existing?.startDate;
     var endDate = existing?.endDate;
@@ -227,6 +236,28 @@ class AdminBannersTab extends ConsumerWidget {
                       value: isActive,
                       onChanged: (v) => setDialogState(() => isActive = v),
                     ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      initialValue: areaId,
+                      decoration: const InputDecoration(
+                        labelText: 'Banner Area Scope',
+                      ),
+                      items: [
+                        if (actor == null || !actor.isAreaManager)
+                          const DropdownMenuItem<String>(
+                            value: '',
+                            child: Text('All Areas (Global)'),
+                          ),
+                        for (final a in availableAreas)
+                          DropdownMenuItem<String>(
+                            value: a.areaId,
+                            child: Text('${a.nameEn} (${a.areaId})'),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => areaId = v);
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -256,6 +287,7 @@ class AdminBannersTab extends ConsumerWidget {
                                   imageUrl: imageCtrl.text.trim(),
                                   targetType: targetType,
                                   targetId: targetIdCtrl.text.trim(),
+                                  areaId: areaId,
                                   sortOrder:
                                       int.tryParse(sortCtrl.text.trim()) ?? 0,
                                   isActive: isActive,

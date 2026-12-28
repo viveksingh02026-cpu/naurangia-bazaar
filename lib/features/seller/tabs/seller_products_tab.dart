@@ -5,6 +5,7 @@ import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
+import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
@@ -119,17 +120,21 @@ class _SellerProductsTabState extends ConsumerState<SellerProductsTab> {
                           strings.isHindi ? 'AI अपलोड' : 'AI Assist',
                         ),
                       ),
-                      FilledButton.icon(
-                        onPressed: () => showSellerProductFormDialog(
-                          context: context,
-                          ref: ref,
-                          sellerUid: widget.sellerUid,
-                          shopId: widget.shopId,
-                          categories: categories,
-                        ),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(
-                          strings.isHindi ? 'नया जोड़ें' : 'Add New Product',
+                      FeatureGate(
+                        featureKey: 'seller.add_edit_products',
+                        shopId: widget.shopId,
+                        child: FilledButton.icon(
+                          onPressed: () => showSellerProductFormDialog(
+                            context: context,
+                            ref: ref,
+                            sellerUid: widget.sellerUid,
+                            shopId: widget.shopId,
+                            categories: categories,
+                          ),
+                          icon: const Icon(Icons.add_rounded),
+                          label: Text(
+                            strings.isHindi ? 'नया जोड़ें' : 'Add New Product',
+                          ),
                         ),
                       ),
                     ],
@@ -551,10 +556,13 @@ class _QuickPriceStockDialogState extends ConsumerState<_QuickPriceStockDialog> 
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: Text(strings.cancel),
         ),
-        FilledButton(
-          onPressed: _saving
-              ? null
-              : () async {
+        FeatureGate(
+          featureKey: 'seller.price_stock_edit',
+          shopId: widget.shopId,
+          child: FilledButton(
+            onPressed: _saving
+                ? null
+                : () async {
                   final nextPrice = double.tryParse(_priceCtrl.text.trim());
                   final nextMrp = double.tryParse(_mrpCtrl.text.trim());
                   final nextCount = int.tryParse(_countCtrl.text.trim());
@@ -591,6 +599,7 @@ class _QuickPriceStockDialogState extends ConsumerState<_QuickPriceStockDialog> 
                   }
                 },
           child: Text(_saving ? '...' : strings.saveLabel),
+          ),
         ),
       ],
     );

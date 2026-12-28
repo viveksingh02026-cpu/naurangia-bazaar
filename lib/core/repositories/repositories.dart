@@ -113,11 +113,22 @@ abstract class AuthRepository {
     required UserRole newRole,
     required bool isActive,
   });
+
+  /// Super Admin only: updates hierarchical RBAC (`role`, `adminStatus`, `permissions`, `assignedAreas`).
+  Future<void> updateStaffAccess({
+    required AppUser actor,
+    required String targetUid,
+    required UserRole newRole,
+    required String adminStatus,
+    required Map<String, bool> permissions,
+    required List<String> assignedAreas,
+  });
 }
 
 abstract class ShopRepository {
   Stream<List<Shop>> watchPublicShops();
   Stream<List<Shop>> watchAllShops();
+  Stream<List<Shop>> watchShopsByAreas(List<String> areaIds);
   Stream<Shop?> watchShopById(String shopId);
   Stream<ShopVerificationInfo?> watchShopVerification(String shopId);
 
@@ -146,6 +157,13 @@ abstract class ShopRepository {
     VerificationStatus? verificationStatus,
     String rejectionReason = '',
   });
+
+  Future<void> updateShopOverride({
+    required AppUser actor,
+    required Shop shop,
+    required bool storefrontPaused,
+    required List<String> disabledActions,
+  });
 }
 
 abstract class CategoryRepository {
@@ -168,6 +186,7 @@ abstract class ProductRepository {
   Stream<List<Product>> watchPublicProducts();
   Stream<List<Product>> watchShopProducts(String shopId);
   Stream<List<Product>> watchAllProducts();
+  Stream<List<Product>> watchProductsByAreas(List<String> areaIds);
   Stream<Product?> watchProductById(String productId);
 
   Future<String> saveProduct({
@@ -280,6 +299,15 @@ abstract class AreaRepository {
     required bool isNew,
   });
 
+  Future<void> updateAreaOverride({
+    required AppUser actor,
+    required MarketArea area,
+    required bool bannerEnabled,
+    required bool deliveryEnabled,
+    required bool ordersEnabled,
+    required String customNotice,
+  });
+
   Future<void> deleteArea({
     required String adminUid,
     required MarketArea area,
@@ -291,6 +319,7 @@ abstract class AreaRepository {
 abstract class BannerRepository {
   Stream<List<AdBanner>> watchActiveBanners();
   Stream<List<AdBanner>> watchAllBanners();
+  Stream<List<AdBanner>> watchBannersByAreas(List<String> areaIds);
 
   Future<void> saveBanner({
     required String adminUid,
@@ -308,6 +337,7 @@ abstract class OrderRepository {
   Stream<List<BazaarOrder>> watchCustomerOrders(String customerUid);
   Stream<List<BazaarOrder>> watchShopOrders(String shopId);
   Stream<List<BazaarOrder>> watchAllOrders();
+  Stream<List<BazaarOrder>> watchOrdersByAreas(List<String> areaIds);
   Stream<BazaarOrder?> watchOrderById(String orderId);
   Stream<List<PaymentRecord>> watchAllPayments();
 

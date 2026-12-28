@@ -37,8 +37,36 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  bool get _enablePhoneOtp =>
-      widget.enablePhoneOtpOverride ?? kEnablePhoneOtpLogin;
+  bool get _enablePhoneOtp {
+    if (widget.enablePhoneOtpOverride != null) {
+      return widget.enablePhoneOtpOverride!;
+    }
+    final remotePhone = ref
+            .watch(uiControlsProvider)
+            .valueOrNull
+            ?.global
+            .phoneOtpEnabled ??
+        kEnablePhoneOtpLogin;
+    return remotePhone;
+  }
+
+  bool get _enableGoogleSignIn {
+    return ref
+            .watch(uiControlsProvider)
+            .valueOrNull
+            ?.global
+            .googleSignInEnabled ??
+        true;
+  }
+
+  bool get _allowSellerRegistration {
+    return ref
+            .watch(uiControlsProvider)
+            .valueOrNull
+            ?.seller
+            .allowNewSellerRegistrations ??
+        true;
+  }
   final _formKey = GlobalKey<FormState>();
 
   // Common / Sign-In Controllers
@@ -78,7 +106,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _isRegisterMode = widget.initialRegister && _enablePhoneOtp;
+    _isRegisterMode = widget.initialRegister &&
+        (widget.enablePhoneOtpOverride ?? kEnablePhoneOtpLogin);
   }
 
   @override
@@ -716,7 +745,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                       if (!(_enablePhoneOtp && _isRegisterMode)) ...[
                         // SIGN IN MODE (Password always available; Mobile OTP only when enabled)
-                        if (_enablePhoneOtp) ...[
+                        if (_enablePhoneOtp && _enableGoogleSignIn) ...[
                           Row(
                             children: [
                               Expanded(
@@ -968,13 +997,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 strings.isHindi ? 'ग्राहक खाता' : 'Customer',
                               ),
                             ),
-                            ButtonSegment<_RegisterRole>(
-                              value: _RegisterRole.seller,
-                              icon: const Icon(Icons.storefront_outlined, size: 17),
-                              label: Text(
-                                strings.isHindi ? 'दुकानदार' : 'Seller / Shop',
+                            if (_allowSellerRegistration)
+                              ButtonSegment<_RegisterRole>(
+                                value: _RegisterRole.seller,
+                                icon: const Icon(Icons.storefront_outlined, size: 17),
+                                label: Text(
+                                  strings.isHindi ? 'दुकानदार' : 'Seller / Shop',
+                                ),
                               ),
-                            ),
                           ],
                           selected: <_RegisterRole>{_registerRole},
                           onSelectionChanged: _submitting
@@ -1268,7 +1298,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                         ),
                       ],
-                      if (_enablePhoneOtp) ...[
+                      if (_enablePhoneOtp && _enableGoogleSignIn) ...[
                         const SizedBox(height: 14),
                         Row(
                           children: [

@@ -91,6 +91,10 @@ class FirestoreAreaRepository implements AreaRepository {
         deliveryMinutes: area.deliveryMinutes,
         sortOrder: area.sortOrder,
         isActive: area.isActive,
+        bannerEnabled: area.bannerEnabled,
+        deliveryEnabled: area.deliveryEnabled,
+        ordersEnabled: area.ordersEnabled,
+        customNotice: area.customNotice,
       );
       final batch = _firestore.batch();
       if (isNew) {
@@ -118,6 +122,59 @@ class FirestoreAreaRepository implements AreaRepository {
         err,
         FirestoreOperationType.write,
         'areas',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> updateAreaOverride({
+    required AppUser actor,
+    required MarketArea area,
+    required bool bannerEnabled,
+    required bool deliveryEnabled,
+    required bool ordersEnabled,
+    required String customNotice,
+  }) async {
+    try {
+      final cleanNotice = customNotice.trim();
+      final batch = _firestore.batch();
+      batch.update(_areas.doc(area.areaId), <String, dynamic>{
+        'bannerEnabled': bannerEnabled,
+        'deliveryEnabled': deliveryEnabled,
+        'ordersEnabled': ordersEnabled,
+        'customNotice': cleanNotice,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actor.uid,
+          actorRole: actor.role,
+          action: 'area_override_update',
+          entityType: 'area',
+          entityId: area.areaId,
+          summary:
+              'Updated area overrides for ${area.nameEn} (banners=$bannerEnabled, delivery=$deliveryEnabled, orders=$ordersEnabled)',
+          newValue:
+              'banners=$bannerEnabled, delivery=$deliveryEnabled, orders=$ordersEnabled',
+          assignedAreas: actor.assignedAreas,
+          changedKeys: const <String>[
+            'bannerEnabled',
+            'deliveryEnabled',
+            'ordersEnabled',
+            'customNotice',
+          ],
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'areas/${area.areaId}',
         auth: _auth,
       );
     }
@@ -225,6 +282,34 @@ class FirestoreBannerRepository implements BannerRepository {
   }
 
   @override
+  Stream<List<AdBanner>> watchBannersByAreas(List<String> areaIds) {
+    final clean = areaIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .take(10)
+        .toList();
+    if (clean.isEmpty) {
+      return Stream<List<AdBanner>>.value(const <AdBanner>[]);
+    }
+    return _banners
+        .where('areaId', whereIn: clean)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map(AdBanner.fromDocument).toList();
+      list.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      return list;
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'banners(areaId in $clean)',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
   Future<void> saveBanner({
     required String adminUid,
     required AdBanner banner,
@@ -245,6 +330,7 @@ class FirestoreBannerRepository implements BannerRepository {
         targetType: banner.targetType,
         targetId: banner.targetId,
         targetLabel: banner.targetLabel,
+        areaId: banner.areaId,
         sortOrder: banner.sortOrder,
         isActive: banner.isActive,
         startDate: banner.startDate,
@@ -388,6 +474,38 @@ class FirestoreOrderRepository implements OrderRepository {
         err,
         FirestoreOperationType.list,
         'orders',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
+  Stream<List<BazaarOrder>> watchOrdersByAreas(List<String> areaIds) {
+    final clean = areaIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .take(10)
+        .toList();
+    if (clean.isEmpty) {
+      return Stream<List<BazaarOrder>>.value(const <BazaarOrder>[]);
+    }
+    return _orders
+        .where('deliveryAreaId', whereIn: clean)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map(BazaarOrder.fromDocument).toList();
+      list.sort((a, b) {
+        final at = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bt = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bt.compareTo(at);
+      });
+      return list;
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'orders(deliveryAreaId in $clean)',
         auth: _auth,
       );
     });
@@ -646,7 +764,7 @@ class FirestoreOrderRepository implements OrderRepository {
         AuditLog(
           logId: logRef.id,
           actorUid: actorUid,
-          actorRole: actorRole.isAdminLevel ? UserRole.admin : UserRole.seller,
+          actorRole: actorRole.isAdminLevel ? actorRole : UserRole.seller,
           action: 'order_status',
           entityType: 'order',
           entityId: order.orderId,

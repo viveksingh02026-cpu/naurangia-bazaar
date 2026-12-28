@@ -1,3 +1,4 @@
+export 'admin_permissions.dart';
 export 'ai_import_models.dart';
 export 'app_settings.dart';
 export 'app_user.dart';
@@ -16,5 +17,6 @@ export 'review.dart';
 export 'shop.dart';
 export 'stock_status.dart';
 export 'support_ticket.dart';
+export 'ui_controls.dart';
 export 'user_role.dart';
 export 'verification_status.dart';

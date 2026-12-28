@@ -5,6 +5,7 @@ import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/repositories/ai_listing_repository.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
+import 'package:naurangia_bazaar/core/repositories/ui_controls_repository.dart';
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
@@ -321,6 +322,47 @@ class FakeAuthRepository implements AuthRepository {
       _usersController.add(List<AppUser>.from(_users));
     }
   }
+
+  @override
+  Future<void> updateStaffAccess({
+    required AppUser actor,
+    required String targetUid,
+    required UserRole newRole,
+    required String adminStatus,
+    required Map<String, bool> permissions,
+    required List<String> assignedAreas,
+  }) async {
+    if (!actor.isSuperAdmin) {
+      throw const AuthActionException(
+        'permission-denied',
+        'Only Super Admin can modify staff roles and permissions.',
+      );
+    }
+    final cleanStatus = adminStatus == 'suspended' ? 'suspended' : 'active';
+    if (targetUid == actor.uid &&
+        (newRole != UserRole.superAdmin || cleanStatus != 'active')) {
+      throw const AuthActionException(
+        'self-lockout',
+        'Super Admin cannot demote or suspend their own account.',
+      );
+    }
+    final idx = _users.indexWhere((u) => u.uid == targetUid);
+    if (idx >= 0) {
+      _users[idx] = _users[idx].copyWith(
+        role: newRole,
+        isActive: cleanStatus == 'active',
+        adminStatus: cleanStatus,
+        permissions: Map<String, bool>.from(permissions),
+        assignedAreas: newRole == UserRole.areaManager
+            ? List<String>.from(assignedAreas)
+            : const <String>[],
+      );
+      if (_currentProfile?.uid == targetUid) {
+        setProfile(_users[idx]);
+      }
+      _usersController.add(List<AppUser>.from(_users));
+    }
+  }
 }
 
 class FakeShopRepository implements ShopRepository {
@@ -343,6 +385,15 @@ class FakeShopRepository implements ShopRepository {
   Stream<List<Shop>> watchAllShops() async* {
     yield List<Shop>.from(_shops);
     yield* _controller.stream;
+  }
+
+  @override
+  Stream<List<Shop>> watchShopsByAreas(List<String> areaIds) async* {
+    final clean = areaIds.map((e) => e.trim().toLowerCase()).toSet();
+    yield _shops.where((s) => clean.contains(s.areaId.toLowerCase())).toList();
+    yield* _controller.stream.map(
+      (list) => list.where((s) => clean.contains(s.areaId.toLowerCase())).toList(),
+    );
   }
 
   @override
@@ -459,6 +510,23 @@ class FakeShopRepository implements ShopRepository {
       summary: 'Updated shop status',
     );
   }
+
+  @override
+  Future<void> updateShopOverride({
+    required AppUser actor,
+    required Shop shop,
+    required bool storefrontPaused,
+    required List<String> disabledActions,
+  }) async {
+    final idx = _shops.indexWhere((s) => s.shopId == shop.shopId);
+    if (idx >= 0) {
+      _shops[idx] = _shops[idx].copyWith(
+        storefrontPaused: storefrontPaused,
+        disabledActions: disabledActions,
+      );
+      _emit();
+    }
+  }
 }
 
 class FakeCategoryRepository implements CategoryRepository {
@@ -547,6 +615,18 @@ class FakeProductRepository implements ProductRepository {
   Stream<List<Product>> watchAllProducts() async* {
     yield List<Product>.from(_products);
     yield* _controller.stream;
+  }
+
+  @override
+  Stream<List<Product>> watchProductsByAreas(List<String> areaIds) async* {
+    final clean = areaIds.map((e) => e.trim().toLowerCase()).toSet();
+    yield _products
+        .where((p) => clean.contains(p.areaId.toLowerCase()))
+        .toList();
+    yield* _controller.stream.map(
+      (list) =>
+          list.where((p) => clean.contains(p.areaId.toLowerCase())).toList(),
+    );
   }
 
   @override
@@ -935,6 +1015,27 @@ class FakeAreaRepository implements AreaRepository {
   }
 
   @override
+  Future<void> updateAreaOverride({
+    required AppUser actor,
+    required MarketArea area,
+    required bool bannerEnabled,
+    required bool deliveryEnabled,
+    required bool ordersEnabled,
+    required String customNotice,
+  }) async {
+    final idx = _areas.indexWhere((a) => a.areaId == area.areaId);
+    if (idx >= 0) {
+      _areas[idx] = _areas[idx].copyWith(
+        bannerEnabled: bannerEnabled,
+        deliveryEnabled: deliveryEnabled,
+        ordersEnabled: ordersEnabled,
+        customNotice: customNotice,
+      );
+      _emit();
+    }
+  }
+
+  @override
   Future<void> deleteArea({
     required String adminUid,
     required MarketArea area,
@@ -967,6 +1068,18 @@ class FakeBannerRepository implements BannerRepository {
   Stream<List<AdBanner>> watchAllBanners() async* {
     yield List<AdBanner>.from(_banners);
     yield* _controller.stream;
+  }
+
+  @override
+  Stream<List<AdBanner>> watchBannersByAreas(List<String> areaIds) async* {
+    final clean = areaIds.map((e) => e.trim().toLowerCase()).toSet();
+    yield _banners
+        .where((b) => clean.contains(b.areaId.toLowerCase()))
+        .toList();
+    yield* _controller.stream.map(
+      (list) =>
+          list.where((b) => clean.contains(b.areaId.toLowerCase())).toList(),
+    );
   }
 
   @override
@@ -1050,6 +1163,19 @@ class FakeOrderRepository implements OrderRepository {
   Stream<List<BazaarOrder>> watchAllOrders() async* {
     yield List<BazaarOrder>.from(_orders);
     yield* _orderCtrl.stream;
+  }
+
+  @override
+  Stream<List<BazaarOrder>> watchOrdersByAreas(List<String> areaIds) async* {
+    final clean = areaIds.map((e) => e.trim().toLowerCase()).toSet();
+    yield _orders
+        .where((o) => clean.contains(o.deliveryAreaId.toLowerCase()))
+        .toList();
+    yield* _orderCtrl.stream.map(
+      (list) => list
+          .where((o) => clean.contains(o.deliveryAreaId.toLowerCase()))
+          .toList(),
+    );
   }
 
   @override
@@ -2007,6 +2133,71 @@ class FakeBazaarFeedRepository implements BazaarFeedRepository {
   }) async {
     _items.removeWhere((e) => e.feedId == item.feedId);
     _emit();
+  }
+}
+
+class FakeUiControlsRepository implements UiControlsRepository {
+  FakeUiControlsRepository([UiControlsConfig? initial])
+      : _config = initial ?? UiControlsConfig.defaults();
+
+  UiControlsConfig _config;
+  int fetchCount = 0;
+
+  @override
+  Future<UiControlsConfig> fetchUiControls({
+    bool forceRefresh = false,
+    bool preferLiveFirestore = false,
+  }) async {
+    fetchCount++;
+    return _config;
+  }
+
+  @override
+  Future<UiControlsPublishResult> saveUiControls({
+    required AppUser actor,
+    required UiControlsConfig nextConfig,
+    required UiControlsConfig previousConfig,
+    List<String> changedKeys = const <String>[],
+  }) async {
+    if (!actor.isSuperAdmin) {
+      throw const AuthActionException(
+        'permission-denied',
+        'Only Super Admin can publish UI & System Controls.',
+      );
+    }
+    _config = nextConfig.copyWith(
+      configVersion: previousConfig.configVersion + 1,
+      updatedByUid: actor.uid,
+      updatedAt: DateTime.now(),
+    );
+    return UiControlsPublishResult(
+      config: _config,
+      cdnModeEnabled: AppConfig.useCdnCatalog,
+      publishedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<UiControlsPublishResult> resetToDefaults({
+    required AppUser actor,
+    required UiControlsConfig previousConfig,
+  }) async {
+    if (!actor.isSuperAdmin) {
+      throw const AuthActionException(
+        'permission-denied',
+        'Only Super Admin can reset UI & System Controls.',
+      );
+    }
+    _config = UiControlsConfig.defaults().copyWith(
+      configVersion: previousConfig.configVersion + 1,
+      updatedByUid: actor.uid,
+      updatedAt: DateTime.now(),
+    );
+    return UiControlsPublishResult(
+      config: _config,
+      cdnModeEnabled: AppConfig.useCdnCatalog,
+      publishedAt: DateTime.now(),
+    );
   }
 }
 

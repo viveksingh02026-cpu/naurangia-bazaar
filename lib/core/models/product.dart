@@ -7,6 +7,7 @@ class Product {
   const Product({
     required this.productId,
     required this.shopId,
+    this.areaId = '',
     required this.name,
     this.nameHi = '',
     required this.brand,
@@ -34,6 +35,7 @@ class Product {
 
   final String productId;
   final String shopId;
+  final String areaId;
   final String name;
   final String nameHi;
   final String brand;
@@ -192,6 +194,7 @@ class Product {
           ? (map['productId'] as String).trim()
           : (documentId ?? ''),
       shopId: (map['shopId'] as String? ?? '').trim(),
+      areaId: (map['areaId'] as String? ?? '').trim(),
       name: name,
       nameHi: (map['nameHi'] as String? ?? '').trim(),
       brand: brand,
@@ -236,6 +239,7 @@ class Product {
     return <String, dynamic>{
       'productId': productId,
       'shopId': shopId,
+      if (areaId.trim().isNotEmpty) 'areaId': areaId.trim(),
       'name': name,
       'nameHi': nameHi,
       'brand': brand,
@@ -266,6 +270,7 @@ class Product {
   Map<String, dynamic> toUpdateFirestoreMap() {
     return <String, dynamic>{
       'name': name,
+      if (areaId.trim().isNotEmpty) 'areaId': areaId.trim(),
       'nameHi': nameHi,
       'brand': brand,
       'categoryId': categoryId,
@@ -293,6 +298,7 @@ class Product {
     return <String, dynamic>{
       'productId': productId,
       'shopId': shopId,
+      'areaId': areaId,
       'name': name,
       'nameHi': nameHi,
       'brand': brand,
@@ -321,6 +327,7 @@ class Product {
   }
 
   Product copyWith({
+    String? areaId,
     String? name,
     String? nameHi,
     String? brand,
@@ -353,6 +360,7 @@ class Product {
     return Product(
       productId: productId,
       shopId: shopId,
+      areaId: areaId ?? this.areaId,
       name: nextName,
       nameHi: nameHi ?? this.nameHi,
       brand: nextBrand,

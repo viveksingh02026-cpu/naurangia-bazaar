@@ -7,6 +7,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
+import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 
 class SupportChatFab extends ConsumerWidget {
   const SupportChatFab({super.key});
@@ -14,15 +15,18 @@ class SupportChatFab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
-    return FloatingActionButton.extended(
-      heroTag: 'naurangia_support_chat_fab',
-      onPressed: () => showSupportChatSheet(context),
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
-      icon: const Icon(Icons.support_agent_rounded),
-      label: Text(
-        strings.isHindi ? 'मदद' : 'Help Chat',
-        style: const TextStyle(fontWeight: FontWeight.w700),
+    return FeatureGate(
+      featureKey: 'customer.help_fab',
+      child: FloatingActionButton.extended(
+        heroTag: 'naurangia_support_chat_fab',
+        onPressed: () => showSupportChatSheet(context),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.support_agent_rounded),
+        label: Text(
+          strings.isHindi ? 'मदद' : 'Help Chat',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
+import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
@@ -188,20 +189,29 @@ class _SellerProfileTabState extends ConsumerState<SellerProfileTab> {
           child: Row(
             children: [
               for (final entry in [
-                (0, strings.isHindi ? 'दुकान व UPI' : 'Shop & UPI'),
-                (1, strings.isHindi ? 'बिक्री रिपोर्ट' : 'Sales Report'),
-                (2, strings.isHindi ? 'समीक्षाएँ' : 'Reviews (${reviews.length})'),
-                (3, strings.isHindi ? 'इतिहास' : 'History'),
-                (4, strings.isHindi ? 'सहायता' : 'Support & Account'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(entry.$2),
-                    selected: _section == entry.$1,
-                    onSelected: (_) => setState(() => _section = entry.$1),
-                  ),
+                (0, strings.isHindi ? 'दुकान व UPI' : 'Shop & UPI', true),
+                (
+                  1,
+                  strings.isHindi ? 'बिक्री रिपोर्ट' : 'Sales Report',
+                  ref.watch(uiControlsProvider).valueOrNull?.isFeatureEnabled(
+                        'seller.sales_reports',
+                        shopId: widget.shopId,
+                      ) ??
+                      true,
                 ),
+                (2, strings.isHindi ? 'समीक्षाएँ' : 'Reviews (${reviews.length})', true),
+                (3, strings.isHindi ? 'इतिहास' : 'History', true),
+                (4, strings.isHindi ? 'सहायता' : 'Support & Account', true),
+              ])
+                if (entry.$3)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(entry.$2),
+                      selected: _section == entry.$1,
+                      onSelected: (_) => setState(() => _section = entry.$1),
+                    ),
+                  ),
             ],
           ),
         ),
@@ -330,28 +340,42 @@ class _SellerProfileTabState extends ConsumerState<SellerProfileTab> {
                                   ),
                                 ),
                                 const Divider(height: 24),
-                                Text(
-                                  'UPI Payment Settings (Optional)',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                ),
-                                const SizedBox(height: 8),
-                                TextFormField(
-                                  controller: _upiIdCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Shop UPI ID (e.g. myshop@ybl)',
-                                    prefixIcon: Icon(Icons.qr_code_2_rounded),
+                                FeatureGate(
+                                  featureKey: 'seller.upi_qr',
+                                  shopId: widget.shopId,
+                                  showDisabledNotice: true,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'UPI Payment Settings (Optional)',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                                fontWeight: FontWeight.w800),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      TextFormField(
+                                        controller: _upiIdCtrl,
+                                        decoration: const InputDecoration(
+                                          labelText:
+                                              'Shop UPI ID (e.g. myshop@ybl)',
+                                          prefixIcon:
+                                              Icon(Icons.qr_code_2_rounded),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      BazaarImagePickerField(
+                                        slot: BazaarImageSlot.upiQr,
+                                        controller: _upiQrCtrl,
+                                        strings: strings,
+                                        enabled: !_saving,
+                                        onChanged: () => setState(() {}),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                BazaarImagePickerField(
-                                  slot: BazaarImageSlot.upiQr,
-                                  controller: _upiQrCtrl,
-                                  strings: strings,
-                                  enabled: !_saving,
-                                  onChanged: () => setState(() {}),
                                 ),
                                 const Divider(height: 24),
                                 BazaarImagePickerField(
@@ -491,12 +515,16 @@ class _SellerProfileTabState extends ConsumerState<SellerProfileTab> {
                     ),
                     child: Text('Your Reply: ${r.sellerReply}'),
                   ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () => _openReplyDialog(r),
-                    icon: const Icon(Icons.reply_rounded, size: 17),
-                    label: Text(r.sellerReply.isEmpty ? 'Reply' : 'Edit Reply'),
+                FeatureGate(
+                  featureKey: 'seller.review_replies',
+                  shopId: widget.shopId,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => _openReplyDialog(r),
+                      icon: const Icon(Icons.reply_rounded, size: 17),
+                      label: Text(r.sellerReply.isEmpty ? 'Reply' : 'Edit Reply'),
+                    ),
                   ),
                 ),
               ],

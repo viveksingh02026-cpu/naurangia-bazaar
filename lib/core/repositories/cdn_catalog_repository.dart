@@ -29,6 +29,10 @@ class CdnAreaSummary {
     required this.nameHi,
     this.pinCode = '',
     this.sortOrder = 0,
+    this.bannerEnabled = true,
+    this.deliveryEnabled = true,
+    this.ordersEnabled = true,
+    this.customNotice = '',
   });
 
   final String areaId;
@@ -36,6 +40,10 @@ class CdnAreaSummary {
   final String nameHi;
   final String pinCode;
   final int sortOrder;
+  final bool bannerEnabled;
+  final bool deliveryEnabled;
+  final bool ordersEnabled;
+  final String customNotice;
 
   factory CdnAreaSummary.fromJson(Map<String, dynamic> map) {
     return CdnAreaSummary(
@@ -44,6 +52,10 @@ class CdnAreaSummary {
       nameHi: (map['nameHi'] as String? ?? '').trim(),
       pinCode: (map['pinCode'] as String? ?? '').trim(),
       sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
+      bannerEnabled: map['bannerEnabled'] as bool? ?? true,
+      deliveryEnabled: map['deliveryEnabled'] as bool? ?? true,
+      ordersEnabled: map['ordersEnabled'] as bool? ?? true,
+      customNotice: (map['customNotice'] as String? ?? '').trim(),
     );
   }
 
@@ -55,6 +67,10 @@ class CdnAreaSummary {
       pinCode: pinCode,
       sortOrder: sortOrder,
       isActive: true,
+      bannerEnabled: bannerEnabled,
+      deliveryEnabled: deliveryEnabled,
+      ordersEnabled: ordersEnabled,
+      customNotice: customNotice,
     );
   }
 }
@@ -268,6 +284,7 @@ class CdnBannerSummary {
     this.targetType = 'none',
     this.targetId = '',
     this.targetLabel = '',
+    this.areaId = '',
     this.sortOrder = 0,
     this.isActive = true,
     this.startDate,
@@ -286,6 +303,7 @@ class CdnBannerSummary {
   final String targetType;
   final String targetId;
   final String targetLabel;
+  final String areaId;
   final int sortOrder;
   final bool isActive;
   final DateTime? startDate;
@@ -308,6 +326,7 @@ class CdnBannerSummary {
       targetType: (map['targetType'] as String? ?? 'none').trim(),
       targetId: (map['targetId'] as String? ?? '').trim(),
       targetLabel: (map['targetLabel'] as String? ?? '').trim(),
+      areaId: (map['areaId'] as String? ?? '').trim(),
       sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
       isActive: map['isActive'] as bool? ?? true,
       startDate: rawStart != null ? DateTime.tryParse(rawStart) : null,
@@ -331,6 +350,7 @@ class CdnBannerSummary {
       targetType: BannerTargetType.fromString(targetType),
       targetId: targetId,
       targetLabel: targetLabel,
+      areaId: areaId,
       sortOrder: sortOrder,
       isActive: isActive,
       startDate: startDate,

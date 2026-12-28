@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
+import 'package:naurangia_bazaar/core/models/admin_permissions.dart';
 import 'package:naurangia_bazaar/core/models/firestore_helpers.dart';
 import 'package:naurangia_bazaar/core/models/user_role.dart';
 import 'package:naurangia_bazaar/core/models/verification_status.dart';
@@ -17,6 +18,9 @@ class AppUser {
     this.areaName = 'Naurangia',
     this.verificationStatus = VerificationStatus.approved,
     this.requestedShopId,
+    this.adminStatus = 'active',
+    this.permissions = const <String, bool>{},
+    this.assignedAreas = const <String>[],
     this.createdAt,
     this.updatedAt,
   });
@@ -32,15 +36,54 @@ class AppUser {
   final String areaName;
   final VerificationStatus verificationStatus;
   final String? requestedShopId;
+  final String adminStatus;
+  final Map<String, bool> permissions;
+  final List<String> assignedAreas;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  bool get isStaffSuspended =>
+      role.isAdminLevel && (!isActive || adminStatus == 'suspended');
+
   bool get isSuperAdmin =>
       isActive &&
+      adminStatus != 'suspended' &&
       (role == UserRole.superAdmin ||
           email.trim().toLowerCase() == AppConfig.superAdminEmail);
 
-  bool get isAdmin => role.isAdminLevel && isActive;
+  bool get isSubAdmin =>
+      isActive &&
+      adminStatus != 'suspended' &&
+      !isSuperAdmin &&
+      (role == UserRole.subAdmin || role == UserRole.admin);
+
+  bool get isAreaManager =>
+      isActive &&
+      adminStatus != 'suspended' &&
+      !isSuperAdmin &&
+      role == UserRole.areaManager;
+
+  bool get isAdmin => isSuperAdmin || isSubAdmin || isAreaManager;
+
+  bool hasPermission(String permissionKey) {
+    if (!isActive || adminStatus == 'suspended') return false;
+    if (isSuperAdmin) return true;
+    if (role == UserRole.admin && permissions.isEmpty) {
+      return AdminPermissionsCatalog.defaultsForLegacyAdmin()[permissionKey] ==
+          true;
+    }
+    return permissions[permissionKey] == true;
+  }
+
+  bool canAccessArea(String targetAreaId) {
+    if (!isActive || adminStatus == 'suspended') return false;
+    if (isSuperAdmin || isSubAdmin) return true;
+    if (!isAreaManager) return false;
+    final cleanTarget = targetAreaId.trim().toLowerCase();
+    if (cleanTarget.isEmpty) return false;
+    return assignedAreas.any((a) => a.trim().toLowerCase() == cleanTarget);
+  }
+
   bool get isCustomer => role == UserRole.customer && isActive;
   bool get isPendingSeller =>
       role == UserRole.seller &&
@@ -70,6 +113,26 @@ class AppUser {
 
     final areaId = (map['areaId'] as String? ?? 'naurangia').trim();
     final areaName = (map['areaName'] as String? ?? 'Naurangia').trim();
+    final rawAdminStatus =
+        (map['adminStatus'] as String? ?? '').trim().toLowerCase();
+    final resolvedAdminStatus = rawAdminStatus == 'suspended'
+        ? 'suspended'
+        : (isActive ? 'active' : 'suspended');
+    final parsedPerms = <String, bool>{};
+    final rawPerms = map['permissions'];
+    if (rawPerms is Map) {
+      rawPerms.forEach((key, value) {
+        if (key is String && value is bool) {
+          parsedPerms[key.trim()] = value;
+        }
+      });
+    }
+    final parsedAreas = (map['assignedAreas'] as List<dynamic>? ?? const <dynamic>[])
+        .whereType<String>()
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
 
     return AppUser(
       uid: (map['uid'] as String?)?.trim().isNotEmpty == true
@@ -88,6 +151,9 @@ class AppUser {
           (rawRequestedShopId == null || rawRequestedShopId.isEmpty)
               ? null
               : rawRequestedShopId,
+      adminStatus: resolvedAdminStatus,
+      permissions: parsedPerms,
+      assignedAreas: parsedAreas,
       createdAt: parseFirestoreDate(map['createdAt']),
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
@@ -113,6 +179,9 @@ class AppUser {
       'areaName': areaName,
       'verificationStatus': verificationStatus.value,
       if (requestedShopId != null) 'requestedShopId': requestedShopId,
+      if (role.isAdminLevel) 'adminStatus': adminStatus,
+      if (permissions.isNotEmpty) 'permissions': permissions,
+      if (assignedAreas.isNotEmpty) 'assignedAreas': assignedAreas,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -131,6 +200,9 @@ class AppUser {
       'areaName': areaName,
       'verificationStatus': verificationStatus.value,
       'requestedShopId': requestedShopId,
+      'adminStatus': adminStatus,
+      'permissions': permissions,
+      'assignedAreas': assignedAreas,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -148,6 +220,9 @@ class AppUser {
     String? areaName,
     VerificationStatus? verificationStatus,
     String? requestedShopId,
+    String? adminStatus,
+    Map<String, bool>? permissions,
+    List<String>? assignedAreas,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -163,6 +238,9 @@ class AppUser {
       areaName: areaName ?? this.areaName,
       verificationStatus: verificationStatus ?? this.verificationStatus,
       requestedShopId: requestedShopId ?? this.requestedShopId,
+      adminStatus: adminStatus ?? this.adminStatus,
+      permissions: permissions ?? this.permissions,
+      assignedAreas: assignedAreas ?? this.assignedAreas,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

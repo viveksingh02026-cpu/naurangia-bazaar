@@ -6,6 +6,7 @@ import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
+import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
@@ -437,92 +438,101 @@ class _CustomerShopDetailScreenState
                   ),
                 ),
               const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Customer Reviews (${shopReviews.length})',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  if (profile != null)
-                    TextButton.icon(
-                      onPressed: () =>
-                          _openWriteReviewDialog(context, shop, profile),
-                      icon: const Icon(Icons.rate_review_outlined, size: 17),
-                      label: const Text('Write Review'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (shopReviews.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(14),
-                    child: Text('No reviews for this shop yet.'),
-                  ),
-                )
-              else
-                for (final rev in shopReviews)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  rev.customerName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              Row(
-                                children: List.generate(
-                                  5,
-                                  (i) => Icon(
-                                    i < rev.rating
-                                        ? Icons.star_rounded
-                                        : Icons.star_border_rounded,
-                                    size: 16,
-                                    color: AppColors.orange,
-                                  ),
-                                ),
-                              ),
-                            ],
+              FeatureGate(
+                featureKey: 'customer.reviews',
+                areaId: shop.areaId,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Customer Reviews (${shopReviews.length})',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        if (profile != null)
+                          TextButton.icon(
+                            onPressed: () =>
+                                _openWriteReviewDialog(context, shop, profile),
+                            icon: const Icon(Icons.rate_review_outlined, size: 17),
+                            label: const Text('Write Review'),
                           ),
-                          if (rev.comment.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(rev.comment),
-                          ],
-                          if (rev.sellerReply.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppColors.primarySoft,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                'Shop Reply: ${rev.sellerReply}',
-                                style: const TextStyle(
-                                  color: AppColors.primaryDark,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+                      ],
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    if (shopReviews.isEmpty)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(14),
+                          child: Text('No reviews for this shop yet.'),
+                        ),
+                      )
+                    else
+                      for (final rev in shopReviews)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        rev.customerName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    Row(
+                                      children: List.generate(
+                                        5,
+                                        (i) => Icon(
+                                          i < rev.rating
+                                              ? Icons.star_rounded
+                                              : Icons.star_border_rounded,
+                                          size: 16,
+                                          color: AppColors.orange,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (rev.comment.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(rev.comment),
+                                ],
+                                if (rev.sellerReply.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primarySoft,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      'Shop Reply: ${rev.sellerReply}',
+                                      style: const TextStyle(
+                                        color: AppColors.primaryDark,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

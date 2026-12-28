@@ -6,6 +6,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
+import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/features/seller/seller_providers.dart';
 
@@ -47,7 +48,11 @@ class _SellerOrdersTabState extends ConsumerState<SellerOrdersTab> {
     final strings = ref.watch(appStringsProvider);
     final ordersAsync = ref.watch(sellerOrdersProvider(widget.shopId));
 
-    return ordersAsync.when(
+    return FeatureGate(
+      featureKey: 'seller.orders',
+      shopId: widget.shopId,
+      showDisabledNotice: true,
+      child: ordersAsync.when(
       loading: () => AppLoadingState(message: strings.loading),
       error: (e, _) => AppErrorState(
         message: 'Failed to load orders: $e',
@@ -237,6 +242,7 @@ class _SellerOrdersTabState extends ConsumerState<SellerOrdersTab> {
           ],
         );
       },
+      ),
     );
   }
 }

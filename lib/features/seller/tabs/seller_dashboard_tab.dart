@@ -5,6 +5,7 @@ import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
+import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
@@ -211,46 +212,50 @@ class SellerDashboardTab extends ConsumerWidget {
 
         const SizedBox(height: 14),
         // 4 Live KPI Cards
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final cols = constraints.maxWidth >= 700 ? 4 : 2;
-            return GridView.count(
-              crossAxisCount: cols,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: cols == 4 ? 1.5 : 1.75,
-              children: [
-                _SellerKpiTile(
-                  icon: Icons.inventory_2_rounded,
-                  accent: AppColors.primary,
-                  label: strings.isHindi ? 'कुल उत्पाद' : 'Total Products',
-                  value: '${products.length}',
-                ),
-                _SellerKpiTile(
-                  icon: Icons.receipt_long_rounded,
-                  accent: AppColors.secondaryDark,
-                  label: strings.isHindi ? 'कुल ऑर्डर' : 'Total Orders',
-                  value: '${orders.length}',
-                ),
-                _SellerKpiTile(
-                  icon: Icons.currency_rupee_rounded,
-                  accent: AppColors.blue,
-                  label: strings.isHindi ? 'कुल कमाई' : 'Total Earnings',
-                  value: AppFormatters.formatPrice(totalEarnings),
-                ),
-                _SellerKpiTile(
-                  icon: Icons.star_rounded,
-                  accent: AppColors.orangeDark,
-                  label: strings.isHindi ? 'दुकान रेटिंग' : 'Shop Rating',
-                  value: reviews.isEmpty
-                      ? 'New'
-                      : '${avgRating.toStringAsFixed(1)} ★',
-                ),
-              ],
-            );
-          },
+        FeatureGate(
+          featureKey: 'seller.kpis',
+          shopId: shopId,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 700 ? 4 : 2;
+              return GridView.count(
+                crossAxisCount: cols,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: cols == 4 ? 1.5 : 1.75,
+                children: [
+                  _SellerKpiTile(
+                    icon: Icons.inventory_2_rounded,
+                    accent: AppColors.primary,
+                    label: strings.isHindi ? 'कुल उत्पाद' : 'Total Products',
+                    value: '${products.length}',
+                  ),
+                  _SellerKpiTile(
+                    icon: Icons.receipt_long_rounded,
+                    accent: AppColors.secondaryDark,
+                    label: strings.isHindi ? 'कुल ऑर्डर' : 'Total Orders',
+                    value: '${orders.length}',
+                  ),
+                  _SellerKpiTile(
+                    icon: Icons.currency_rupee_rounded,
+                    accent: AppColors.blue,
+                    label: strings.isHindi ? 'कुल कमाई' : 'Total Earnings',
+                    value: AppFormatters.formatPrice(totalEarnings),
+                  ),
+                  _SellerKpiTile(
+                    icon: Icons.star_rounded,
+                    accent: AppColors.orangeDark,
+                    label: strings.isHindi ? 'दुकान रेटिंग' : 'Shop Rating',
+                    value: reviews.isEmpty
+                        ? 'New'
+                        : '${avgRating.toStringAsFixed(1)} ★',
+                  ),
+                ],
+              );
+            },
+          ),
         ),
 
         const SizedBox(height: 14),

@@ -83,7 +83,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       if (authUser != null && isProtectedRoute) {
-        if (profile == null || !profile.isActive) {
+        if (profile == null || !profile.isActive || profile.isStaffSuspended) {
           return '/account-status';
         }
         if (isAdminRoute && !profile.isAdmin) {
@@ -105,7 +105,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if ((path == '/login' || path == '/register') &&
           authUser != null &&
           !isLoadingAuth) {
-        if (profile == null || !profile.isActive) {
+        if (profile == null || !profile.isActive || profile.isStaffSuspended) {
           return '/account-status';
         }
         if (profile.isAdmin) return '/admin';

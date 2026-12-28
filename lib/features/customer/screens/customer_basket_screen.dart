@@ -908,6 +908,8 @@ class _CheckoutBottomSheetState extends ConsumerState<_CheckoutBottomSheet> {
     final strings = ref.watch(appStringsProvider);
     final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final settings = ref.watch(publicSettingsProvider).value;
+    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+        UiControlsConfig.defaults();
     final shopIdsInCart = widget.items.map((e) => e.shopId).toSet();
     final involvedShops = [
       for (final sid in shopIdsInCart)
@@ -917,6 +919,19 @@ class _CheckoutBottomSheetState extends ConsumerState<_CheckoutBottomSheet> {
         areas.where((a) => a.areaId == _selectedAreaId).firstOrNull;
     final eta = selectedArea?.deliveryMinutes ??
         (settings?.defaultDeliveryMinutes ?? 45);
+    final codEnabled = controls.customer.enableCod;
+    final upiEnabled = controls.customer.enableUpi;
+    final areaAllowsOrders = selectedArea?.ordersEnabled ?? true;
+    final orderPlacementEnabled = areaAllowsOrders &&
+        controls.isFeatureEnabled(
+          'customer.order_placement',
+          areaId: selectedArea?.areaId,
+        );
+    final effectiveMethod = _paymentMethod == PaymentMethod.cod && !codEnabled
+        ? (upiEnabled ? PaymentMethod.upi : PaymentMethod.cod)
+        : (_paymentMethod == PaymentMethod.upi && !upiEnabled
+            ? (codEnabled ? PaymentMethod.cod : PaymentMethod.upi)
+            : _paymentMethod);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -1016,26 +1031,36 @@ class _CheckoutBottomSheetState extends ConsumerState<_CheckoutBottomSheet> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(child: Text('Cash on Delivery')),
-                    selected: _paymentMethod == PaymentMethod.cod,
-                    onSelected: (_) =>
-                        setState(() => _paymentMethod = PaymentMethod.cod),
+                if (codEnabled)
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('Cash on Delivery')),
+                      selected: effectiveMethod == PaymentMethod.cod,
+                      onSelected: (_) =>
+                          setState(() => _paymentMethod = PaymentMethod.cod),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(child: Text('UPI QR / Ref')),
-                    selected: _paymentMethod == PaymentMethod.upi,
-                    onSelected: (_) =>
-                        setState(() => _paymentMethod = PaymentMethod.upi),
+                if (codEnabled && upiEnabled) const SizedBox(width: 8),
+                if (upiEnabled)
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('UPI QR / Ref')),
+                      selected: effectiveMethod == PaymentMethod.upi,
+                      onSelected: (_) =>
+                          setState(() => _paymentMethod = PaymentMethod.upi),
+                    ),
                   ),
-                ),
               ],
             ),
-            if (_paymentMethod == PaymentMethod.upi) ...[
+            if (!codEnabled && !upiEnabled)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  'All payment methods are temporarily disabled by Admin.',
+                  style: TextStyle(color: AppColors.red, fontSize: 12.5),
+                ),
+              ),
+            if (upiEnabled && effectiveMethod == PaymentMethod.upi) ...[
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -1110,9 +1135,34 @@ class _CheckoutBottomSheetState extends ConsumerState<_CheckoutBottomSheet> {
                 ),
               ),
             ],
+            if (!orderPlacementEnabled) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.orangeSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  controls.noticeFor(
+                    'customer.order_placement',
+                    areaId: selectedArea?.areaId,
+                    fallback: 'Order placement is temporarily paused for this area.',
+                  ),
+                  style: const TextStyle(
+                    color: AppColors.orangeDark,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             FilledButton.icon(
-              onPressed: _placing
+              onPressed: (_placing ||
+                      !orderPlacementEnabled ||
+                      (!codEnabled && !upiEnabled))
                   ? null
                   : () async {
                       if (_phoneCtrl.text.trim().length < 10 ||
@@ -1146,14 +1196,14 @@ class _CheckoutBottomSheetState extends ConsumerState<_CheckoutBottomSheet> {
                                   selectedArea?.nameEn ?? 'Naurangia',
                               deliveryAddress: _addressCtrl.text.trim(),
                               contactPhone: _phoneCtrl.text.trim(),
-                              paymentMethod: _paymentMethod,
+                              paymentMethod: effectiveMethod,
                               deliveryNote: _noteCtrl.text.trim(),
                               upiTransactionRef:
-                                  _paymentMethod == PaymentMethod.upi
+                                  effectiveMethod == PaymentMethod.upi
                                       ? _upiRefCtrl.text.trim()
                                       : '',
                               paymentProofUrl:
-                                  _paymentMethod == PaymentMethod.upi
+                                  effectiveMethod == PaymentMethod.upi
                                       ? _proofCtrl.text.trim()
                                       : '',
                               estimatedDeliveryMinutes: eta,

@@ -784,6 +784,119 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<void> updateStaffAccess({
+    required AppUser actor,
+    required String targetUid,
+    required UserRole newRole,
+    required String adminStatus,
+    required Map<String, bool> permissions,
+    required List<String> assignedAreas,
+  }) async {
+    if (!actor.isSuperAdmin) {
+      throw const AuthActionException(
+        'permission-denied',
+        'Only Super Admin can modify staff roles and permissions.',
+      );
+    }
+    final cleanStatus = adminStatus == 'suspended' ? 'suspended' : 'active';
+    if (targetUid == actor.uid &&
+        (newRole != UserRole.superAdmin || cleanStatus != 'active')) {
+      throw const AuthActionException(
+        'self-lockout',
+        'Super Admin cannot demote or suspend their own account.',
+      );
+    }
+
+    try {
+      final userRef = _users.doc(targetUid);
+      final existingSnap = await userRef.get();
+      if (!existingSnap.exists) {
+        throw const AuthActionException(
+          'not-found',
+          'Target user profile not found.',
+        );
+      }
+      final existingUser = AppUser.fromDocument(existingSnap);
+      if (existingUser.email.trim().toLowerCase() == AppConfig.superAdminEmail &&
+          (newRole != UserRole.superAdmin || cleanStatus != 'active')) {
+        throw const AuthActionException(
+          'protected-super-admin',
+          'Primary Super Admin account cannot be demoted or suspended.',
+        );
+      }
+
+      final normalizedAreas = newRole == UserRole.areaManager
+          ? assignedAreas
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toSet()
+              .toList()
+          : const <String>[];
+      if (newRole == UserRole.areaManager &&
+          cleanStatus == 'active' &&
+          normalizedAreas.isEmpty) {
+        throw const AuthActionException(
+          'missing-areas',
+          'Assign at least one area to an active Area Manager.',
+        );
+      }
+
+      final normalizedPerms = newRole.isAdminLevel
+          ? Map<String, bool>.from(permissions)
+          : const <String, bool>{};
+
+      final updates = <String, dynamic>{
+        'role': newRole.value,
+        'isActive': cleanStatus == 'active',
+        'adminStatus': cleanStatus,
+        'permissions': normalizedPerms,
+        'assignedAreas': normalizedAreas,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (newRole != UserRole.seller) {
+        updates['shopId'] = null;
+      }
+
+      final batch = _firestore.batch();
+      batch.update(userRef, updates);
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actor.uid,
+          actorRole: actor.role,
+          action: 'staff_access_update',
+          entityType: 'user',
+          entityId: targetUid,
+          summary:
+              'Updated ${existingUser.email.isNotEmpty ? existingUser.email : targetUid} -> ${newRole.value} ($cleanStatus)',
+          previousValue:
+              'role=${existingUser.role.value}, status=${existingUser.adminStatus}',
+          newValue: 'role=${newRole.value}, status=$cleanStatus',
+          assignedAreas: normalizedAreas,
+          changedKeys: const <String>[
+            'role',
+            'isActive',
+            'adminStatus',
+            'permissions',
+            'assignedAreas',
+          ],
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      if (err is AuthActionException) rethrow;
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'users/$targetUid',
+        auth: _auth,
+      );
+    }
+  }
+
   @visibleForTesting
   static String mapFirebaseAuthError(FirebaseAuthException e) =>
       _friendlyAuthError(e);
@@ -1125,6 +1238,34 @@ class FirestoreShopRepository implements ShopRepository {
   }
 
   @override
+  Stream<List<Shop>> watchShopsByAreas(List<String> areaIds) {
+    final clean = areaIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .take(10)
+        .toList();
+    if (clean.isEmpty) {
+      return Stream<List<Shop>>.value(const <Shop>[]);
+    }
+    return _shops
+        .where('areaId', whereIn: clean)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map(Shop.fromDocument).toList();
+      list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return list;
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'shops(areaId in $clean)',
+        auth: _auth,
+      );
+    });
+  }
+
+  @override
   Future<void> setShopApprovalAndActive({
     required String adminUid,
     required Shop shop,
@@ -1202,6 +1343,58 @@ class FirestoreShopRepository implements ShopRepository {
       );
     }
     await batch.commit();
+  }
+
+  @override
+  Future<void> updateShopOverride({
+    required AppUser actor,
+    required Shop shop,
+    required bool storefrontPaused,
+    required List<String> disabledActions,
+  }) async {
+    try {
+      final cleanActions = disabledActions
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+      final batch = _firestore.batch();
+      batch.update(_shops.doc(shop.shopId), <String, dynamic>{
+        'storefrontPaused': storefrontPaused,
+        'disabledActions': cleanActions,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actor.uid,
+          actorRole: actor.role,
+          action: 'shop_override_update',
+          entityType: 'shop',
+          entityId: shop.shopId,
+          shopId: shop.shopId,
+          summary:
+              'Updated shop overrides for ${shop.name}: paused=$storefrontPaused, blocked=${cleanActions.length}',
+          newValue:
+              'paused=$storefrontPaused, actions=${cleanActions.join(',')}',
+          assignedAreas: actor.assignedAreas,
+          changedKeys: const <String>[
+            'storefrontPaused',
+            'disabledActions',
+          ],
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'shops/${shop.shopId}',
+        auth: _auth,
+      );
+    }
   }
 }
 
@@ -1443,7 +1636,11 @@ class FirestoreProductRepository implements ProductRepository {
       final shopData = shopSnap.data();
       final shopPublic = shopData != null &&
           shopData['isApproved'] == true &&
-          shopData['isActive'] == true;
+          shopData['isActive'] == true &&
+          shopData['storefrontPaused'] != true;
+      final resolvedAreaId = product.areaId.trim().isNotEmpty
+          ? product.areaId.trim()
+          : (shopData?['areaId'] as String? ?? '').trim();
 
       final catalogIdentityChanged = previous != null &&
           (product.name.trim() != previous.name.trim() ||
@@ -1456,9 +1653,23 @@ class FirestoreProductRepository implements ProductRepository {
               product.imageUrl.trim() != previous.imageUrl.trim() ||
               !listEquals(product.imageUrls, previous.imageUrls));
 
+      bool autoApproveEnabled = false;
+      if (!actorRole.isAdminLevel && isNew) {
+        try {
+          final uiDoc =
+              await _firestore.collection('settings').doc('ui_controls').get();
+          final sellerCfg = uiDoc.data()?['seller'];
+          if (sellerCfg is Map && sellerCfg['autoApproveProducts'] == true) {
+            autoApproveEnabled = true;
+          }
+        } catch (_) {}
+      }
+
       final ProductApprovalStatus nextApproval;
       if (actorRole.isAdminLevel) {
         nextApproval = product.approvalStatus;
+      } else if (isNew && autoApproveEnabled) {
+        nextApproval = ProductApprovalStatus.approved;
       } else if (isNew ||
           catalogIdentityChanged ||
           previous.approvalStatus == ProductApprovalStatus.rejected ||
@@ -1477,6 +1688,7 @@ class FirestoreProductRepository implements ProductRepository {
       final toSave = Product(
         productId: docRef.id,
         shopId: product.shopId,
+        areaId: resolvedAreaId,
         name: product.name,
         nameHi: product.nameHi,
         brand: product.brand,
@@ -1597,6 +1809,38 @@ class FirestoreProductRepository implements ProductRepository {
         auth: _auth,
       );
     }
+  }
+
+  @override
+  Stream<List<Product>> watchProductsByAreas(List<String> areaIds) {
+    final clean = areaIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .take(10)
+        .toList();
+    if (clean.isEmpty) {
+      return Stream<List<Product>>.value(const <Product>[]);
+    }
+    return _products
+        .where('areaId', whereIn: clean)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map(Product.fromDocument).toList();
+      list.sort((a, b) {
+        final at = a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bt = b.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bt.compareTo(at);
+      });
+      return list;
+    }).handleError((Object err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.list,
+        'products(areaId in $clean)',
+        auth: _auth,
+      );
+    });
   }
 
   @override

@@ -10,6 +10,7 @@ import 'package:naurangia_bazaar/core/repositories/cdn_catalog_repository.dart';
 import 'package:naurangia_bazaar/core/repositories/commerce_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/firestore_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
+import 'package:naurangia_bazaar/core/repositories/ui_controls_repository.dart';
 import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,6 +52,13 @@ final productRepositoryProvider = Provider<ProductRepository>(
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => FirestoreSettingsRepository(),
+);
+
+final uiControlsRepositoryProvider = Provider<UiControlsRepository>(
+  (ref) => FirestoreUiControlsRepository(
+    useCdnCatalog: ref.watch(useCdnCatalogProvider),
+    cdnBaseUrl: ref.watch(cdnBaseUrlProvider),
+  ),
 );
 
 final auditLogRepositoryProvider = Provider<AuditLogRepository>(
@@ -237,6 +245,16 @@ final publicSettingsProvider = StreamProvider<AppSettings>((ref) {
     return Stream<AppSettings>.value(const AppSettings());
   }
   return ref.watch(settingsRepositoryProvider).watchPublicSettings();
+});
+
+/// Quota-safe remote UI & feature controls (`settings/ui_controls`).
+/// Uses cached one-time get() or CDN `/data/ui_controls.json`; never attaches `onSnapshot`.
+final uiControlsProvider = FutureProvider<UiControlsConfig>((ref) async {
+  final user = ref.watch(currentUserProfileProvider).valueOrNull;
+  final preferLive = user != null && user.isAdmin;
+  return ref.watch(uiControlsRepositoryProvider).fetchUiControls(
+        preferLiveFirestore: preferLive,
+      );
 });
 
 final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) async* {
@@ -434,6 +452,7 @@ Future<void> refreshCustomerCatalog(WidgetRef ref) async {
   ref.invalidate(publicShopsProvider);
   ref.invalidate(publicProductsProvider);
   ref.invalidate(activeCategoriesProvider);
+  ref.invalidate(uiControlsProvider);
   if (!ref.read(useCdnCatalogProvider)) {
     ref.invalidate(dailySpotlightProvider);
     ref.invalidate(sellerStoriesProvider);

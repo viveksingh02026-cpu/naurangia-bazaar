@@ -13,6 +13,7 @@ import 'package:naurangia_bazaar/features/admin/tabs/admin_ai_review_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_areas_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_banners_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_categories_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_control_center_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_dashboard_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_notifications_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_orders_tab.dart';
@@ -31,7 +32,7 @@ class AdminShellScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
-  int _selectedIndex = 0;
+  int _selectedSectionId = 0;
   bool _migrationTriggered = false;
 
   void _triggerLegacyMigrationOnce() {
@@ -117,51 +118,138 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
     final aiReviewQueueCount = aiReviewItems.length;
 
     final isDesktop = MediaQuery.sizeOf(context).width >= 960;
+    final isSuperAdmin = profile.isSuperAdmin;
 
-    final sections = <({String label, IconData icon, int? badge})>[
-      (label: 'Dashboard', icon: Icons.dashboard_rounded, badge: null),
+    final allSections = <({
+      int id,
+      String label,
+      IconData icon,
+      int? badge,
+      bool allowed,
+    })>[
       (
+        id: 0,
+        label: 'Dashboard',
+        icon: Icons.dashboard_rounded,
+        badge: null,
+        allowed: true,
+      ),
+      (
+        id: 14,
+        label: 'Control Center',
+        icon: Icons.tune_rounded,
+        badge: null,
+        allowed: isSuperAdmin ||
+            profile.hasPermission(AdminPermissionKeys.toggleCustomerUiSections) ||
+            profile.hasPermission(AdminPermissionKeys.manageAreaOverrides) ||
+            profile.hasPermission(AdminPermissionKeys.manageSellerOverrides),
+      ),
+      (
+        id: 1,
         label: 'Manage Sellers',
         icon: Icons.storefront_rounded,
-        badge: pendingShopCount > 0 ? pendingShopCount : null
+        badge: pendingShopCount > 0 ? pendingShopCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.approveShops),
       ),
       (
+        id: 2,
         label: 'Manage Products',
         icon: Icons.inventory_2_rounded,
-        badge: pendingProdCount > 0 ? pendingProdCount : null
+        badge: pendingProdCount > 0 ? pendingProdCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.approveProducts),
       ),
-      (label: 'Orders Management', icon: Icons.shopping_bag_rounded, badge: null),
-      (label: 'Offers & Banners', icon: Icons.campaign_rounded, badge: null),
-      (label: 'Area Management', icon: Icons.location_on_rounded, badge: null),
-      (label: 'Categories Management', icon: Icons.category_rounded, badge: null),
-      (label: 'Reports & Analytics', icon: Icons.analytics_rounded, badge: null),
-      (label: 'Reviews & Ratings', icon: Icons.star_rounded, badge: null),
       (
+        id: 3,
+        label: 'Orders Management',
+        icon: Icons.shopping_bag_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageOrders),
+      ),
+      (
+        id: 4,
+        label: 'Offers & Banners',
+        icon: Icons.campaign_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageBanners),
+      ),
+      (
+        id: 5,
+        label: 'Area Management',
+        icon: Icons.location_on_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageAreas),
+      ),
+      (
+        id: 6,
+        label: 'Categories Management',
+        icon: Icons.category_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageCategories),
+      ),
+      (
+        id: 7,
+        label: 'Reports & Analytics',
+        icon: Icons.analytics_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.viewReports),
+      ),
+      (
+        id: 8,
+        label: 'Reviews & Ratings',
+        icon: Icons.star_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.moderateReviews),
+      ),
+      (
+        id: 9,
         label: 'Support Tickets',
         icon: Icons.support_agent_rounded,
-        badge: openTicketCount > 0 ? openTicketCount : null
+        badge: openTicketCount > 0 ? openTicketCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.handleSupport),
       ),
       (
+        id: 10,
         label: 'Notifications',
         icon: Icons.notifications_rounded,
-        badge: unreadCount > 0 ? unreadCount : null
+        badge: unreadCount > 0 ? unreadCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.sendNotifications),
       ),
-      (label: 'Settings', icon: Icons.settings_rounded, badge: null),
       (
+        id: 11,
+        label: 'Settings',
+        icon: Icons.settings_rounded,
+        badge: null,
+        allowed: isSuperAdmin,
+      ),
+      (
+        id: 12,
         label: 'AI Product Review',
         icon: Icons.auto_awesome_rounded,
-        badge: aiReviewQueueCount > 0 ? aiReviewQueueCount : null
+        badge: aiReviewQueueCount > 0 ? aiReviewQueueCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.reviewAiImports),
       ),
       (
+        id: 13,
         label: 'Bazaar Spotlight & Feed',
         icon: Icons.auto_stories_rounded,
         badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageSpotlight),
       ),
     ];
 
-    final activePage = switch (_selectedIndex) {
+    final sections = allSections.where((s) => s.allowed).toList(growable: false);
+    final selectedSection = sections.firstWhere(
+      (s) => s.id == _selectedSectionId,
+      orElse: () => sections.first,
+    );
+
+    final activePage = switch (selectedSection.id) {
       0 => AdminDashboardTab(
-          onSelectSection: (i) => setState(() => _selectedIndex = i),
+          onSelectSection: (id) {
+            if (sections.any((s) => s.id == id)) {
+              setState(() => _selectedSectionId = id);
+            }
+          },
         ),
       1 => const AdminSellersTab(),
       2 => const AdminProductsTab(),
@@ -175,6 +263,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       10 => const AdminNotificationsTab(),
       11 => const AdminSettingsTab(),
       12 => const AdminAiReviewTab(),
+      14 => const AdminControlCenterTab(),
       _ => const AdminSpotlightAndFeedTab(),
     };
 
@@ -239,14 +328,14 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                         padding: const EdgeInsets.only(bottom: 3),
                         child: ListTile(
                           dense: true,
-                          selected: _selectedIndex == i,
+                          selected: selectedSection.id == sections[i].id,
                           selectedTileColor: Colors.white.withValues(alpha: 0.16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                           leading: Icon(
                             sections[i].icon,
-                            color: _selectedIndex == i
+                            color: selectedSection.id == sections[i].id
                                 ? AppColors.secondary
                                 : Colors.white70,
                             size: 20,
@@ -254,10 +343,10 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                           title: Text(
                             sections[i].label,
                             style: TextStyle(
-                              color: _selectedIndex == i
+                              color: selectedSection.id == sections[i].id
                                   ? Colors.white
                                   : Colors.white.withValues(alpha: 0.85),
-                              fontWeight: _selectedIndex == i
+                              fontWeight: selectedSection.id == sections[i].id
                                   ? FontWeight.w800
                                   : FontWeight.w500,
                               fontSize: 13.5,
@@ -284,7 +373,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                                 )
                               : null,
                           onTap: () {
-                            setState(() => _selectedIndex = i);
+                            setState(() => _selectedSectionId = sections[i].id);
                             if (isDrawer) Navigator.of(context).pop();
                           },
                         ),
@@ -383,7 +472,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
           children: [
             Expanded(
               child: Text(
-                sections[_selectedIndex].label,
+                selectedSection.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -394,6 +483,26 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
               ),
             ),
             const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                profile.isSuperAdmin
+                    ? 'Super Admin'
+                    : (profile.isAreaManager
+                        ? 'Area Mgr (${profile.assignedAreas.join(',')})'
+                        : 'Sub-Admin'),
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
@@ -436,19 +545,20 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                 ),
               ),
             ),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => setState(() => _selectedIndex = 10),
-            icon: Badge.count(
-              count: unreadCount,
-              isLabelVisible: unreadCount > 0,
-              backgroundColor: AppColors.red,
-              child: const Icon(
-                Icons.notifications_none_rounded,
-                color: AppColors.textPrimary,
+          if (sections.any((s) => s.id == 10))
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: () => setState(() => _selectedSectionId = 10),
+              icon: Badge.count(
+                count: unreadCount,
+                isLabelVisible: unreadCount > 0,
+                backgroundColor: AppColors.red,
+                child: const Icon(
+                  Icons.notifications_none_rounded,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
-          ),
           IconButton(
             tooltip: 'Customer View',
             onPressed: () => context.go('/'),

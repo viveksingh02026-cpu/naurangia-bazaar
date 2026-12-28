@@ -8,6 +8,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/utils/price_comparison.dart';
+import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
@@ -181,11 +182,24 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
     final settings = ref.watch(publicSettingsProvider).value;
     final areasAsync = ref.watch(activeAreasProvider);
     final areas = areasAsync.value ?? const <MarketArea>[];
-    final banners = ref.watch(activeBannersProvider).value ?? const <AdBanner>[];
+    final rawBanners =
+        ref.watch(activeBannersProvider).value ?? const <AdBanner>[];
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final selectedArea =
+        areas.where((a) => a.areaId == selectedAreaId).firstOrNull;
+    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+        UiControlsConfig.defaults();
+    final banners = rawBanners
+        .where((b) =>
+            b.areaId.isEmpty ||
+            b.areaId == 'all' ||
+            selectedAreaId == 'all' ||
+            b.areaId == selectedAreaId)
+        .toList(growable: false);
     final needsAreaSelection =
         useCdnCatalog && (selectedAreaId.isEmpty || selectedAreaId == 'all');
-    final ordersEnabled = ref.watch(enableOrdersProvider);
+    final ordersEnabled = ref.watch(enableOrdersProvider) &&
+        controls.customer.enableCartCheckout;
     final ratingsByShop = ref.watch(shopRatingsByShopIdProvider);
     final basketMap = ref.watch(basketByProductIdProvider);
 
@@ -377,101 +391,117 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           ),
 
           // 2. Main Promotional Banner & Carousel Indicators
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final bannerHeight =
-                  (constraints.maxWidth / 2.02).clamp(174.0, 206.0);
-              return Container(
-                height: bannerHeight,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: AppShadows.soft,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      PageView.builder(
-                        controller: _bannerPageCtrl,
-                        itemCount: totalBannerSlides,
-                        onPageChanged: (i) => setState(() => _bannerIndex = i),
-                        itemBuilder: (context, idx) {
-                          if (idx == 0) {
-                            return _HeroPromoBannerSlide(
-                              strings: strings,
-                              onShopNow: () => context.go('/shops'),
-                            );
-                          }
-                          final banner = banners[idx - 1];
-                          return _FirestorePromoBannerSlide(
-                            banner: banner,
-                            strings: strings,
-                            onTap: () => _handleBannerTap(banner),
-                          );
-                        },
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 8,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(visibleDotCount, (i) {
-                            final active =
-                                (_bannerIndex % visibleDotCount) == i;
-                            return GestureDetector(
-                              onTap: () {
-                                if (i < totalBannerSlides) {
-                                  _bannerPageCtrl.animateToPage(
-                                    i,
-                                    duration: const Duration(milliseconds: 280),
-                                    curve: Curves.easeOut,
-                                  );
-                                }
-                              },
-                              child: Container(
-                                width: active ? 9 : 7,
-                                height: active ? 9 : 7,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 3),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: active
-                                      ? Colors.white.withValues(alpha: 0.25)
-                                      : Colors.white.withValues(alpha: 0.88),
-                                  border: active
-                                      ? Border.all(
-                                          color: Colors.white,
-                                          width: 1.5,
-                                        )
-                                      : null,
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                    ],
+          if ((selectedArea?.bannerEnabled ?? true) &&
+              controls.isFeatureEnabled(
+                'customer.banners',
+                areaId: selectedAreaId,
+              )) ...[
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final bannerHeight =
+                    (constraints.maxWidth / 2.02).clamp(174.0, 206.0);
+                return Container(
+                  height: bannerHeight,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: AppShadows.soft,
                   ),
-                ),
-              );
-            },
-          ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        PageView.builder(
+                          controller: _bannerPageCtrl,
+                          itemCount: totalBannerSlides,
+                          onPageChanged: (i) =>
+                              setState(() => _bannerIndex = i),
+                          itemBuilder: (context, idx) {
+                            if (idx == 0) {
+                              return _HeroPromoBannerSlide(
+                                strings: strings,
+                                onShopNow: () => context.go('/shops'),
+                              );
+                            }
+                            final banner = banners[idx - 1];
+                            return _FirestorePromoBannerSlide(
+                              banner: banner,
+                              strings: strings,
+                              onTap: () => _handleBannerTap(banner),
+                            );
+                          },
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 8,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(visibleDotCount, (i) {
+                              final active =
+                                  (_bannerIndex % visibleDotCount) == i;
+                              return GestureDetector(
+                                onTap: () {
+                                  if (i < totalBannerSlides) {
+                                    _bannerPageCtrl.animateToPage(
+                                      i,
+                                      duration:
+                                          const Duration(milliseconds: 280),
+                                      curve: Curves.easeOut,
+                                    );
+                                  }
+                                },
+                                child: Container(
+                                  width: active ? 9 : 7,
+                                  height: active ? 9 : 7,
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: active
+                                        ? Colors.white.withValues(alpha: 0.25)
+                                        : Colors.white.withValues(alpha: 0.88),
+                                    border: active
+                                        ? Border.all(
+                                            color: Colors.white,
+                                            width: 1.5,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
 
           // 3. Six Category Cards
-          const SizedBox(height: 12),
-          _SixCategoryRow(
-            categories: categories,
-            strings: strings,
-            onSelectCategory: (catId) {
-              if (catId == null) {
-                context.go('/categories');
-              } else {
-                context.go('/categories?id=$catId');
-              }
-            },
+          FeatureGate(
+            featureKey: 'customer.categories',
+            areaId: selectedAreaId,
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
+                _SixCategoryRow(
+                  categories: categories,
+                  strings: strings,
+                  onSelectCategory: (catId) {
+                    if (catId == null) {
+                      context.go('/categories');
+                    } else {
+                      context.go('/categories?id=$catId');
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
 
           // 4. First-time Area Picker (CDN mode: load only chosen area)
@@ -643,7 +673,9 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
             ),
           ],
 
-          if (areas.isNotEmpty && !needsAreaSelection) ...[
+          if (areas.isNotEmpty &&
+              !needsAreaSelection &&
+              controls.customer.enableAreaSwitcher) ...[
             const SizedBox(height: 18),
             Text(
               strings.selectArea,
@@ -692,8 +724,16 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
             ),
           ],
 
-          const DailySpotlightSection(),
-          const SellerStoriesStrip(),
+          FeatureGate(
+            featureKey: 'customer.spotlight',
+            areaId: selectedAreaId,
+            child: const DailySpotlightSection(),
+          ),
+          FeatureGate(
+            featureKey: 'customer.stories',
+            areaId: selectedAreaId,
+            child: const SellerStoriesStrip(),
+          ),
 
           if (!needsAreaSelection) ...[
             const SizedBox(height: 22),
@@ -831,7 +871,11 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
             ],
           ],
 
-          const LocalUpdatesHomeSection(),
+          FeatureGate(
+            featureKey: 'customer.updates',
+            areaId: selectedAreaId,
+            child: const LocalUpdatesHomeSection(),
+          ),
           const CompactHowToUseCard(),
 
           if (kIsWeb) ...[

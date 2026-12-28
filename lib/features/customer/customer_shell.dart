@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
+import 'package:naurangia_bazaar/core/widgets/system_lock_view.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 
 class CustomerShell extends ConsumerWidget {
@@ -36,7 +38,30 @@ class CustomerShell extends ConsumerWidget {
     final settings = ref.watch(publicSettingsProvider).value;
     final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
-    final ordersEnabled = ref.watch(enableOrdersProvider);
+    final controls = ref.watch(uiControlsProvider).valueOrNull ??
+        UiControlsConfig.defaults();
+
+    final isAdminViewer = profile?.isAdmin ?? false;
+    if (controls.global.requiresForceUpdate(AppConfig.appVersion) &&
+        !isAdminViewer) {
+      return SystemLockView(
+        isForceUpdate: true,
+        minAppVersion: controls.global.minAppVersion,
+        message: controls.global.forceUpdateMessage,
+      );
+    }
+    if (controls.global.isMaintenanceBlockedForRole(
+      isSeller: profile?.isVerifiedSeller ?? false,
+      isAdmin: isAdminViewer,
+    )) {
+      return SystemLockView(
+        isForceUpdate: false,
+        message: controls.global.maintenanceMessage,
+      );
+    }
+
+    final ordersEnabled = ref.watch(enableOrdersProvider) &&
+        controls.customer.enableCartCheckout;
     final cartCount = ordersEnabled ? ref.watch(basketItemCountProvider) : 0;
     final unreadNotifications = ref.watch(unreadNotificationCountProvider);
 
@@ -44,7 +69,14 @@ class CustomerShell extends ConsumerWidget {
         areas.where((a) => a.areaId == selectedAreaId).firstOrNull;
     final etaMinutes = selectedArea?.deliveryMinutes ??
         (settings?.defaultDeliveryMinutes ?? 45);
-    final deliveryEnabled = settings?.deliveryEnabled ?? true;
+    final deliveryEnabled = (settings?.deliveryEnabled ?? true) &&
+        (selectedArea?.deliveryEnabled ?? true) &&
+        controls.isFeatureEnabled(
+          'customer.countdown',
+          areaId: selectedArea?.areaId,
+        );
+    final compareEnabled = controls.customer.showPriceComparison;
+    final helpChatEnabled = controls.customer.showHelpChatFab;
 
     final selectedIndex = _selectedIndexForPath(currentPath);
     final isWide = MediaQuery.sizeOf(context).width >= 820;
@@ -53,6 +85,9 @@ class CustomerShell extends ConsumerWidget {
 
     final bodyContent = Column(
       children: [
+        if (controls.global.announcementEnabled &&
+            controls.global.announcementText.trim().isNotEmpty)
+          GlobalAnnouncementBar(text: controls.global.announcementText),
         if (settings != null && settings.maintenanceMode)
           Container(
             width: double.infinity,
@@ -104,6 +139,8 @@ class CustomerShell extends ConsumerWidget {
         deliveryEnabled: deliveryEnabled,
         etaMinutes: etaMinutes,
         ordersEnabled: ordersEnabled,
+        compareEnabled: compareEnabled,
+        helpChatEnabled: helpChatEnabled,
         cartCount: cartCount,
         onSelectArea: (id) =>
             ref.read(selectedAreaIdProvider.notifier).select(id),
@@ -449,6 +486,8 @@ class _CustomerMenuDrawer extends StatelessWidget {
     required this.deliveryEnabled,
     required this.etaMinutes,
     required this.ordersEnabled,
+    required this.compareEnabled,
+    required this.helpChatEnabled,
     required this.cartCount,
     required this.onSelectArea,
     required this.onToggleLocale,
@@ -463,6 +502,8 @@ class _CustomerMenuDrawer extends StatelessWidget {
   final bool deliveryEnabled;
   final int etaMinutes;
   final bool ordersEnabled;
+  final bool compareEnabled;
+  final bool helpChatEnabled;
   final int cartCount;
   final ValueChanged<String> onSelectArea;
   final VoidCallback onToggleLocale;
@@ -632,11 +673,12 @@ class _CustomerMenuDrawer extends StatelessWidget {
               title: Text(strings.browseAllShops),
               onTap: () => goRoute('/shops'),
             ),
-            ListTile(
-              leading: const Icon(Icons.local_offer_rounded),
-              title: Text('${strings.deals} (${strings.comparePrices})'),
-              onTap: () => goRoute('/compare'),
-            ),
+            if (compareEnabled)
+              ListTile(
+                leading: const Icon(Icons.local_offer_rounded),
+                title: Text('${strings.deals} (${strings.comparePrices})'),
+                onTap: () => goRoute('/compare'),
+              ),
             if (ordersEnabled)
               ListTile(
                 leading: const Icon(Icons.shopping_cart_outlined),
@@ -679,17 +721,18 @@ class _CustomerMenuDrawer extends StatelessWidget {
                 context.push('/updates');
               },
             ),
-            ListTile(
-              leading: const Icon(
-                Icons.support_agent_rounded,
-                color: AppColors.primary,
+            if (helpChatEnabled)
+              ListTile(
+                leading: const Icon(
+                  Icons.support_agent_rounded,
+                  color: AppColors.primary,
+                ),
+                title: Text(strings.helpSupport),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  showSupportChatSheet(context);
+                },
               ),
-              title: Text(strings.helpSupport),
-              onTap: () {
-                Navigator.of(context).pop();
-                showSupportChatSheet(context);
-              },
-            ),
             if (profile != null &&
                 (profile!.isAdmin || profile!.isVerifiedSeller)) ...[
               const Divider(),
