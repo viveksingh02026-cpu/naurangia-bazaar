@@ -170,21 +170,15 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
         ref.invalidate(howToUseVideosProvider);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
         children: [
           // 1 & 2 & 3. Search Bar Row with Purple Search Button
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(color: AppColors.border),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: AppShadows.soft,
             ),
             child: Row(
               children: [
@@ -208,14 +202,14 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                 Padding(
                   padding: const EdgeInsets.all(5),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(999),
                     onTap: _submitSearch,
                     child: Container(
                       width: 44,
                       height: 44,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         gradient: AppColors.purpleGradient,
-                        borderRadius: BorderRadius.circular(12),
+                        shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.search_rounded,
@@ -263,26 +257,11 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           ],
 
           // 4. Product Categories Horizontal Icons
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  strings.browseCategories,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-              TextButton(
-                onPressed: () => context.go('/categories'),
-                child: Text(strings.viewAll),
-              ),
-            ],
+          const SizedBox(height: 20),
+          SectionHeader(
+            title: strings.browseCategories,
+            actionLabel: strings.viewAll,
+            onAction: () => context.go('/categories'),
           ),
           const SizedBox(height: 8),
           if (categories.isEmpty)
@@ -304,19 +283,16 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                       child: Column(
                         children: [
                           Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: AppColors.primary.withValues(alpha: 0.14),
-                              ),
+                            width: 58,
+                            height: 58,
+                            decoration: const BoxDecoration(
+                              gradient: AppColors.purpleGradient,
+                              shape: BoxShape.circle,
                             ),
                             child: Icon(
                               categoryIconForKey(c.iconKey),
-                              color: AppColors.primary,
-                              size: 26,
+                              color: Colors.white,
+                              size: 25,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -404,7 +380,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                         padding: const EdgeInsets.only(right: 8),
                         child: Card(
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(24),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
@@ -415,7 +391,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                                 if (banner.imageUrl.trim().isNotEmpty)
                                   BazaarImage(
                                     imageUrl: banner.imageUrl,
-                                    borderRadius: 14,
+                                    borderRadius: 24,
                                     fit: BoxFit.cover,
                                     fallbackIcon: Icons.local_offer_rounded,
                                   )
@@ -456,7 +432,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                                           decoration: BoxDecoration(
                                             color: AppColors.secondary,
                                             borderRadius:
-                                                BorderRadius.circular(6),
+                                                BorderRadius.circular(999),
                                           ),
                                           child: Text(
                                             banner.badgeText,
@@ -538,7 +514,8 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 gradient: AppColors.purpleGradient,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: AppShadows.raised,
               ),
               child: Row(
                 children: [
@@ -617,27 +594,12 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           const SellerStoriesStrip(),
 
           // 7. Featured Products Section
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  strings.featuredProductsSection,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => context.go('/compare'),
-                icon: const Icon(Icons.compare_arrows_rounded, size: 16),
-                label: Text(strings.comparePrices),
-              ),
-            ],
+          const SizedBox(height: 24),
+          SectionHeader(
+            title: strings.featuredProductsSection,
+            actionLabel: strings.comparePrices,
+            actionIcon: Icons.compare_arrows_rounded,
+            onAction: () => context.go('/compare'),
           ),
           const SizedBox(height: 8),
           if (effectiveFeatured.isEmpty)
@@ -675,26 +637,11 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
 
           // Multi-Shop Price Comparison Highlight
           if (comparisons.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    strings.compareAcrossShops,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.go('/compare'),
-                  child: Text(strings.viewAll),
-                ),
-              ],
+            const SizedBox(height: 22),
+            SectionHeader(
+              title: strings.compareAcrossShops,
+              actionLabel: strings.viewAll,
+              onAction: () => context.go('/compare'),
             ),
             const SizedBox(height: 6),
             for (final group in comparisons.take(3))
@@ -724,26 +671,11 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
 
           // 8. Trending Products Section
           if (trendingProducts.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    strings.trendingProducts,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.go('/search'),
-                  child: Text(strings.viewAll),
-                ),
-              ],
+            const SizedBox(height: 24),
+            SectionHeader(
+              title: strings.trendingProducts,
+              actionLabel: strings.viewAll,
+              onAction: () => context.go('/search'),
             ),
             const SizedBox(height: 8),
             SizedBox(
@@ -770,26 +702,11 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           ],
 
           // 9. Nearby Shops Section
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  strings.nearbyShops,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-              TextButton(
-                onPressed: () => context.go('/shops'),
-                child: Text(strings.viewAll),
-              ),
-            ],
+          const SizedBox(height: 24),
+          SectionHeader(
+            title: strings.nearbyShops,
+            actionLabel: strings.viewAll,
+            onAction: () => context.go('/shops'),
           ),
           const SizedBox(height: 8),
           if (nearbyShops.isEmpty)
@@ -812,14 +729,8 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
 
           // 10. Product Recommendations Grid
           if (recommendedProducts.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              strings.recommendedForYou,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
+            const SizedBox(height: 16),
+            SectionHeader(title: strings.recommendedForYou),
             const SizedBox(height: 10),
             LayoutBuilder(
               builder: (context, constraints) {

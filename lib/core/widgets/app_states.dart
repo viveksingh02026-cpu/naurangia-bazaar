@@ -58,12 +58,12 @@ class AppEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(20),
+                padding: const EdgeInsets.all(18),
+                decoration: const BoxDecoration(
+                  color: AppColors.primarySoft,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 36, color: AppColors.primary),
+                child: Icon(icon, size: 34, color: AppColors.primary),
               ),
               const SizedBox(height: 16),
               Text(

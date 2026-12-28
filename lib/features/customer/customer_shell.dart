@@ -90,8 +90,9 @@ class CustomerShell extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleSpacing: 8,
@@ -100,15 +101,15 @@ class CustomerShell extends ConsumerWidget {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(9),
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  gradient: AppColors.purpleGradient,
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
                 ),
                 child: const Icon(
                   Icons.shopping_bag_rounded,
                   color: Colors.white,
-                  size: 16,
+                  size: 18,
                 ),
               ),
               const SizedBox(width: 6),
@@ -122,9 +123,9 @@ class CustomerShell extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
-                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: AppColors.textPrimary,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -134,10 +135,10 @@ class CustomerShell extends ConsumerWidget {
                           : strings.locationSubtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.white.withValues(alpha: 0.88),
-                        fontWeight: FontWeight.w500,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -167,8 +168,8 @@ class CustomerShell extends ConsumerWidget {
                 backgroundColor: AppColors.red,
                 child: const Icon(
                   Icons.notifications_none_rounded,
-                  color: Colors.white,
-                  size: 20,
+                  color: AppColors.textPrimary,
+                  size: 21,
                 ),
               ),
             ),
@@ -178,15 +179,15 @@ class CustomerShell extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 2),
             onPressed: () => ref.read(localeProvider.notifier).toggle(),
             icon: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 strings.isHindi ? 'EN' : 'हि',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.primary,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -273,48 +274,65 @@ class CustomerShell extends ConsumerWidget {
           : bodyContent,
       bottomNavigationBar: isWide
           ? null
-          : NavigationBar(
-              selectedIndex: selectedIndex,
-              backgroundColor: Colors.white,
-              elevation: 8,
-              onDestinationSelected: (idx) => context.go(routes[idx]),
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Icons.home_outlined),
-                  selectedIcon: const Icon(Icons.home_rounded, color: AppColors.primary),
-                  label: strings.home,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.grid_view_outlined),
-                  selectedIcon: const Icon(Icons.grid_view_rounded, color: AppColors.primary),
-                  label: strings.categories,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.storefront_outlined),
-                  selectedIcon: const Icon(Icons.storefront_rounded, color: AppColors.primary),
-                  label: strings.shops,
-                ),
-                NavigationDestination(
-                  icon: Badge.count(
-                    count: cartCount,
-                    isLabelVisible: cartCount > 0,
-                    backgroundColor: AppColors.red,
-                    child: const Icon(Icons.shopping_cart_outlined),
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: AppShadows.soft,
                   ),
-                  selectedIcon: Badge.count(
-                    count: cartCount,
-                    isLabelVisible: cartCount > 0,
-                    backgroundColor: AppColors.red,
-                    child: const Icon(Icons.shopping_cart_rounded, color: AppColors.primary),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: NavigationBar(
+                      selectedIndex: selectedIndex,
+                      backgroundColor: Colors.white,
+                      elevation: 0,
+                      onDestinationSelected: (idx) => context.go(routes[idx]),
+                      destinations: [
+                        NavigationDestination(
+                          icon: const Icon(Icons.home_outlined),
+                          selectedIcon: const Icon(Icons.home_rounded, color: AppColors.primary),
+                          label: strings.home,
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.grid_view_outlined),
+                          selectedIcon: const Icon(Icons.grid_view_rounded, color: AppColors.primary),
+                          label: strings.categories,
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.storefront_outlined),
+                          selectedIcon: const Icon(Icons.storefront_rounded, color: AppColors.primary),
+                          label: strings.shops,
+                        ),
+                        NavigationDestination(
+                          icon: Badge.count(
+                            count: cartCount,
+                            isLabelVisible: cartCount > 0,
+                            backgroundColor: AppColors.red,
+                            child: const Icon(Icons.shopping_cart_outlined),
+                          ),
+                          selectedIcon: Badge.count(
+                            count: cartCount,
+                            isLabelVisible: cartCount > 0,
+                            backgroundColor: AppColors.red,
+                            child: const Icon(Icons.shopping_cart_rounded, color: AppColors.primary),
+                          ),
+                          label: strings.cart,
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.person_outline_rounded),
+                          selectedIcon: const Icon(Icons.person_rounded, color: AppColors.primary),
+                          label: strings.account,
+                        ),
+                      ],
+                    ),
                   ),
-                  label: strings.cart,
                 ),
-                NavigationDestination(
-                  icon: const Icon(Icons.person_outline_rounded),
-                  selectedIcon: const Icon(Icons.person_rounded, color: AppColors.primary),
-                  label: strings.account,
-                ),
-              ],
+              ),
             ),
     );
   }
@@ -375,20 +393,24 @@ class _DeliveryCountdownBadgeState extends State<_DeliveryCountdownBadge> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.secondary,
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.secondarySoft,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_shipping_rounded, color: Colors.white, size: 14),
+          const Icon(
+            Icons.local_shipping_rounded,
+            color: AppColors.secondaryDark,
+            size: 14,
+          ),
           const SizedBox(width: 4),
           Text(
             '${widget.label} ${_formatClock(_remainingSeconds)}',
             style: const TextStyle(
-              color: Colors.white,
+              color: AppColors.secondaryDark,
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
               fontFeatures: [FontFeature.tabularFigures()],
