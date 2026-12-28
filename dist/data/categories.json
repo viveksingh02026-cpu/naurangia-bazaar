@@ -15,6 +15,14 @@
       "iconKey": "vegetables",
       "sortOrder": 1,
       "updatedAt": "2026-12-28T21:23:14.489Z"
+    },
+    {
+      "categoryId": "DfAnqKd7o6unfqbr84lg",
+      "nameEn": "tvbn",
+      "nameHi": "tvbn",
+      "iconKey": "pharmacy",
+      "sortOrder": 169,
+      "updatedAt": "2026-12-28T21:48:05.940Z"
     }
   ]
 }

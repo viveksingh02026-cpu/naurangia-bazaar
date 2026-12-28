@@ -1,0 +1,25 @@
+{
+  "shopOfTheDay": {
+    "shopId": "Cc4pR8W9NEXoJAp5rOuw",
+    "shopName": "JAISWAL BUILDING MATERIALS",
+    "area": "Naurangia",
+    "tagline": "",
+    "taglineHi": "",
+    "imageUrl": "/images/full/shop_Cc4pR8W9NEXoJAp5rOuw_logo.jpg",
+    "isActive": false,
+    "updatedAt": "2026-12-28T21:51:32.653Z"
+  },
+  "productOfTheDay": {
+    "productId": "",
+    "shopId": "",
+    "shopName": "",
+    "productName": "",
+    "price": 0,
+    "mrp": 0,
+    "imageUrl": "",
+    "area": "",
+    "isActive": false,
+    "updatedAt": "2026-12-28T21:51:32.653Z"
+  },
+  "updatedAt": "2026-12-28T21:51:32.653Z"
+}

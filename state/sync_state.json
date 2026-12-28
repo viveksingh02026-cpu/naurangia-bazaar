@@ -1,6 +1,6 @@
 {
-  "lastSyncAt": "2026-12-28T21:27:22.145Z",
-  "lastReconcileAt": "2026-12-28T21:27:22.145Z",
+  "lastSyncAt": "2026-12-28T22:07:04.860Z",
+  "lastReconcileAt": "2026-12-28T22:07:04.860Z",
   "mediaCursor": null,
   "mediaCursorSinceAt": null,
   "pendingDeploy": false,
@@ -27,10 +27,21 @@
       "ordersEnabled": true,
       "customNotice": ""
     },
+    "kotwa": {
+      "areaId": "kotwa",
+      "nameEn": "KOTWA",
+      "nameHi": "KOTWA",
+      "pinCode": "",
+      "sortOrder": 1,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    },
     "kushinagar": {
       "areaId": "kushinagar",
-      "nameEn": "Kushinagar",
-      "nameHi": "कुशीनगर",
+      "nameEn": "PIPARA",
+      "nameHi": "PIPARA",
       "pinCode": "",
       "sortOrder": 4,
       "bannerEnabled": true,
@@ -51,8 +62,8 @@
     },
     "panihawa": {
       "areaId": "panihawa",
-      "nameEn": "Panihawa",
-      "nameHi": "पनिहवा",
+      "nameEn": "NEBUA",
+      "nameHi": "NEBUA",
       "pinCode": "",
       "sortOrder": 2,
       "bannerEnabled": true,
@@ -69,6 +80,14 @@
       "iconKey": "vegetables",
       "sortOrder": 1,
       "updatedAt": "2026-12-28T21:23:14.489Z"
+    },
+    "DfAnqKd7o6unfqbr84lg": {
+      "categoryId": "DfAnqKd7o6unfqbr84lg",
+      "nameEn": "tvbn",
+      "nameHi": "tvbn",
+      "iconKey": "pharmacy",
+      "sortOrder": 169,
+      "updatedAt": "2026-12-28T21:48:05.940Z"
     },
     "xEsBKwEdUHc5X4157dbW": {
       "categoryId": "xEsBKwEdUHc5X4157dbW",
@@ -188,16 +207,16 @@
     }
   },
   "banners": {
-    "rrcuI9kbpoxX8gPWhymj": {
-      "bannerId": "rrcuI9kbpoxX8gPWhymj",
-      "title": "hgghi",
+    "KAqwTkVpa06CUzgYNZP2": {
+      "bannerId": "KAqwTkVpa06CUzgYNZP2",
+      "title": "cnjffu",
       "titleHi": "",
-      "subtitle": "bh",
+      "subtitle": "hddu",
       "subtitleHi": "",
       "badgeText": "",
-      "imageUrl": "/images/full/banner_rrcuI9kbpoxX8gPWhymj_0.jpg",
-      "thumbUrl": "/images/thumb/banner_rrcuI9kbpoxX8gPWhymj_0.jpg",
-      "photoMediaId": "banner_rrcuI9kbpoxX8gPWhymj_0",
+      "imageUrl": "/images/full/banner_KAqwTkVpa06CUzgYNZP2_0.jpg",
+      "thumbUrl": "/images/thumb/banner_KAqwTkVpa06CUzgYNZP2_0.jpg",
+      "photoMediaId": "banner_KAqwTkVpa06CUzgYNZP2_0",
       "targetType": "none",
       "targetId": "",
       "targetLabel": "",
@@ -206,7 +225,33 @@
       "isActive": true,
       "startDate": null,
       "endDate": null,
-      "updatedAt": "2026-12-28T20:11:45.216Z"
+      "updatedAt": "2026-12-28T21:47:41.686Z"
     }
+  },
+  "feed": {},
+  "dailySpotlight": {
+    "shopOfTheDay": {
+      "shopId": "Cc4pR8W9NEXoJAp5rOuw",
+      "shopName": "JAISWAL BUILDING MATERIALS",
+      "area": "Naurangia",
+      "tagline": "",
+      "taglineHi": "",
+      "imageUrl": "/images/full/shop_Cc4pR8W9NEXoJAp5rOuw_logo.jpg",
+      "isActive": false,
+      "updatedAt": "2026-12-28T21:51:32.653Z"
+    },
+    "productOfTheDay": {
+      "productId": "",
+      "shopId": "",
+      "shopName": "",
+      "productName": "",
+      "price": 0,
+      "mrp": 0,
+      "imageUrl": "",
+      "area": "",
+      "isActive": false,
+      "updatedAt": "2026-12-28T21:51:32.653Z"
+    },
+    "updatedAt": "2026-12-28T21:51:32.653Z"
   }
 }

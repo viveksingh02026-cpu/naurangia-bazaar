@@ -1,9 +1,11 @@
 {
-  "version": "cbc92436fb70",
-  "publishedAt": "2026-12-28T21:27:22.145Z",
-  "areasCount": 5,
-  "categoriesCount": 2,
+  "version": "d6cc59a29fbb",
+  "publishedAt": "2026-12-28T22:07:04.860Z",
+  "areasCount": 6,
+  "categoriesCount": 3,
   "shopsCount": 1,
   "productsCount": 4,
-  "bannersCount": 1
+  "bannersCount": 1,
+  "feedCount": 0,
+  "hasSpotlight": false
 }

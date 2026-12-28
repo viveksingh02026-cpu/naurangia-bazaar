@@ -23,9 +23,20 @@
       "customNotice": ""
     },
     {
+      "areaId": "kotwa",
+      "nameEn": "KOTWA",
+      "nameHi": "KOTWA",
+      "pinCode": "",
+      "sortOrder": 1,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    },
+    {
       "areaId": "panihawa",
-      "nameEn": "Panihawa",
-      "nameHi": "पनिहवा",
+      "nameEn": "NEBUA",
+      "nameHi": "NEBUA",
       "pinCode": "",
       "sortOrder": 2,
       "bannerEnabled": true,
@@ -46,8 +57,8 @@
     },
     {
       "areaId": "kushinagar",
-      "nameEn": "Kushinagar",
-      "nameHi": "कुशीनगर",
+      "nameEn": "PIPARA",
+      "nameHi": "PIPARA",
       "pinCode": "",
       "sortOrder": 4,
       "bannerEnabled": true,
