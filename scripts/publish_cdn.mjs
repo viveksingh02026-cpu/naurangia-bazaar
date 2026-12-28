@@ -325,22 +325,31 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 6. On weekly reconcile, delete orphaned image files without downloading media docs!
+  // 6. On weekly reconcile, delete orphaned image files ONLY when explicitly enabled
+  // AND at least one active media reference exists (prevents wiping all CDN images in Phase 1
+  // before `photoMediaId`/`posterMediaId` fields are populated on shops/products).
   let orphanedRemoved = 0;
-  if (reconcile) {
+  const allowOrphanPrune = process.env.ENABLE_ORPHAN_PRUNE === 'true';
+  if (reconcile && allowOrphanPrune) {
     const activeMedia = collectActiveMediaIds(shopsMap, productsMap);
-    for (const dir of [fullImgDir, thumbImgDir]) {
-      if (!fs.existsSync(dir)) continue;
-      for (const file of fs.readdirSync(dir)) {
-        if (!file.endsWith('.jpg')) continue;
-        const id = file.slice(0, -4);
-        if (!activeMedia.has(id)) {
-          fs.unlinkSync(path.join(dir, file));
-          orphanedRemoved += 1;
-          filesChanged += 1;
+    if (activeMedia.size > 0) {
+      for (const dir of [fullImgDir, thumbImgDir]) {
+        if (!fs.existsSync(dir)) continue;
+        for (const file of fs.readdirSync(dir)) {
+          if (!file.endsWith('.jpg')) continue;
+          const id = file.slice(0, -4);
+          if (!activeMedia.has(id)) {
+            fs.unlinkSync(path.join(dir, file));
+            orphanedRemoved += 1;
+            filesChanged += 1;
+          }
         }
       }
+    } else {
+      console.log('[reconcile] Skipping orphan image prune: no photoMediaId references present yet.');
     }
+  } else if (reconcile) {
+    console.log('[reconcile] Orphan image prune disabled (set ENABLE_ORPHAN_PRUNE=true once photoMediaId is live).');
   }
 
   // 7. Write areas_list.json.
@@ -424,7 +433,7 @@ export function applyDeltaAndWriteDist({
   // - Save `pending_sync_state.json` so `lastSyncAt` only advances AFTER Cloudflare deploy succeeds.
   // - Keep `mediaCursor` when `mediaComplete === false` so the next run resumes right where it stopped.
   const nextLastSyncAt = mediaComplete
-    ? runStartedAtIso
+    ? (prevState.mediaCursorSinceAt || runStartedAtIso)
     : (prevState.lastSyncAt || null);
   const nextState = {
     lastSyncAt: nextLastSyncAt,

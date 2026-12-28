@@ -223,11 +223,23 @@ class CdnCatalogRepository {
     );
   }
 
+  static final RegExp _safeIdRe = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
+
   Future<CdnFetchResult<List<CdnShopSummary>>> fetchAreaShops(
     String areaId, {
     bool forceRefresh = false,
   }) {
     final cleanId = areaId.trim();
+    if (!_safeIdRe.hasMatch(cleanId)) {
+      return Future.value(
+        const CdnFetchResult<List<CdnShopSummary>>(
+          data: [],
+          isFromCache: false,
+          isStaleFallback: false,
+          errorMessage: 'Invalid areaId format.',
+        ),
+      );
+    }
     return _fetchCachedJsonList<CdnShopSummary>(
       cacheKey: _keyAreaShops(cleanId),
       path: '/data/areas/$cleanId.json',
@@ -243,6 +255,16 @@ class CdnCatalogRepository {
     bool forceRefresh = false,
   }) {
     final cleanId = shopId.trim();
+    if (!_safeIdRe.hasMatch(cleanId)) {
+      return Future.value(
+        const CdnFetchResult<List<CdnProductSummary>>(
+          data: [],
+          isFromCache: false,
+          isStaleFallback: false,
+          errorMessage: 'Invalid shopId format.',
+        ),
+      );
+    }
     return _fetchCachedJsonList<CdnProductSummary>(
       cacheKey: _keyCatalog(cleanId),
       path: '/data/catalogs/$cleanId.json',

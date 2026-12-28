@@ -108,7 +108,22 @@ test('incremental sync writes JSON/images, soft-deletes remove files, and reconc
   assert.ok(fs.existsSync(path.join(stateDir, 'pending_sync_state.json')));
   assert.equal(fs.existsSync(path.join(stateDir, 'sync_state.json')), false);
 
-  // Run 2: weekly reconcile WITHOUT media reads removes orphaned image file.
+  // Run 2a: default reconcile (ENABLE_ORPHAN_PRUNE unset) MUST NOT wipe images in Phase 1.
+  const r2Safe = applyDeltaAndWriteDist({
+    outDir,
+    stateDir,
+    prevState: r1.nextState,
+    deltaAreas: [{ id: 'naurangia', data: { areaId: 'naurangia', nameEn: 'Naurangia', isActive: true, sortOrder: 1 } }],
+    deltaShops: [{ id: 'shopA', data: { shopId: 'shopA', areaId: 'naurangia', name: 'Shop A', isApproved: true, isActive: true, photoMediaId: 'm_shop_a' } }],
+    deltaProducts: [],
+    reconcile: true,
+    runStartedAtIso: '2026-12-28T05:00:00.000Z',
+  });
+  assert.equal(r2Safe.orphanedRemoved, 0);
+  assert.ok(fs.existsSync(path.join(outDir, 'images/full/m_orphan.jpg')));
+
+  // Run 2b: weekly reconcile WITH ENABLE_ORPHAN_PRUNE=true removes orphaned files without media reads.
+  process.env.ENABLE_ORPHAN_PRUNE = 'true';
   const r2 = applyDeltaAndWriteDist({
     outDir,
     stateDir,
@@ -119,6 +134,7 @@ test('incremental sync writes JSON/images, soft-deletes remove files, and reconc
     reconcile: true,
     runStartedAtIso: '2026-12-28T06:00:00.000Z',
   });
+  delete process.env.ENABLE_ORPHAN_PRUNE;
   assert.equal(r2.productsCount, 0);
   // m_orphan (2 files) + m_prod_1 (2 files) cleaned up with ZERO media reads!
   assert.equal(r2.orphanedRemoved, 4);
