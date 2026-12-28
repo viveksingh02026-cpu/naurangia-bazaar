@@ -1,6 +1,6 @@
 {
-  "lastSyncAt": "2026-12-28T21:11:30.096Z",
-  "lastReconcileAt": null,
+  "lastSyncAt": "2026-12-28T21:27:22.145Z",
+  "lastReconcileAt": "2026-12-28T21:27:22.145Z",
   "mediaCursor": null,
   "mediaCursorSinceAt": null,
   "pendingDeploy": false,
@@ -61,6 +61,24 @@
       "customNotice": ""
     }
   },
+  "categories": {
+    "918iAdmykMTR2fyrYpwh": {
+      "categoryId": "918iAdmykMTR2fyrYpwh",
+      "nameEn": "njkkk",
+      "nameHi": "njkkk",
+      "iconKey": "vegetables",
+      "sortOrder": 1,
+      "updatedAt": "2026-12-28T21:23:14.489Z"
+    },
+    "xEsBKwEdUHc5X4157dbW": {
+      "categoryId": "xEsBKwEdUHc5X4157dbW",
+      "nameEn": "bbjj",
+      "nameHi": "bbjj",
+      "iconKey": "hardware",
+      "sortOrder": 1,
+      "updatedAt": "2026-12-28T21:23:58.652Z"
+    }
+  },
   "shops": {
     "Cc4pR8W9NEXoJAp5rOuw": {
       "shopId": "Cc4pR8W9NEXoJAp5rOuw",
@@ -103,9 +121,9 @@
       "stockStatus": "in_stock",
       "description": "",
       "comparisonKey": "vhh::jjb::1::kg",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
+      "photoUrl": "/images/full/prod_5nHPAjY9kSjJi0wKVzxU_0.jpg",
+      "thumbUrl": "/images/thumb/prod_5nHPAjY9kSjJi0wKVzxU_0.jpg",
+      "photoMediaId": "prod_5nHPAjY9kSjJi0wKVzxU_0",
       "updatedAt": "2026-12-28T21:09:09.782Z"
     },
     "SnSPWngd1HzyPYu2ehAR": {
@@ -123,9 +141,9 @@
       "stockStatus": "in_stock",
       "description": "",
       "comparisonKey": "vhh::jjb::1::kg",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
+      "photoUrl": "/images/full/prod_SnSPWngd1HzyPYu2ehAR_0.jpg",
+      "thumbUrl": "/images/thumb/prod_SnSPWngd1HzyPYu2ehAR_0.jpg",
+      "photoMediaId": "prod_SnSPWngd1HzyPYu2ehAR_0",
       "updatedAt": "2026-12-28T21:09:08.704Z"
     },
     "gWERW0txlwaMGufY4pgq": {
@@ -143,10 +161,10 @@
       "stockStatus": "in_stock",
       "description": "vv",
       "comparisonKey": "hhj::tail::1::ml",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
-      "updatedAt": "2026-12-28T21:09:11.017Z"
+      "photoUrl": "/images/full/prod_gWERW0txlwaMGufY4pgq_0.jpg",
+      "thumbUrl": "/images/thumb/prod_gWERW0txlwaMGufY4pgq_0.jpg",
+      "photoMediaId": "prod_gWERW0txlwaMGufY4pgq_0",
+      "updatedAt": "2026-12-28T21:15:01.159Z"
     },
     "zdew2QFdYFlN67BQn6rU": {
       "productId": "zdew2QFdYFlN67BQn6rU",
@@ -163,33 +181,13 @@
       "stockStatus": "in_stock",
       "description": "",
       "comparisonKey": "fgu::nnhc::1::kg",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
+      "photoUrl": "/images/full/prod_zdew2QFdYFlN67BQn6rU_0.jpg",
+      "thumbUrl": "/images/thumb/prod_zdew2QFdYFlN67BQn6rU_0.jpg",
+      "photoMediaId": "prod_zdew2QFdYFlN67BQn6rU_0",
       "updatedAt": "2026-12-28T21:09:07.426Z"
     }
   },
   "banners": {
-    "HHlO4CVRZz0rVOjjyesW": {
-      "bannerId": "HHlO4CVRZz0rVOjjyesW",
-      "title": "hi",
-      "titleHi": "bs",
-      "subtitle": "",
-      "subtitleHi": "",
-      "badgeText": "ndjd",
-      "imageUrl": "/images/full/banner_HHlO4CVRZz0rVOjjyesW_0.jpg",
-      "thumbUrl": "/images/thumb/banner_HHlO4CVRZz0rVOjjyesW_0.jpg",
-      "photoMediaId": "banner_HHlO4CVRZz0rVOjjyesW_0",
-      "targetType": "none",
-      "targetId": "",
-      "targetLabel": "",
-      "areaId": "",
-      "sortOrder": 1,
-      "isActive": true,
-      "startDate": null,
-      "endDate": null,
-      "updatedAt": "2026-12-28T11:54:14.540Z"
-    },
     "rrcuI9kbpoxX8gPWhymj": {
       "bannerId": "rrcuI9kbpoxX8gPWhymj",
       "title": "hgghi",

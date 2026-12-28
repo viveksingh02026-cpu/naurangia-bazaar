@@ -16,9 +16,9 @@
       "stockStatus": "in_stock",
       "description": "",
       "comparisonKey": "vhh::jjb::1::kg",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
+      "photoUrl": "/images/full/prod_5nHPAjY9kSjJi0wKVzxU_0.jpg",
+      "thumbUrl": "/images/thumb/prod_5nHPAjY9kSjJi0wKVzxU_0.jpg",
+      "photoMediaId": "prod_5nHPAjY9kSjJi0wKVzxU_0",
       "updatedAt": "2026-12-28T21:09:09.782Z"
     },
     {
@@ -36,9 +36,9 @@
       "stockStatus": "in_stock",
       "description": "",
       "comparisonKey": "vhh::jjb::1::kg",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
+      "photoUrl": "/images/full/prod_SnSPWngd1HzyPYu2ehAR_0.jpg",
+      "thumbUrl": "/images/thumb/prod_SnSPWngd1HzyPYu2ehAR_0.jpg",
+      "photoMediaId": "prod_SnSPWngd1HzyPYu2ehAR_0",
       "updatedAt": "2026-12-28T21:09:08.704Z"
     },
     {
@@ -56,9 +56,9 @@
       "stockStatus": "in_stock",
       "description": "",
       "comparisonKey": "fgu::nnhc::1::kg",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
+      "photoUrl": "/images/full/prod_zdew2QFdYFlN67BQn6rU_0.jpg",
+      "thumbUrl": "/images/thumb/prod_zdew2QFdYFlN67BQn6rU_0.jpg",
+      "photoMediaId": "prod_zdew2QFdYFlN67BQn6rU_0",
       "updatedAt": "2026-12-28T21:09:07.426Z"
     },
     {
@@ -76,10 +76,10 @@
       "stockStatus": "in_stock",
       "description": "vv",
       "comparisonKey": "hhj::tail::1::ml",
-      "photoUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
-      "updatedAt": "2026-12-28T21:09:11.017Z"
+      "photoUrl": "/images/full/prod_gWERW0txlwaMGufY4pgq_0.jpg",
+      "thumbUrl": "/images/thumb/prod_gWERW0txlwaMGufY4pgq_0.jpg",
+      "photoMediaId": "prod_gWERW0txlwaMGufY4pgq_0",
+      "updatedAt": "2026-12-28T21:15:01.159Z"
     }
   ]
 }

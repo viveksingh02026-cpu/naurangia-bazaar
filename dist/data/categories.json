@@ -1,0 +1,20 @@
+{
+  "categories": [
+    {
+      "categoryId": "xEsBKwEdUHc5X4157dbW",
+      "nameEn": "bbjj",
+      "nameHi": "bbjj",
+      "iconKey": "hardware",
+      "sortOrder": 1,
+      "updatedAt": "2026-12-28T21:23:58.652Z"
+    },
+    {
+      "categoryId": "918iAdmykMTR2fyrYpwh",
+      "nameEn": "njkkk",
+      "nameHi": "njkkk",
+      "iconKey": "vegetables",
+      "sortOrder": 1,
+      "updatedAt": "2026-12-28T21:23:14.489Z"
+    }
+  ]
+}
