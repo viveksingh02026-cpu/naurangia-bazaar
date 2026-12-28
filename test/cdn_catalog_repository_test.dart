@@ -158,4 +158,72 @@ void main() {
     final prod = prodSummary.toProduct(repo);
     expect(prod.imageUrl, 'https://naurangia-bazaar.pages.dev/images/thumb/prod_1.jpg');
   });
+
+  test('syncWithManifest invalidates cached TTLs when CDN manifest version changes', async () {
+    var manifestVersion = 'v1';
+    var bannerTitle = 'Old Offer';
+    var bannerCalls = 0;
+
+    final client = MockClient((req) async {
+      if (req.url.path == '/data/manifest.json') {
+        return http.Response(
+          jsonEncode({'version': manifestVersion}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (req.url.path == '/data/banners.json') {
+        bannerCalls += 1;
+        return http.Response(
+          jsonEncode({
+            'banners': [
+              {'bannerId': 'b1', 'title': bannerTitle, 'isActive': true},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (req.url.path == '/data/categories.json') {
+        return http.Response(
+          jsonEncode({
+            'categories': [
+              {'categoryId': 'cat-1', 'nameEn': 'Hardware', 'nameHi': 'हार्डवेयर', 'sortOrder': 1},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('not found', 404);
+    });
+
+    final repo = CdnCatalogRepository(
+      baseUrl: 'https://naurangia-bazaar.pages.dev',
+      httpClient: client,
+    );
+
+    await repo.syncWithManifest();
+    final b1 = await repo.fetchBanners();
+    final c1 = await repo.fetchCategories();
+    expect(b1.data.first.title, 'Old Offer');
+    expect(c1.data.first.nameEn, 'Hardware');
+    expect(bannerCalls, 1);
+
+    // Same version -> still cached.
+    await repo.syncWithManifest(force: true);
+    final b2 = await repo.fetchBanners();
+    expect(b2.isFromCache, isTrue);
+    expect(bannerCalls, 1);
+
+    // New CDN publish bumps manifest.version -> cache invalidated automatically!
+    manifestVersion = 'v2';
+    bannerTitle = 'Updated Offer';
+    final invalidated = await repo.syncWithManifest(force: true);
+    expect(invalidated, isTrue);
+    final b3 = await repo.fetchBanners();
+    expect(b3.isFromCache, isFalse);
+    expect(b3.data.first.title, 'Updated Offer');
+    expect(bannerCalls, 2);
+  });
 }

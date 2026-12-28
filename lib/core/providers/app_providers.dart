@@ -259,7 +259,9 @@ final uiControlsProvider = FutureProvider<UiControlsConfig>((ref) async {
 
 final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) async* {
   if (ref.watch(useCdnCatalogProvider)) {
-    final res = await ref.watch(cdnCatalogRepositoryProvider).fetchAreas();
+    final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    await cdn.syncWithManifest();
+    final res = await cdn.fetchAreas();
     yield res.data.map((a) => a.toMarketArea()).toList(growable: false);
     return;
   }
@@ -269,6 +271,7 @@ final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) async* {
 final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) async* {
   if (ref.watch(useCdnCatalogProvider)) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    await cdn.syncWithManifest();
     final res = await cdn.fetchBanners();
     yield res.data
         .map((b) => b.toAdBanner(cdn))
@@ -282,6 +285,7 @@ final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) async* {
 final publicShopsProvider = StreamProvider<List<Shop>>((ref) async* {
   if (ref.watch(useCdnCatalogProvider)) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    await cdn.syncWithManifest();
     final selectedAreaId = ref.watch(selectedAreaIdProvider).trim();
     if (selectedAreaId.isEmpty || selectedAreaId == 'all') {
       // Never load all areas together in CDN mode; wait for customer selection.
@@ -305,6 +309,16 @@ final publicShopsByIdProvider = Provider<Map<String, Shop>>((ref) {
 
 final activeCategoriesProvider = StreamProvider<List<MarketCategory>>((ref) async* {
   if (ref.watch(useCdnCatalogProvider)) {
+    final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    await cdn.syncWithManifest();
+    final catRes = await cdn.fetchCategories();
+    if (catRes.data.isNotEmpty) {
+      yield catRes.data
+          .where((c) => c.categoryId.isNotEmpty)
+          .map((c) => c.toMarketCategory())
+          .toList(growable: false);
+      return;
+    }
     final shops = await ref.watch(publicShopsProvider.future);
     final products = await ref.watch(publicProductsProvider.future);
     final byId = <String, MarketCategory>{};
@@ -445,7 +459,9 @@ final howToUseVideosProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
 /// Forces a fresh reload of customer catalog data (CDN TTL bypass or Firestore re-listen).
 Future<void> refreshCustomerCatalog(WidgetRef ref) async {
   if (ref.read(useCdnCatalogProvider)) {
-    await ref.read(cdnCatalogRepositoryProvider).invalidateFreshness();
+    final cdn = ref.read(cdnCatalogRepositoryProvider);
+    await cdn.syncWithManifest(force: true);
+    await cdn.invalidateFreshness();
   }
   ref.invalidate(activeAreasProvider);
   ref.invalidate(activeBannersProvider);

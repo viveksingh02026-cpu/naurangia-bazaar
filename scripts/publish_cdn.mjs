@@ -47,6 +47,24 @@ export function estimateDocReadUnits(docData) {
 }
 
 /**
+ * Strict public-only category serializer.
+ */
+export function serializePublicCategory(docId, data = {}) {
+  const categoryId = String(data.categoryId || docId || '').trim();
+  if (!isSafeId(categoryId)) return null;
+  if (data.isDeleted === true || data.isActive === false) return null;
+  const nameEn = String(data.nameEn || data.name || categoryId).trim();
+  return {
+    categoryId,
+    nameEn,
+    nameHi: String(data.nameHi || nameEn).trim(),
+    iconKey: String(data.iconKey || categoryId).trim(),
+    sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0,
+    updatedAt: toIsoString(data.updatedAt),
+  };
+}
+
+/**
  * Strict public-only area serializer.
  */
 export function serializePublicArea(docId, data = {}) {
@@ -141,9 +159,13 @@ export function serializePublicProduct(docId, data = {}, knownMediaIds = null) {
   const photoMediaId = isSafeId(data.photoMediaId)
     ? data.photoMediaId
     : (knownMediaIds?.has(inferredMediaId) ? inferredMediaId : null);
-  const imageUrl = typeof data.imageUrl === 'string' && data.imageUrl.startsWith('https://')
-    ? data.imageUrl.trim()
+  const rawImg = typeof data.imageUrl === 'string' ? data.imageUrl.trim() : '';
+  const extraImg = Array.isArray(data.imageUrls) && typeof data.imageUrls[0] === 'string'
+    ? data.imageUrls[0].trim()
     : '';
+  const fallbackHttps = rawImg.startsWith('https://')
+    ? rawImg
+    : (extraImg.startsWith('https://') ? extraImg : '');
 
   return {
     productId,
@@ -160,8 +182,8 @@ export function serializePublicProduct(docId, data = {}, knownMediaIds = null) {
     stockStatus: String(data.stockStatus || 'in_stock').trim(),
     description: String(data.description || '').trim(),
     comparisonKey: String(data.comparisonKey || '').trim(),
-    photoUrl: photoMediaId ? `/images/full/${photoMediaId}.jpg` : imageUrl,
-    thumbUrl: photoMediaId ? `/images/thumb/${photoMediaId}.jpg` : imageUrl,
+    photoUrl: photoMediaId ? `/images/full/${photoMediaId}.jpg` : fallbackHttps,
+    thumbUrl: photoMediaId ? `/images/thumb/${photoMediaId}.jpg` : fallbackHttps,
     photoMediaId,
     updatedAt: toIsoString(data.updatedAt),
   };
@@ -295,6 +317,7 @@ export function applyDeltaAndWriteDist({
   stateDir,
   prevState,
   deltaAreas = [],
+  deltaCategories = [],
   deltaShops = [],
   deltaProducts = [],
   deltaBanners = [],
@@ -317,6 +340,7 @@ export function applyDeltaAndWriteDist({
 
   // Load current state maps (or start fresh on reconcile).
   const areasMap = reconcile ? {} : { ...(prevState.areas || {}) };
+  const categoriesMap = reconcile ? {} : { ...(prevState.categories || {}) };
   const shopsMap = reconcile ? {} : { ...(prevState.shops || {}) };
   const productsMap = reconcile ? {} : { ...(prevState.products || {}) };
   const bannersMap = reconcile ? {} : { ...(prevState.banners || {}) };
@@ -334,6 +358,25 @@ export function applyDeltaAndWriteDist({
       }
     }
   }
+
+  // Fallback helper: if media/{id} wasn't written yet (e.g. legacy doc or pre-fix rules),
+  // materialize /images/{full,thumb}/{id}.jpg from an inline JPEG data URI on the entity doc.
+  const materializeInlineJpegIfMissing = (mediaId, candidates) => {
+    if (!isSafeId(mediaId) || knownMediaIds.has(mediaId)) return;
+    for (const raw of candidates) {
+      const buf = parseJpegDataUri(raw);
+      if (buf && buf.length > 0 && buf.length <= 280 * 1024) {
+        if (writeFileIfChanged(path.join(fullImgDir, `${mediaId}.jpg`), buf)) {
+          filesChanged += 1;
+        }
+        if (writeFileIfChanged(path.join(thumbImgDir, `${mediaId}.jpg`), buf)) {
+          filesChanged += 1;
+        }
+        knownMediaIds.add(mediaId);
+        return;
+      }
+    }
+  };
 
   // 1. Apply media delta first (skipped on weekly reconcile — ZERO media blob reads!).
   if (!reconcile) {
@@ -365,7 +408,7 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 2. Apply areas delta.
+  // 2. Apply areas & categories delta.
   for (const rec of deltaAreas) {
     const id = rec.data?.areaId || rec.id;
     if (!isSafeId(id)) continue;
@@ -376,11 +419,31 @@ export function applyDeltaAndWriteDist({
       delete areasMap[id];
     }
   }
+  for (const rec of deltaCategories) {
+    const id = rec.data?.categoryId || rec.id;
+    if (!isSafeId(id)) continue;
+    const pub = serializePublicCategory(id, rec.data);
+    if (pub) {
+      categoriesMap[id] = pub;
+    } else {
+      delete categoriesMap[id];
+    }
+  }
 
-  // 3. Apply shops delta.
+  // 3. Apply shops delta (materialize inline JPEG fallback if media doc missing).
   for (const rec of deltaShops) {
     const id = rec.data?.shopId || rec.id;
     if (!isSafeId(id)) continue;
+    if (rec.data?.isDeleted !== true && rec.data?.isActive === true && rec.data?.isApproved === true && rec.data?.storefrontPaused !== true) {
+      materializeInlineJpegIfMissing(
+        isSafeId(rec.data?.photoMediaId) ? rec.data.photoMediaId : `shop_${id}_logo`,
+        [rec.data?.imageUrl],
+      );
+      materializeInlineJpegIfMissing(
+        isSafeId(rec.data?.posterMediaId) ? rec.data.posterMediaId : `shop_${id}_poster`,
+        [rec.data?.posterUrl],
+      );
+    }
     const pub = serializePublicShop(id, rec.data, knownMediaIds);
     if (pub) {
       shopsMap[id] = pub;
@@ -389,10 +452,17 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 4. Apply products delta.
+  // 4. Apply products delta (materialize inline JPEG fallback if media doc missing).
   for (const rec of deltaProducts) {
     const id = rec.data?.productId || rec.id;
     if (!isSafeId(id)) continue;
+    if (rec.data?.isDeleted !== true && rec.data?.isActive === true && rec.data?.isModeratedBlocked !== true && rec.data?.approvalStatus === 'approved') {
+      const extraImg = Array.isArray(rec.data?.imageUrls) ? rec.data.imageUrls[0] : undefined;
+      materializeInlineJpegIfMissing(
+        isSafeId(rec.data?.photoMediaId) ? rec.data.photoMediaId : `prod_${id}_0`,
+        [rec.data?.imageUrl, extraImg],
+      );
+    }
     const pub = serializePublicProduct(id, rec.data, knownMediaIds);
     if (pub) {
       productsMap[id] = pub;
@@ -401,10 +471,16 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 5. Apply banners delta.
+  // 5. Apply banners delta (materialize inline JPEG fallback if media doc missing).
   for (const rec of deltaBanners) {
     const id = rec.data?.bannerId || rec.id;
     if (!isSafeId(id)) continue;
+    if (rec.data?.isDeleted !== true && rec.data?.isActive === true) {
+      materializeInlineJpegIfMissing(
+        isSafeId(rec.data?.photoMediaId) ? rec.data.photoMediaId : `banner_${id}_0`,
+        [rec.data?.imageUrl],
+      );
+    }
     const pub = serializePublicBanner(id, rec.data, knownMediaIds);
     if (pub) {
       bannersMap[id] = pub;
@@ -413,34 +489,49 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // Refresh media references for existing maps in case media batch completed after metadata.
+  // Refresh media references for existing maps (both adding newly arrived media AND clearing deleted media).
   for (const shop of Object.values(shopsMap)) {
-    const logoId = `shop_${shop.shopId}_logo`;
-    if (!shop.photoMediaId && knownMediaIds.has(logoId)) {
+    const logoId = shop.photoMediaId || `shop_${shop.shopId}_logo`;
+    if (knownMediaIds.has(logoId)) {
       shop.photoMediaId = logoId;
       shop.photoUrl = `/images/full/${logoId}.jpg`;
       shop.thumbUrl = `/images/thumb/${logoId}.jpg`;
+    } else if (shop.photoMediaId) {
+      shop.photoMediaId = null;
+      shop.photoUrl = '';
+      shop.thumbUrl = '';
     }
-    const posterId = `shop_${shop.shopId}_poster`;
-    if (!shop.posterMediaId && knownMediaIds.has(posterId)) {
+    const posterId = shop.posterMediaId || `shop_${shop.shopId}_poster`;
+    if (knownMediaIds.has(posterId)) {
       shop.posterMediaId = posterId;
       shop.posterUrl = `/images/full/${posterId}.jpg`;
+    } else if (shop.posterMediaId) {
+      shop.posterMediaId = null;
+      shop.posterUrl = '';
     }
   }
   for (const prod of Object.values(productsMap)) {
-    const prodMediaId = `prod_${prod.productId}_0`;
-    if (!prod.photoMediaId && knownMediaIds.has(prodMediaId)) {
+    const prodMediaId = prod.photoMediaId || `prod_${prod.productId}_0`;
+    if (knownMediaIds.has(prodMediaId)) {
       prod.photoMediaId = prodMediaId;
       prod.photoUrl = `/images/full/${prodMediaId}.jpg`;
       prod.thumbUrl = `/images/thumb/${prodMediaId}.jpg`;
+    } else if (prod.photoMediaId) {
+      prod.photoMediaId = null;
+      prod.photoUrl = '';
+      prod.thumbUrl = '';
     }
   }
   for (const banner of Object.values(bannersMap)) {
-    const bannerMediaId = `banner_${banner.bannerId}_0`;
-    if (!banner.photoMediaId && knownMediaIds.has(bannerMediaId)) {
+    const bannerMediaId = banner.photoMediaId || `banner_${banner.bannerId}_0`;
+    if (knownMediaIds.has(bannerMediaId)) {
       banner.photoMediaId = bannerMediaId;
       banner.imageUrl = `/images/full/${bannerMediaId}.jpg`;
       banner.thumbUrl = `/images/thumb/${bannerMediaId}.jpg`;
+    } else if (banner.photoMediaId) {
+      banner.photoMediaId = null;
+      banner.imageUrl = '';
+      banner.thumbUrl = '';
     }
   }
 
@@ -477,11 +568,17 @@ export function applyDeltaAndWriteDist({
     console.log('[reconcile] Orphan image prune disabled (set ENABLE_ORPHAN_PRUNE=true once photoMediaId is live).');
   }
 
-  // 7. Write areas_list.json.
+  // 7. Write areas_list.json & categories.json.
   const sortedAreas = Object.values(areasMap).sort(
     (a, b) => a.sortOrder - b.sortOrder || a.nameEn.localeCompare(b.nameEn),
   );
   if (writeJsonIfChanged(path.join(dataDir, 'areas_list.json'), { areas: sortedAreas })) {
+    filesChanged += 1;
+  }
+  const sortedCategories = Object.values(categoriesMap).sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.nameEn.localeCompare(b.nameEn),
+  );
+  if (writeJsonIfChanged(path.join(dataDir, 'categories.json'), { categories: sortedCategories })) {
     filesChanged += 1;
   }
 
@@ -566,6 +663,7 @@ export function applyDeltaAndWriteDist({
     .createHash('sha256')
     .update(JSON.stringify({
       areas: sortedAreas,
+      categories: sortedCategories,
       shops: Object.keys(shopsMap).sort(),
       products: Object.keys(productsMap).sort(),
       banners: sortedBanners.map((b) => b.bannerId),
@@ -580,6 +678,7 @@ export function applyDeltaAndWriteDist({
       version: contentHash,
       publishedAt: runStartedAtIso,
       areasCount: sortedAreas.length,
+      categoriesCount: sortedCategories.length,
       shopsCount: Object.keys(shopsMap).length,
       productsCount: Object.keys(productsMap).length,
       bannersCount: sortedBanners.length,
@@ -600,6 +699,7 @@ export function applyDeltaAndWriteDist({
     mediaCursorSinceAt: mediaComplete ? null : (prevState.mediaCursorSinceAt || runStartedAtIso),
     pendingDeploy: filesChanged > 0,
     areas: areasMap,
+    categories: categoriesMap,
     shops: shopsMap,
     products: productsMap,
     banners: bannersMap,
@@ -616,6 +716,7 @@ export function applyDeltaAndWriteDist({
     filesChanged,
     orphanedRemoved,
     areasCount: sortedAreas.length,
+    categoriesCount: sortedCategories.length,
     shopsCount: Object.keys(shopsMap).length,
     productsCount: Object.keys(productsMap).length,
     bannersCount: sortedBanners.length,
@@ -789,6 +890,7 @@ async function runCli() {
     mediaCursorSinceAt: null,
     pendingDeploy: false,
     areas: {},
+    categories: {},
     shops: {},
     products: {},
     banners: {},
@@ -837,6 +939,7 @@ async function runCli() {
 
   // If resuming a multi-batch media backfill, only fetch metadata if we don't have a cursor yet.
   let areasDocs = [];
+  let categoriesDocs = [];
   let shopsDocs = [];
   let productsDocs = [];
   let bannersDocs = [];
@@ -850,6 +953,18 @@ async function runCli() {
     });
     totalReadUnits += areasRes.readUnits;
     areasDocs = areasRes.docs;
+
+    const hasCategoriesState = prevState.categories && Object.keys(prevState.categories).length > 0;
+    const categoriesSince = hasCategoriesState ? sinceDate : null;
+    const categoriesRes = await fetchCollectionWithBudget({
+      db,
+      name: 'categories',
+      sinceDate: categoriesSince,
+      reconcile: reconcile || !hasCategoriesState,
+      remainingBudget: maxReadUnits - totalReadUnits,
+    });
+    totalReadUnits += categoriesRes.readUnits;
+    categoriesDocs = categoriesRes.docs;
 
     const shopsRes = await fetchCollectionWithBudget({
       db,
@@ -924,7 +1039,7 @@ async function runCli() {
   }
 
   const totalDeltaDocs =
-    areasDocs.length + shopsDocs.length + productsDocs.length + bannersDocs.length + mediaDocs.length;
+    areasDocs.length + categoriesDocs.length + shopsDocs.length + productsDocs.length + bannersDocs.length + mediaDocs.length;
   console.log(
     `Total estimated read units: ${totalReadUnits} / ${maxReadUnits} ` +
       `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete}, uiControlsChanged=${uiControlsChangedSince})`,
@@ -943,6 +1058,7 @@ async function runCli() {
     stateDir,
     prevState,
     deltaAreas: areasDocs,
+    deltaCategories: categoriesDocs,
     deltaShops: shopsDocs,
     deltaProducts: productsDocs,
     deltaBanners: bannersDocs,
@@ -956,7 +1072,7 @@ async function runCli() {
 
   console.log(
     `Build summary: changed=${result.changed}, filesChanged=${result.filesChanged}, ` +
-      `orphanedRemoved=${result.orphanedRemoved}, areas=${result.areasCount}, ` +
+      `orphanedRemoved=${result.orphanedRemoved}, areas=${result.areasCount}, categories=${result.categoriesCount}, ` +
       `shops=${result.shopsCount}, products=${result.productsCount}, banners=${result.bannersCount}, mediaComplete=${result.mediaComplete}`,
   );
   writeGithubOutput('has_changes', result.changed ? 'true' : 'false');

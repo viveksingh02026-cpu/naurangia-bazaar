@@ -361,3 +361,84 @@ test('publishes ui_controls.json, area overrides, banner areaId, and excludes pa
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('publishes categories.json, materializes inline JPEG fallback when media doc missing, and clears soft-deleted image refs', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-cdn-cat-fallback-'));
+  try {
+    const outDir = path.join(tmp, 'dist');
+    const stateDir = path.join(tmp, 'state');
+    const inlineProdJpeg = 'data:image/jpeg;base64,' + Buffer.from('INLINEPRODJPEG').toString('base64');
+    const bannerFull = 'data:image/jpeg;base64,' + Buffer.from('BANNERFULL').toString('base64');
+    const bannerThumb = 'data:image/jpeg;base64,' + Buffer.from('BANNERTHUMB').toString('base64');
+
+    const r1 = applyDeltaAndWriteDist({
+      outDir,
+      stateDir,
+      prevState: { lastSyncAt: null, areas: {}, categories: {}, shops: {}, products: {}, banners: {} },
+      deltaAreas: [
+        { id: 'naurangia', data: { areaId: 'naurangia', nameEn: 'Naurangia', isActive: true, sortOrder: 1 } },
+      ],
+      deltaCategories: [
+        { id: 'cat-hardware', data: { categoryId: 'cat-hardware', nameEn: 'Tools & Hardware', nameHi: 'हार्डवेयर', iconKey: 'hardware', sortOrder: 2, isActive: true } },
+        { id: 'cat-off', data: { categoryId: 'cat-off', nameEn: 'Disabled', isActive: false } },
+      ],
+      deltaShops: [
+        { id: 'shop_1', data: { shopId: 'shop_1', areaId: 'naurangia', name: 'Jaiswal Materials', isApproved: true, isActive: true } },
+      ],
+      deltaProducts: [
+        // Product has inline JPEG imageUrl, but NO media/prod_p_inline_0 doc exists in deltaMedia!
+        {
+          id: 'p_inline',
+          data: {
+            productId: 'p_inline',
+            shopId: 'shop_1',
+            name: 'Cement Bag',
+            categoryId: 'cat-hardware',
+            price: 380,
+            imageUrl: inlineProdJpeg,
+            isActive: true,
+            isModeratedBlocked: false,
+            approvalStatus: 'approved',
+          },
+        },
+      ],
+      deltaBanners: [
+        { id: 'ban_old', data: { bannerId: 'ban_old', title: 'Old Promo', isActive: true, sortOrder: 1 } },
+      ],
+      deltaMedia: [
+        { id: 'banner_ban_old_0', data: { mediaId: 'banner_ban_old_0', fullDataUri: bannerFull, thumbDataUri: bannerThumb, isDeleted: false } },
+      ],
+      runStartedAtIso: '2026-12-28T21:15:00.000Z',
+    });
+
+    assert.equal(r1.categoriesCount, 1);
+    const categoriesJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/categories.json'), 'utf8'));
+    assert.equal(categoriesJson.categories.length, 1);
+    assert.equal(categoriesJson.categories[0].categoryId, 'cat-hardware');
+    assert.equal(categoriesJson.categories[0].nameHi, 'हार्डवेयर');
+
+    const catalogJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/catalogs/shop_1.json'), 'utf8'));
+    assert.equal(catalogJson.products[0].photoMediaId, 'prod_p_inline_0');
+    assert.equal(catalogJson.products[0].thumbUrl, '/images/thumb/prod_p_inline_0.jpg');
+    assert.equal(fs.existsSync(path.join(outDir, 'images/full/prod_p_inline_0.jpg')), true);
+    assert.equal(fs.existsSync(path.join(outDir, 'images/thumb/prod_p_inline_0.jpg')), true);
+
+    // Run 2: banner_ban_old_0 is soft-deleted; banners.json MUST clear stale imageUrl/photoMediaId.
+    const r2 = applyDeltaAndWriteDist({
+      outDir,
+      stateDir,
+      prevState: r1.nextState,
+      deltaMedia: [
+        { id: 'banner_ban_old_0', data: { mediaId: 'banner_ban_old_0', isDeleted: true } },
+      ],
+      runStartedAtIso: '2026-12-28T21:20:00.000Z',
+    });
+    assert.equal(r2.changed, true);
+    const bannersJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/banners.json'), 'utf8'));
+    assert.equal(bannersJson.banners[0].photoMediaId, null);
+    assert.equal(bannersJson.banners[0].imageUrl, '');
+    assert.equal(bannersJson.banners[0].thumbUrl, '');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

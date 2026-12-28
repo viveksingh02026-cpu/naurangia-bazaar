@@ -144,6 +144,23 @@ void main() {
     final mockClient = MockClient((req) async {
       requestedPaths.add(req.url.path);
       switch (req.url.path) {
+        case '/data/manifest.json':
+          return jsonUtf8({
+            'version': 'abc123',
+            'publishedAt': '2026-12-28T21:00:00.000Z',
+          });
+        case '/data/categories.json':
+          return jsonUtf8({
+            'categories': [
+              {
+                'categoryId': 'cat-grocery',
+                'nameEn': 'Grocery',
+                'nameHi': 'किराना',
+                'iconKey': 'grocery',
+                'sortOrder': 1,
+              },
+            ],
+          });
         case '/data/areas_list.json':
           return jsonUtf8({
             'areas': [
@@ -321,10 +338,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 0. First launch without saved area fetches ONLY areas_list.json & banners.json and prompts user to choose area.
+    // 0. First launch without saved area fetches ONLY manifest, areas_list, categories & banners and prompts user to choose area.
     expect(
       requestedPaths.toSet(),
-      equals({'/data/areas_list.json', '/data/banners.json'}),
+      equals({
+        '/data/manifest.json',
+        '/data/areas_list.json',
+        '/data/categories.json',
+        '/data/banners.json',
+      }),
     );
     expect(find.text('Select Area / Village'), findsOneWidget);
     expect(find.text('All Areas'), findsNothing);

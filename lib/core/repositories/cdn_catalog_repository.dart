@@ -75,6 +75,50 @@ class CdnAreaSummary {
   }
 }
 
+class CdnCategorySummary {
+  const CdnCategorySummary({
+    required this.categoryId,
+    required this.nameEn,
+    this.nameHi = '',
+    this.iconKey = 'category',
+    this.sortOrder = 0,
+    this.updatedAt,
+  });
+
+  final String categoryId;
+  final String nameEn;
+  final String nameHi;
+  final String iconKey;
+  final int sortOrder;
+  final DateTime? updatedAt;
+
+  factory CdnCategorySummary.fromJson(Map<String, dynamic> map) {
+    final rawUpdated = map['updatedAt'] as String?;
+    final id = (map['categoryId'] as String? ?? '').trim();
+    final nameEn = (map['nameEn'] as String? ?? id).trim();
+    return CdnCategorySummary(
+      categoryId: id,
+      nameEn: nameEn.isNotEmpty ? nameEn : id,
+      nameHi: (map['nameHi'] as String? ?? nameEn).trim(),
+      iconKey: (map['iconKey'] as String? ?? id).trim(),
+      sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
+      updatedAt: rawUpdated != null ? DateTime.tryParse(rawUpdated) : null,
+    );
+  }
+
+  MarketCategory toMarketCategory() {
+    return MarketCategory(
+      categoryId: categoryId,
+      nameEn: nameEn,
+      nameHi: nameHi.isNotEmpty ? nameHi : nameEn,
+      iconKey: iconKey.isNotEmpty ? iconKey : categoryId,
+      sortOrder: sortOrder,
+      isActive: true,
+      updatedAt: updatedAt,
+    );
+  }
+}
+
 class CdnShopSummary {
   const CdnShopSummary({
     required this.shopId,
@@ -389,10 +433,62 @@ class CdnCatalogRepository {
   final Duration _timeout;
   final DateTime Function() _now;
 
+  DateTime? _lastManifestCheckAt;
+  Future<bool>? _inFlightManifestCheck;
+
+  static const String _keyManifestVersion = 'nb_cdn_manifest_version_v1';
   static const String _keyAreasList = 'nb_cdn_areas_list_v1';
+  static const String _keyCategories = 'nb_cdn_categories_v1';
   static const String _keyBanners = 'nb_cdn_banners_v1';
   static String _keyAreaShops(String areaId) => 'nb_cdn_area_${areaId}_v1';
   static String _keyCatalog(String shopId) => 'nb_cdn_catalog_${shopId}_v1';
+
+  /// Checks `/data/manifest.json` (throttled & deduplicated) and invalidates cached
+  /// JSON timestamps whenever the CDN `version` hash changes so new products,
+  /// categories, banners, and photos appear immediately after a CDN sync.
+  Future<bool> syncWithManifest({
+    Duration minCheckInterval = const Duration(seconds: 30),
+    bool force = false,
+  }) {
+    if (_baseUrl.isEmpty) return Future<bool>.value(false);
+    final now = _now();
+    if (!force &&
+        _lastManifestCheckAt != null &&
+        now.difference(_lastManifestCheckAt!) < minCheckInterval) {
+      return Future<bool>.value(false);
+    }
+    if (!force && _inFlightManifestCheck != null) {
+      return _inFlightManifestCheck!;
+    }
+    final future = _runManifestCheck().whenComplete(() {
+      _inFlightManifestCheck = null;
+    });
+    _inFlightManifestCheck = future;
+    return future;
+  }
+
+  Future<bool> _runManifestCheck() async {
+    _lastManifestCheckAt = _now();
+    try {
+      final uri = Uri.parse('$_baseUrl/data/manifest.json');
+      final response = await _client.get(uri).timeout(_timeout);
+      if (response.statusCode != 200) return false;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is! Map<String, dynamic>) return false;
+      final version = (decoded['version'] as String? ?? '').trim();
+      if (version.isEmpty) return false;
+      final prefs = await SharedPreferences.getInstance();
+      final prevVersion = prefs.getString(_keyManifestVersion);
+      if (prevVersion != version) {
+        await invalidateFreshness();
+        await prefs.setString(_keyManifestVersion, version);
+        return prevVersion != null;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   String resolveUrl(String rawUrl) {
     final trimmed = rawUrl.trim();
@@ -416,6 +512,19 @@ class CdnCatalogRepository {
       ttl: _areasTtl,
       forceRefresh: forceRefresh,
       parser: CdnAreaSummary.fromJson,
+    );
+  }
+
+  Future<CdnFetchResult<List<CdnCategorySummary>>> fetchCategories({
+    bool forceRefresh = false,
+  }) {
+    return _fetchCachedJsonList<CdnCategorySummary>(
+      cacheKey: _keyCategories,
+      path: '/data/categories.json',
+      listKey: 'categories',
+      ttl: _catalogsTtl,
+      forceRefresh: forceRefresh,
+      parser: CdnCategorySummary.fromJson,
     );
   }
 
@@ -488,7 +597,8 @@ class CdnCatalogRepository {
   Future<void> invalidateFreshness() async {
     final prefs = await SharedPreferences.getInstance();
     for (final key in prefs.getKeys()) {
-      if (key.startsWith('nb_cdn_') && key.endsWith('_ts')) {
+      if ((key.startsWith('nb_cdn_') && key.endsWith('_ts')) ||
+          key == 'nb_ui_controls_ts_v1') {
         await prefs.remove(key);
       }
     }

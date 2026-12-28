@@ -277,6 +277,14 @@
       ]
     },
     {
+      "collectionGroup": "categories",
+      "fieldPath": "updatedAt",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "DESCENDING", "queryScope": "COLLECTION" }
+      ]
+    },
+    {
       "collectionGroup": "shops",
       "fieldPath": "updatedAt",
       "indexes": [
