@@ -1,0 +1,374 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Result wrapper returned by [CdnCatalogRepository] indicating whether the
+/// payload came from network, fresh local cache, or stale offline fallback.
+class CdnFetchResult<T> {
+  const CdnFetchResult({
+    required this.data,
+    required this.isFromCache,
+    required this.isStaleFallback,
+    this.cachedAt,
+    this.errorMessage,
+  });
+
+  final T data;
+  final bool isFromCache;
+  final bool isStaleFallback;
+  final DateTime? cachedAt;
+  final String? errorMessage;
+}
+
+class CdnAreaSummary {
+  const CdnAreaSummary({
+    required this.areaId,
+    required this.nameEn,
+    required this.nameHi,
+    this.pinCode = '',
+    this.sortOrder = 0,
+  });
+
+  final String areaId;
+  final String nameEn;
+  final String nameHi;
+  final String pinCode;
+  final int sortOrder;
+
+  factory CdnAreaSummary.fromJson(Map<String, dynamic> map) {
+    return CdnAreaSummary(
+      areaId: (map['areaId'] as String? ?? '').trim(),
+      nameEn: (map['nameEn'] as String? ?? '').trim(),
+      nameHi: (map['nameHi'] as String? ?? '').trim(),
+      pinCode: (map['pinCode'] as String? ?? '').trim(),
+      sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class CdnShopSummary {
+  const CdnShopSummary({
+    required this.shopId,
+    required this.areaId,
+    required this.areaName,
+    required this.name,
+    this.nameHi = '',
+    this.address = '',
+    this.landmark = '',
+    this.phone = '',
+    this.whatsapp = '',
+    this.openingHours = '',
+    this.categoryId = '',
+    this.categoryName = '',
+    this.isOpen = true,
+    this.photoUrl = '',
+    this.thumbUrl = '',
+    this.posterUrl = '',
+  });
+
+  final String shopId;
+  final String areaId;
+  final String areaName;
+  final String name;
+  final String nameHi;
+  final String address;
+  final String landmark;
+  final String phone;
+  final String whatsapp;
+  final String openingHours;
+  final String categoryId;
+  final String categoryName;
+  final bool isOpen;
+  final String photoUrl;
+  final String thumbUrl;
+  final String posterUrl;
+
+  factory CdnShopSummary.fromJson(Map<String, dynamic> map) {
+    return CdnShopSummary(
+      shopId: (map['shopId'] as String? ?? '').trim(),
+      areaId: (map['areaId'] as String? ?? '').trim(),
+      areaName: (map['areaName'] as String? ?? '').trim(),
+      name: (map['name'] as String? ?? '').trim(),
+      nameHi: (map['nameHi'] as String? ?? '').trim(),
+      address: (map['address'] as String? ?? '').trim(),
+      landmark: (map['landmark'] as String? ?? '').trim(),
+      phone: (map['phone'] as String? ?? '').trim(),
+      whatsapp: (map['whatsapp'] as String? ?? '').trim(),
+      openingHours: (map['openingHours'] as String? ?? '').trim(),
+      categoryId: (map['categoryId'] as String? ?? '').trim(),
+      categoryName: (map['categoryName'] as String? ?? '').trim(),
+      isOpen: map['isOpen'] as bool? ?? true,
+      photoUrl: (map['photoUrl'] as String? ?? '').trim(),
+      thumbUrl: (map['thumbUrl'] as String? ?? '').trim(),
+      posterUrl: (map['posterUrl'] as String? ?? '').trim(),
+    );
+  }
+}
+
+class CdnProductSummary {
+  const CdnProductSummary({
+    required this.productId,
+    required this.shopId,
+    required this.name,
+    this.nameHi = '',
+    this.brand = '',
+    this.categoryId = '',
+    this.price = 0,
+    this.mrp = 0,
+    this.discountPercent = 0,
+    this.quantity = 1,
+    this.unit = '',
+    this.stockStatus = 'in_stock',
+    this.description = '',
+    this.comparisonKey = '',
+    this.photoUrl = '',
+    this.thumbUrl = '',
+  });
+
+  final String productId;
+  final String shopId;
+  final String name;
+  final String nameHi;
+  final String brand;
+  final String categoryId;
+  final double price;
+  final double mrp;
+  final double discountPercent;
+  final double quantity;
+  final String unit;
+  final String stockStatus;
+  final String description;
+  final String comparisonKey;
+  final String photoUrl;
+  final String thumbUrl;
+
+  factory CdnProductSummary.fromJson(Map<String, dynamic> map) {
+    return CdnProductSummary(
+      productId: (map['productId'] as String? ?? '').trim(),
+      shopId: (map['shopId'] as String? ?? '').trim(),
+      name: (map['name'] as String? ?? '').trim(),
+      nameHi: (map['nameHi'] as String? ?? '').trim(),
+      brand: (map['brand'] as String? ?? '').trim(),
+      categoryId: (map['categoryId'] as String? ?? '').trim(),
+      price: (map['price'] as num?)?.toDouble() ?? 0,
+      mrp: (map['mrp'] as num?)?.toDouble() ?? 0,
+      discountPercent: (map['discountPercent'] as num?)?.toDouble() ?? 0,
+      quantity: (map['quantity'] as num?)?.toDouble() ?? 1,
+      unit: (map['unit'] as String? ?? '').trim(),
+      stockStatus: (map['stockStatus'] as String? ?? 'in_stock').trim(),
+      description: (map['description'] as String? ?? '').trim(),
+      comparisonKey: (map['comparisonKey'] as String? ?? '').trim(),
+      photoUrl: (map['photoUrl'] as String? ?? '').trim(),
+      thumbUrl: (map['thumbUrl'] as String? ?? '').trim(),
+    );
+  }
+}
+
+/// Offline-first static JSON repository reading from Cloudflare Pages.
+///
+/// Zero Firestore reads on the customer path:
+/// - Areas list & area shops: cached locally for 24 hours.
+/// - Shop catalogs (products): cached locally for 3 hours.
+/// - If network/Cloudflare fails or device is offline, ALWAYS returns the last
+///   cached snapshot (`isStaleFallback: true`) instead of showing an empty screen.
+class CdnCatalogRepository {
+  CdnCatalogRepository({
+    required String baseUrl,
+    http.Client? httpClient,
+    Duration areasCacheTtl = const Duration(hours: 24),
+    Duration catalogsCacheTtl = const Duration(hours: 3),
+    Duration requestTimeout = const Duration(seconds: 10),
+    DateTime Function()? clock,
+  })  : _baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
+        _client = httpClient ?? http.Client(),
+        _areasTtl = areasCacheTtl,
+        _catalogsTtl = catalogsCacheTtl,
+        _timeout = requestTimeout,
+        _now = clock ?? DateTime.now;
+
+  final String _baseUrl;
+  final http.Client _client;
+  final Duration _areasTtl;
+  final Duration _catalogsTtl;
+  final Duration _timeout;
+  final DateTime Function() _now;
+
+  static const String _keyAreasList = 'nb_cdn_areas_list_v1';
+  static String _keyAreaShops(String areaId) => 'nb_cdn_area_${areaId}_v1';
+  static String _keyCatalog(String shopId) => 'nb_cdn_catalog_${shopId}_v1';
+
+  String resolveUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('data:')) {
+      return trimmed;
+    }
+    if (_baseUrl.isEmpty) return trimmed;
+    return trimmed.startsWith('/') ? '$_baseUrl$trimmed' : '$_baseUrl/$trimmed';
+  }
+
+  Future<CdnFetchResult<List<CdnAreaSummary>>> fetchAreas({
+    bool forceRefresh = false,
+  }) {
+    return _fetchCachedJsonList<CdnAreaSummary>(
+      cacheKey: _keyAreasList,
+      path: '/data/areas_list.json',
+      listKey: 'areas',
+      ttl: _areasTtl,
+      forceRefresh: forceRefresh,
+      parser: CdnAreaSummary.fromJson,
+    );
+  }
+
+  Future<CdnFetchResult<List<CdnShopSummary>>> fetchAreaShops(
+    String areaId, {
+    bool forceRefresh = false,
+  }) {
+    final cleanId = areaId.trim();
+    return _fetchCachedJsonList<CdnShopSummary>(
+      cacheKey: _keyAreaShops(cleanId),
+      path: '/data/areas/$cleanId.json',
+      listKey: 'shops',
+      ttl: _areasTtl,
+      forceRefresh: forceRefresh,
+      parser: CdnShopSummary.fromJson,
+    );
+  }
+
+  Future<CdnFetchResult<List<CdnProductSummary>>> fetchShopCatalog(
+    String shopId, {
+    bool forceRefresh = false,
+  }) {
+    final cleanId = shopId.trim();
+    return _fetchCachedJsonList<CdnProductSummary>(
+      cacheKey: _keyCatalog(cleanId),
+      path: '/data/catalogs/$cleanId.json',
+      listKey: 'products',
+      ttl: _catalogsTtl,
+      forceRefresh: forceRefresh,
+      parser: CdnProductSummary.fromJson,
+    );
+  }
+
+  /// Pure local search on already-cached shops (0 network / Firestore calls).
+  List<CdnShopSummary> searchShopsLocally(
+    List<CdnShopSummary> shops,
+    String query,
+  ) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return shops;
+    return shops.where((s) {
+      return s.name.toLowerCase().contains(q) ||
+          s.nameHi.toLowerCase().contains(q) ||
+          s.address.toLowerCase().contains(q) ||
+          s.categoryName.toLowerCase().contains(q) ||
+          s.areaName.toLowerCase().contains(q);
+    }).toList(growable: false);
+  }
+
+  /// Pure local search on already-cached products (0 network / Firestore calls).
+  List<CdnProductSummary> searchProductsLocally(
+    List<CdnProductSummary> products,
+    String query,
+  ) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return products;
+    return products.where((p) {
+      return p.name.toLowerCase().contains(q) ||
+          p.nameHi.toLowerCase().contains(q) ||
+          p.brand.toLowerCase().contains(q) ||
+          p.categoryId.toLowerCase().contains(q);
+    }).toList(growable: false);
+  }
+
+  Future<CdnFetchResult<List<T>>> _fetchCachedJsonList<T>({
+    required String cacheKey,
+    required String path,
+    required String listKey,
+    required Duration ttl,
+    required bool forceRefresh,
+    required T Function(Map<String, dynamic>) parser,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cachedRaw = prefs.getString(cacheKey);
+    final cachedAtMs = prefs.getInt('${cacheKey}_ts');
+    final cachedAt = cachedAtMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(cachedAtMs)
+        : null;
+
+    List<T>? decodePayload(String raw) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map<String, dynamic>) return null;
+        final items = decoded[listKey];
+        if (items is! List) return const [];
+        return items
+            .whereType<Map<String, dynamic>>()
+            .map(parser)
+            .toList(growable: false);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final cachedList = cachedRaw != null ? decodePayload(cachedRaw) : null;
+
+    // 1. Return fresh cache without hitting network.
+    if (!forceRefresh && cachedList != null && cachedAt != null) {
+      if (_now().difference(cachedAt) < ttl) {
+        return CdnFetchResult<List<T>>(
+          data: cachedList,
+          isFromCache: true,
+          isStaleFallback: false,
+          cachedAt: cachedAt,
+        );
+      }
+    }
+
+    // 2. Fetch fresh JSON from Cloudflare Pages.
+    try {
+      if (_baseUrl.isEmpty) {
+        throw StateError('CDN base URL is not configured.');
+      }
+      final uri = Uri.parse('$_baseUrl$path');
+      final response = await _client.get(uri).timeout(_timeout);
+      if (response.statusCode != 200) {
+        throw http.ClientException('HTTP ${response.statusCode}', uri);
+      }
+      final bodyText = utf8.decode(response.bodyBytes);
+      final parsed = decodePayload(bodyText);
+      if (parsed == null) {
+        throw const FormatException('Invalid CDN JSON payload.');
+      }
+      final now = _now();
+      await prefs.setString(cacheKey, bodyText);
+      await prefs.setInt('${cacheKey}_ts', now.millisecondsSinceEpoch);
+      return CdnFetchResult<List<T>>(
+        data: parsed,
+        isFromCache: false,
+        isStaleFallback: false,
+        cachedAt: now,
+      );
+    } catch (err) {
+      // 3. Offline / Cloudflare error -> ALWAYS return stale cache instead of empty screen!
+      if (cachedList != null) {
+        return CdnFetchResult<List<T>>(
+          data: cachedList,
+          isFromCache: true,
+          isStaleFallback: true,
+          cachedAt: cachedAt,
+          errorMessage: err.toString(),
+        );
+      }
+      return CdnFetchResult<List<T>>(
+        data: const [],
+        isFromCache: false,
+        isStaleFallback: false,
+        errorMessage: err.toString(),
+      );
+    }
+  }
+}

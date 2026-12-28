@@ -1,0 +1,133 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:naurangia_bazaar/core/repositories/cdn_catalog_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  test('caches areas for 24h and falls back to stale cache when offline', () async {
+    var shouldFail = false;
+    var networkCalls = 0;
+    var now = DateTime.utc(2026, 12, 28, 3, 0);
+
+    final client = MockClient((req) async {
+      networkCalls += 1;
+      if (shouldFail) {
+        return http.Response('offline', 503);
+      }
+      return http.Response(
+        jsonEncode({
+          'areas': [
+            {
+              'areaId': 'naurangia',
+              'nameEn': 'Naurangia',
+              'nameHi': 'नौरंगिया',
+              'sortOrder': 1,
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final repo = CdnCatalogRepository(
+      baseUrl: 'https://naurangia-bazaar.pages.dev',
+      httpClient: client,
+      clock: () => now,
+    );
+
+    // 1. Initial load fetches from network.
+    final r1 = await repo.fetchAreas();
+    expect(networkCalls, 1);
+    expect(r1.isFromCache, isFalse);
+    expect(r1.isStaleFallback, isFalse);
+    expect(r1.data.first.areaId, 'naurangia');
+
+    // 2. Within 24h returns fresh cache (0 extra network calls).
+    now = now.add(const Duration(hours: 20));
+    final r2 = await repo.fetchAreas();
+    expect(networkCalls, 1);
+    expect(r2.isFromCache, isTrue);
+    expect(r2.isStaleFallback, isFalse);
+    expect(r2.data.length, 1);
+
+    // 3. After 24h when offline/CDN fails -> returns STALE cache, NOT empty screen!
+    shouldFail = true;
+    now = now.add(const Duration(hours: 10));
+    final r3 = await repo.fetchAreas();
+    expect(networkCalls, 2);
+    expect(r3.isFromCache, isTrue);
+    expect(r3.isStaleFallback, isTrue);
+    expect(r3.data.first.nameEn, 'Naurangia');
+  });
+
+  test('caches shop catalog for 3h and supports offline-safe local search', () async {
+    var networkCalls = 0;
+    var now = DateTime.utc(2026, 12, 28, 3, 0);
+
+    final client = MockClient((req) async {
+      networkCalls += 1;
+      return http.Response(
+        jsonEncode({
+          'shopId': 'shopA',
+          'products': [
+            {
+              'productId': 'p1',
+              'shopId': 'shopA',
+              'name': 'Mustard Oil',
+              'nameHi': 'सरसों तेल',
+              'brand': 'Fortune',
+              'price': 145,
+              'mrp': 165,
+              'unit': 'litre',
+            },
+            {
+              'productId': 'p2',
+              'shopId': 'shopA',
+              'name': 'Desi Sugar',
+              'brand': 'Dhampur',
+              'price': 45,
+              'mrp': 50,
+              'unit': 'kg',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final repo = CdnCatalogRepository(
+      baseUrl: 'https://naurangia-bazaar.pages.dev',
+      httpClient: client,
+      clock: () => now,
+    );
+
+    final r1 = await repo.fetchShopCatalog('shopA');
+    expect(networkCalls, 1);
+    expect(r1.data.length, 2);
+
+    // Local search (0 network calls).
+    final found = repo.searchProductsLocally(r1.data, 'fortune');
+    expect(found.length, 1);
+    expect(found.first.productId, 'p1');
+    expect(networkCalls, 1);
+
+    // Still cached at +2 hours.
+    now = now.add(const Duration(hours: 2));
+    await repo.fetchShopCatalog('shopA');
+    expect(networkCalls, 1);
+
+    // Expired at +4 hours -> fetches fresh catalog.
+    now = now.add(const Duration(hours: 2));
+    await repo.fetchShopCatalog('shopA');
+    expect(networkCalls, 2);
+  });
+}

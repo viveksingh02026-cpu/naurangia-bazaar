@@ -7,6 +7,7 @@ import test from 'node:test';
 import {
   applyDeltaAndWriteDist,
   estimateDocReadUnits,
+  fetchMediaBatchWithCursor,
   serializePublicProduct,
   serializePublicShop,
 } from '../scripts/publish_cdn.mjs';
@@ -126,5 +127,98 @@ test('incremental sync writes JSON/images, soft-deletes remove files, and reconc
   assert.ok(fs.existsSync(path.join(outDir, 'images/full/m_shop_a.jpg')));
 
   // Clean temp dir.
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('600-photo initial publish completes cleanly in resumable batches of 200 under 20,000 read units/run', async () => {
+  const baseMs = Date.parse('2026-12-20T00:00:00.000Z');
+  const fullPayload = 'data:image/jpeg;base64,' + 'A'.repeat(136536);
+  const thumbPayload = 'data:image/jpeg;base64,' + 'B'.repeat(13656);
+
+  // Build 600 realistic ~147 KiB (37-38 read units each) media documents.
+  const allDocs = Array.from({ length: 600 }, (_, idx) => ({
+    id: `m_${String(idx).padStart(4, '0')}`,
+    data: () => ({
+      mediaId: `m_${String(idx).padStart(4, '0')}`,
+      fullDataUri: fullPayload,
+      thumbDataUri: thumbPayload,
+      fullBytes: 102400,
+      thumbBytes: 10240,
+      isDeleted: false,
+      updatedAt: new Date(baseMs + idx * 1000),
+    }),
+  }));
+
+  // Minimal in-memory Firestore query mock supporting orderBy/startAfter/limit/get.
+  function makeMockCol(docs) {
+    const buildQuery = (cursorDate = null, cursorId = null, maxN = Infinity) => ({
+      where() { return buildQuery(cursorDate, cursorId, maxN); },
+      orderBy() { return buildQuery(cursorDate, cursorId, maxN); },
+      startAfter(d, id = null) { return buildQuery(d, id, maxN); },
+      limit(n) { return buildQuery(cursorDate, cursorId, n); },
+      async get() {
+        let startIdx = 0;
+        if (cursorDate) {
+          startIdx = docs.findIndex((item) => {
+            const t = item.data().updatedAt.getTime();
+            const ct = cursorDate.getTime();
+            if (t > ct) return true;
+            if (t === ct && cursorId && item.id > cursorId) return true;
+            return false;
+          });
+          if (startIdx === -1) return { empty: true, docs: [] };
+        }
+        const slice = docs.slice(startIdx, startIdx + maxN);
+        return { empty: slice.length === 0, docs: slice };
+      },
+    });
+    return buildQuery();
+  }
+
+  const col = makeMockCol(allDocs);
+  const collectedIds = new Set();
+  let cursor = null;
+  let runs = 0;
+
+  while (runs < 10) {
+    runs += 1;
+    const res = await fetchMediaBatchWithCursor({
+      col,
+      sinceDate: null,
+      cursor,
+      batchSize: 200,
+      remainingBudget: 20000,
+      fieldPathDocumentId: '__name__',
+    });
+    // Every single run MUST stay strictly under the 20,000 Enterprise read-unit cap!
+    assert.ok(res.readUnits <= 20000, `Run ${runs} exceeded cap: ${res.readUnits}`);
+    assert.ok(res.docs.length <= 200);
+    if (res.hasMore) {
+      assert.ok(res.docs.length > 0);
+    }
+    for (const d of res.docs) collectedIds.add(d.id);
+    cursor = res.nextCursor;
+    if (!res.hasMore) break;
+  }
+
+  assert.equal(collectedIds.size, 600);
+  // Runs should be 3–4 (3 × 200 = 600; 1 final empty check if exact multiple of 200).
+  assert.ok(runs >= 3 && runs <= 4, `Expected 3-4 runs, took ${runs}`);
+
+  // Verify deploy failure leaves lastSyncAt unchanged while preserving mediaCursor & pendingDeploy.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-cdn-600-'));
+  const outDir = path.join(tmp, 'dist');
+  const stateDir = path.join(tmp, 'state');
+  const r = applyDeltaAndWriteDist({
+    outDir,
+    stateDir,
+    prevState: { lastSyncAt: null, areas: {}, shops: {}, products: {} },
+    mediaCursor: { docId: 'm_0199', updatedAtIso: new Date(baseMs + 199000).toISOString() },
+    mediaComplete: false,
+    runStartedAtIso: '2026-12-28T04:00:00.000Z',
+  });
+  assert.equal(r.nextState.lastSyncAt, null);
+  assert.equal(r.nextState.mediaCursor.docId, 'm_0199');
+  assert.equal(r.nextState.pendingDeploy, true);
   fs.rmSync(tmp, { recursive: true, force: true });
 });

@@ -35,6 +35,25 @@ class AppConfig {
   static const String firestoreDatabaseId =
       DefaultFirebaseOptions.firestoreDatabaseId;
 
+  /// Version 1 / Directory mode: orders & cart hidden when false.
+  static const bool enableOrders = bool.fromEnvironment(
+    'ENABLE_ORDERS',
+    defaultValue: false,
+  );
+
+  /// Cloudflare Pages static JSON & images base URL (e.g. https://naurangia-bazaar.pages.dev).
+  static const String cdnBaseUrl = String.fromEnvironment(
+    'CDN_BASE_URL',
+    defaultValue: '',
+  );
+
+  /// Switch Customer App catalog reads to Cloudflare Pages static JSON (0 Firestore reads).
+  /// Remains false until CDN URL is deployed & verified on test APK.
+  static const bool useCdnCatalog = bool.fromEnvironment(
+    'USE_CDN_CATALOG',
+    defaultValue: false,
+  );
+
   static const List<String> supportedUnits = <String>[
     'kg',
     'g',

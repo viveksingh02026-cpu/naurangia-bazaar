@@ -172,6 +172,42 @@ class SellerDashboardTab extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3ECFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.schedule_rounded,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    strings.isHindi
+                        ? 'यहाँ आपको तुरंत ताज़ा डेटा दिखता है। ग्राहक ऐप में आपके बदलाव (नया सामान, भाव या फ़ोटो) लगभग 3 घंटे में दिखेंगे।'
+                        : 'You always see live data here. Changes to products, prices, or photos appear to customers in about 3 hours.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
 
         const SizedBox(height: 14),
         // 4 Live KPI Cards

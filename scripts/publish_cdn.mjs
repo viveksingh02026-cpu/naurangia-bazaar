@@ -27,6 +27,7 @@ const require = createRequire(import.meta.url);
 export const DEFAULT_DATABASE_ID = 'naurangia-bazaar-db';
 export const DEFAULT_OVERLAP_MS = 5 * 60 * 1000; // 5 minutes
 export const DEFAULT_MAX_READ_UNITS = 20000;
+export const DEFAULT_MEDIA_BATCH_SIZE = 200;
 export const ENTERPRISE_TRANCHE_BYTES = 4096; // 4 KiB per read unit
 
 const JPEG_DATA_URI_RE = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/;
@@ -237,6 +238,8 @@ export function applyDeltaAndWriteDist({
   deltaProducts = [],
   deltaMedia = [],
   reconcile = false,
+  mediaCursor = null,
+  mediaComplete = true,
   runStartedAtIso = new Date().toISOString(),
 }) {
   const dataDir = path.join(outDir, 'data');
@@ -417,10 +420,18 @@ export function applyDeltaAndWriteDist({
     if (filesChanged === 0) filesChanged = 1;
   }
 
-  // Two-phase state: write PENDING state; promote only AFTER Cloudflare deploy succeeds!
+  // Two-phase state:
+  // - Save `pending_sync_state.json` so `lastSyncAt` only advances AFTER Cloudflare deploy succeeds.
+  // - Keep `mediaCursor` when `mediaComplete === false` so the next run resumes right where it stopped.
+  const nextLastSyncAt = mediaComplete
+    ? runStartedAtIso
+    : (prevState.lastSyncAt || null);
   const nextState = {
-    lastSyncAt: runStartedAtIso,
+    lastSyncAt: nextLastSyncAt,
     lastReconcileAt: reconcile ? runStartedAtIso : (prevState.lastReconcileAt || null),
+    mediaCursor: mediaComplete ? null : (mediaCursor || null),
+    mediaCursorSinceAt: mediaComplete ? null : (prevState.mediaCursorSinceAt || runStartedAtIso),
+    pendingDeploy: filesChanged > 0,
     areas: areasMap,
     shops: shopsMap,
     products: productsMap,
@@ -439,6 +450,7 @@ export function applyDeltaAndWriteDist({
     areasCount: sortedAreas.length,
     shopsCount: Object.keys(shopsMap).length,
     productsCount: Object.keys(productsMap).length,
+    mediaComplete,
     nextState,
   };
 }
@@ -481,10 +493,78 @@ async function fetchCollectionWithBudget({ db, name, sinceDate, reconcile, remai
   if (readUnits > remainingBudget) {
     throw new Error(
       `Read-unit cap exceeded on ${name}: used=${readUnits} > remaining=${remainingBudget}. ` +
-        `Aborting BEFORE writing/deploying and keeping lastSyncAt unchanged.`,
+        `Aborting safely and keeping lastSyncAt unchanged.`,
     );
   }
   return { docs, readUnits };
+}
+
+/**
+ * Fetches ONE resumable batch of `media` documents (default 200 docs/run) ordered by
+ * `(updatedAt ASC, __name__ ASC)` so initial 600+ photo publishes never exceed the
+ * 20,000 Enterprise read-unit cap. Stops cleanly BEFORE exceeding `remainingBudget`.
+ */
+export async function fetchMediaBatchWithCursor({
+  col,
+  sinceDate,
+  cursor,
+  batchSize = DEFAULT_MEDIA_BATCH_SIZE,
+  remainingBudget = DEFAULT_MAX_READ_UNITS,
+  fieldPathDocumentId,
+}) {
+  if (remainingBudget <= 0) {
+    return { docs: [], readUnits: 0, nextCursor: cursor || null, hasMore: true, hitBudgetCap: true };
+  }
+
+  let q = sinceDate
+    ? col.where('updatedAt', '>', sinceDate)
+    : col;
+
+  q = q.orderBy('updatedAt', 'asc');
+  if (fieldPathDocumentId) {
+    q = q.orderBy(fieldPathDocumentId, 'asc');
+  }
+  if (cursor && cursor.updatedAtIso) {
+    const cursorDate = new Date(cursor.updatedAtIso);
+    q = cursor.docId && fieldPathDocumentId
+      ? q.startAfter(cursorDate, cursor.docId)
+      : q.startAfter(cursorDate);
+  }
+  q = q.limit(batchSize);
+
+  const snap = await q.get();
+  if (snap.empty) {
+    return { docs: [], readUnits: 1, nextCursor: null, hasMore: false, hitBudgetCap: false };
+  }
+
+  const docs = [];
+  let readUnits = 0;
+  let lastDoc = null;
+  let hitBudgetCap = false;
+
+  for (const docSnap of snap.docs) {
+    const data = docSnap.data() || {};
+    const cost = estimateDocReadUnits(data);
+    if (readUnits + cost > remainingBudget && docs.length > 0) {
+      hitBudgetCap = true;
+      break;
+    }
+    readUnits += cost;
+    docs.push({ id: docSnap.id, data });
+    lastDoc = {
+      docId: docSnap.id,
+      updatedAtIso: toIsoString(data.updatedAt),
+    };
+  }
+
+  const hasMore = hitBudgetCap || snap.docs.length === batchSize;
+  const nextCursor = hasMore ? lastDoc : null;
+
+  console.log(
+    `[query] media batch (limit=${batchSize}, startCursor=${cursor?.docId || 'none'}): ` +
+      `docs=${docs.length}, estReadUnits=${readUnits}, hasMore=${hasMore}, hitBudgetCap=${hitBudgetCap}`,
+  );
+  return { docs, readUnits, nextCursor, hasMore, hitBudgetCap };
 }
 
 async function runCli() {
@@ -493,18 +573,41 @@ async function runCli() {
   const databaseId = process.env.FIRESTORE_DATABASE_ID || DEFAULT_DATABASE_ID;
   const maxReadUnits = Number(process.env.MAX_READ_UNITS_PER_RUN || DEFAULT_MAX_READ_UNITS);
   const overlapMs = Number(process.env.SYNC_OVERLAP_MS || DEFAULT_OVERLAP_MS);
+  const mediaBatchSize = Number(process.env.MEDIA_BATCH_SIZE || DEFAULT_MEDIA_BATCH_SIZE);
 
-  const commitStateOnly = process.argv.includes('--commit-state');
-  if (commitStateOnly) {
+  // Called ONLY AFTER Cloudflare Pages deploy succeeds.
+  if (process.argv.includes('--commit-state')) {
     const pendingPath = path.join(stateDir, 'pending_sync_state.json');
     const finalPath = path.join(stateDir, 'sync_state.json');
-    if (!fs.existsSync(pendingPath)) {
-      console.log('No pending_sync_state.json found; nothing to commit.');
-      return;
+    if (fs.existsSync(pendingPath)) {
+      const pending = JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
+      pending.pendingDeploy = false;
+      fs.writeFileSync(finalPath, JSON.stringify(pending, null, 2) + '\n', 'utf8');
+      fs.unlinkSync(pendingPath);
+      console.log(`Promoted pending_sync_state.json -> ${finalPath} (pendingDeploy=false)`);
+    } else if (fs.existsSync(finalPath)) {
+      const cur = JSON.parse(fs.readFileSync(finalPath, 'utf8'));
+      cur.pendingDeploy = false;
+      fs.writeFileSync(finalPath, JSON.stringify(cur, null, 2) + '\n', 'utf8');
     }
-    fs.copyFileSync(pendingPath, finalPath);
-    fs.unlinkSync(pendingPath);
-    console.log(`Promoted pending_sync_state.json -> ${finalPath}`);
+    return;
+  }
+
+  // Called when Cloudflare deploy fails: saves already-downloaded files & mediaCursor
+  // so next run retries deploy WITHOUT re-downloading Firestore docs.
+  if (process.argv.includes('--save-progress-on-fail')) {
+    const pendingPath = path.join(stateDir, 'pending_sync_state.json');
+    const finalPath = path.join(stateDir, 'sync_state.json');
+    if (fs.existsSync(pendingPath)) {
+      const pending = JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
+      const prev = readJsonIfExists(finalPath, { lastSyncAt: null });
+      // NEVER advance lastSyncAt when deploy failed!
+      pending.lastSyncAt = prev.lastSyncAt || null;
+      pending.pendingDeploy = true;
+      fs.writeFileSync(finalPath, JSON.stringify(pending, null, 2) + '\n', 'utf8');
+      fs.unlinkSync(pendingPath);
+      console.log('Saved progress with pendingDeploy=true (lastSyncAt NOT advanced).');
+    }
     return;
   }
 
@@ -513,10 +616,22 @@ async function runCli() {
   const prevState = readJsonIfExists(path.join(stateDir, 'sync_state.json'), {
     lastSyncAt: null,
     lastReconcileAt: null,
+    mediaCursor: null,
+    mediaCursorSinceAt: null,
+    pendingDeploy: false,
     areas: {},
     shops: {},
     products: {},
   });
+
+  // If a previous deploy failed, retry deploying the already-staged dist/ with 0 Firestore reads!
+  if (prevState.pendingDeploy === true && !reconcile) {
+    console.log('Previous deploy failed (pendingDeploy=true). Retrying Cloudflare upload with 0 Firestore reads.');
+    writeGithubOutput('has_changes', 'true');
+    writeGithubOutput('est_read_units', '0');
+    writeGithubOutput('media_has_more', prevState.mediaCursor ? 'true' : 'false');
+    return;
+  }
 
   const sinceDate = prevState.lastSyncAt && !reconcile
     ? new Date(new Date(prevState.lastSyncAt).getTime() - overlapMs)
@@ -536,63 +651,85 @@ async function runCli() {
   const db = admin.firestore();
   db.settings({ databaseId });
 
-  console.log(`Starting CDN publisher (db=${databaseId}, mode=${reconcile ? 'weekly-reconcile' : 'incremental'}, maxReadUnits=${maxReadUnits})`);
+  console.log(
+    `Starting CDN publisher (db=${databaseId}, mode=${reconcile ? 'weekly-reconcile' : 'incremental'}, ` +
+      `maxReadUnits=${maxReadUnits}, mediaBatchSize=${mediaBatchSize})`,
+  );
   if (sinceDate) {
     console.log(`Using overlap window (${overlapMs / 1000}s): since=${sinceDate.toISOString()}`);
   }
 
   let totalReadUnits = 0;
 
-  const areasRes = await fetchCollectionWithBudget({
-    db,
-    name: 'areas',
-    sinceDate,
-    reconcile,
-    remainingBudget: maxReadUnits - totalReadUnits,
-  });
-  totalReadUnits += areasRes.readUnits;
-
-  const shopsRes = await fetchCollectionWithBudget({
-    db,
-    name: 'shops',
-    sinceDate,
-    reconcile,
-    remainingBudget: maxReadUnits - totalReadUnits,
-  });
-  totalReadUnits += shopsRes.readUnits;
-
-  const productsRes = await fetchCollectionWithBudget({
-    db,
-    name: 'products',
-    sinceDate,
-    reconcile,
-    remainingBudget: maxReadUnits - totalReadUnits,
-  });
-  totalReadUnits += productsRes.readUnits;
-
-  // Weekly reconcile intentionally SKIPS `media` blob reads to stay far under 20,000 read units!
-  let mediaDocs = [];
-  if (!reconcile) {
-    const mediaRes = await fetchCollectionWithBudget({
+  // If resuming a multi-batch media backfill, only fetch metadata if we don't have a cursor yet.
+  let areasDocs = [];
+  let shopsDocs = [];
+  let productsDocs = [];
+  if (!prevState.mediaCursor || reconcile) {
+    const areasRes = await fetchCollectionWithBudget({
       db,
-      name: 'media',
+      name: 'areas',
       sinceDate,
-      reconcile: false,
+      reconcile,
       remainingBudget: maxReadUnits - totalReadUnits,
+    });
+    totalReadUnits += areasRes.readUnits;
+    areasDocs = areasRes.docs;
+
+    const shopsRes = await fetchCollectionWithBudget({
+      db,
+      name: 'shops',
+      sinceDate,
+      reconcile,
+      remainingBudget: maxReadUnits - totalReadUnits,
+    });
+    totalReadUnits += shopsRes.readUnits;
+    shopsDocs = shopsRes.docs;
+
+    const productsRes = await fetchCollectionWithBudget({
+      db,
+      name: 'products',
+      sinceDate,
+      reconcile,
+      remainingBudget: maxReadUnits - totalReadUnits,
+    });
+    totalReadUnits += productsRes.readUnits;
+    productsDocs = productsRes.docs;
+  } else {
+    console.log(`Resuming batched media sync from cursor=${prevState.mediaCursor.docId} (skipping metadata re-reads).`);
+  }
+
+  let mediaDocs = [];
+  let mediaCursor = null;
+  let mediaComplete = true;
+  if (!reconcile) {
+    const mediaRes = await fetchMediaBatchWithCursor({
+      col: db.collection('media'),
+      sinceDate,
+      cursor: prevState.mediaCursor,
+      batchSize: mediaBatchSize,
+      remainingBudget: maxReadUnits - totalReadUnits,
+      fieldPathDocumentId: admin.firestore.FieldPath.documentId(),
     });
     totalReadUnits += mediaRes.readUnits;
     mediaDocs = mediaRes.docs;
+    mediaCursor = mediaRes.nextCursor;
+    mediaComplete = !mediaRes.hasMore;
   } else {
     console.log('[query] media: SKIPPED on weekly reconcile (0 read units; orphan cleanup runs locally).');
   }
 
-  const totalDeltaDocs = areasRes.docs.length + shopsRes.docs.length + productsRes.docs.length + mediaDocs.length;
-  console.log(`Total estimated read units: ${totalReadUnits} / ${maxReadUnits} (deltaDocs=${totalDeltaDocs})`);
+  const totalDeltaDocs = areasDocs.length + shopsDocs.length + productsDocs.length + mediaDocs.length;
+  console.log(
+    `Total estimated read units: ${totalReadUnits} / ${maxReadUnits} ` +
+      `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete})`,
+  );
 
-  if (!reconcile && sinceDate && totalDeltaDocs === 0) {
+  if (!reconcile && sinceDate && !prevState.mediaCursor && totalDeltaDocs === 0) {
     console.log('No changes detected since last sync. Skipping build & Cloudflare deploy.');
     writeGithubOutput('has_changes', 'false');
     writeGithubOutput('est_read_units', String(totalReadUnits));
+    writeGithubOutput('media_has_more', 'false');
     return;
   }
 
@@ -600,21 +737,24 @@ async function runCli() {
     outDir,
     stateDir,
     prevState,
-    deltaAreas: areasRes.docs,
-    deltaShops: shopsRes.docs,
-    deltaProducts: productsRes.docs,
+    deltaAreas: areasDocs,
+    deltaShops: shopsDocs,
+    deltaProducts: productsDocs,
     deltaMedia: mediaDocs,
     reconcile,
+    mediaCursor,
+    mediaComplete,
     runStartedAtIso: runStartedAt.toISOString(),
   });
 
   console.log(
     `Build summary: changed=${result.changed}, filesChanged=${result.filesChanged}, ` +
       `orphanedRemoved=${result.orphanedRemoved}, areas=${result.areasCount}, ` +
-      `shops=${result.shopsCount}, products=${result.productsCount}`,
+      `shops=${result.shopsCount}, products=${result.productsCount}, mediaComplete=${result.mediaComplete}`,
   );
   writeGithubOutput('has_changes', result.changed ? 'true' : 'false');
   writeGithubOutput('est_read_units', String(totalReadUnits));
+  writeGithubOutput('media_has_more', result.mediaComplete ? 'false' : 'true');
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
