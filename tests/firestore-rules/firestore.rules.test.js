@@ -814,11 +814,19 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
 
-    // Seller cannot re-enable a product that Admin blocked via moderation.
+    // Seller cannot quick-edit or clear isModeratedBlocked on a rejected/blocked product (MAJOR-2).
     const sellerADb = sellerContext().firestore();
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const activeCustDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
     await assertFails(
       updateDoc(doc(sellerADb, 'products/prodA1'), {
         isActive: true,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(sellerADb, 'products/prodA1'), {
+        price: 150,
         updatedAt: serverTimestamp(),
       }),
     );
@@ -829,6 +837,63 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         updatedAt: serverTimestamp(),
       }),
     );
+    await assertFails(
+      updateDoc(doc(sellerADb, 'products/prodA1'), {
+        price: 140,
+        isModeratedBlocked: false,
+        approvalStatus: 'pending',
+        approvalNote: '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Seller CAN edit and resubmit a rejected/blocked product to pending with empty approvalNote
+    // while leaving isModeratedBlocked unchanged (MAJOR-2).
+    await assertSucceeds(
+      updateDoc(doc(sellerADb, 'products/prodA1'), {
+        name: 'Mustard Oil (Corrected)',
+        price: 140,
+        isActive: true,
+        approvalStatus: 'pending',
+        approvalNote: '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Resubmitted pending product with isModeratedBlocked: true remains hidden from customers
+    // until admin re-approves.
+    await assertFails(getDoc(doc(anonDb, 'products/prodA1')));
+    await assertFails(getDoc(doc(activeCustDb, 'products/prodA1')));
+    await assertFails(
+      setDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodA1'), {
+        productId: 'prodA1',
+        shopId: 'shopA',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Mustard Oil (Corrected)',
+        productNameHi: '',
+        brand: 'Fortune',
+        shopName: 'Sharma Kirana Store',
+        shopNameHi: '',
+        unitLabel: '1 Litre',
+        savedPrice: 140,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Admin re-approves and clears isModeratedBlocked, making product visible again.
+    await assertSucceeds(
+      updateDoc(doc(admDb, 'products/prodA1'), {
+        isActive: true,
+        isModeratedBlocked: false,
+        approvalStatus: 'approved',
+        approvalNote: '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(getDoc(doc(anonDb, 'products/prodA1')));
 
     // Non-existent doc read for admin resolves cleanly (not permission-denied).
     await assertSucceeds(getDoc(doc(admDb, 'shops/doesNotExist')));

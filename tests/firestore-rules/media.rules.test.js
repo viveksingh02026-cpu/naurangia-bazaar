@@ -209,5 +209,55 @@ describe('media/{mediaId} security rules', () => {
         validMedia({ mediaId: 'banner_1', shopId: 'shopB', targetType: 'banner', targetId: 'b1' }),
       ),
     );
+
+    // Seller update MUST fail if sellerOwnsMediaTarget is violated:
+    // (a) target product belongs to another shop
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'products/pB1'), {
+        productId: 'pB1',
+        shopId: 'shopB',
+        name: 'Foreign Sugar',
+        brand: 'Dhampur',
+        categoryId: 'cat-grocery',
+        price: 46,
+        quantity: 1,
+        unit: 'kg',
+        stockStatus: 'in_stock',
+        imageUrl: '',
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        approvalStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(
+        doc(db, 'media/prod_foreign'),
+        validMedia({
+          mediaId: 'prod_foreign',
+          shopId: 'shopA',
+          targetType: 'product_photo',
+          targetId: 'pB1',
+        }),
+      );
+    });
+    await assertFails(
+      updateDoc(doc(sellerADb, 'media/prod_foreign'), {
+        isDeleted: true,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // (b) target product was deleted
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'products/p1'));
+    });
+    await assertFails(
+      updateDoc(doc(sellerADb, 'media/prod_p1_0'), {
+        isDeleted: false,
+        updatedAt: serverTimestamp(),
+      }),
+    );
   });
 });

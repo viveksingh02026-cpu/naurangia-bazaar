@@ -1271,14 +1271,14 @@ service cloud.firestore {
           isAdmin()
           || (
             isAssignedShopSeller(resource.data.shopId)
-            && resource.data.isModeratedBlocked == false
             && areImmutableFieldsUnchanged([
               'isModeratedBlocked', 'shopPublic', 'isFeatured', 'orderCount',
               'originalImageUrl', 'enhancedImageUrl', 'aiSourceJobId', 'aiSourceItemId'
             ])
             && (
               (
-                resource.data.approvalStatus != 'rejected'
+                resource.data.isModeratedBlocked == false
+                && resource.data.approvalStatus != 'rejected'
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                   'price', 'mrp', 'discountPercent', 'availableStockCount', 'stockStatus', 'isActive', 'updatedAt'
                 ])
@@ -1787,6 +1787,7 @@ service cloud.firestore {
           || (
             request.resource.data.targetType in ['shop_logo', 'shop_poster', 'product_photo']
             && isAssignedShopSeller(resource.data.shopId)
+            && sellerOwnsMediaTarget(request.resource.data)
           )
         );
       // Soft-delete only (isDeleted: true) so incremental updatedAt sync removes CDN files.
