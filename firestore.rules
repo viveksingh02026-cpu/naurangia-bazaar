@@ -485,30 +485,16 @@ service cloud.firestore {
 
     function isValidOrderImage(img) {
       return img is string
-        && img.size() <= 140000
         && (
           img == ''
-          || img.matches('^https?://[^\\s]{1,492}$')
-          || (img.size() >= 27 && img[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$'))
+          || (
+            img.size() <= 140000
+            && (
+              img.matches('^https?://[^\\s]{1,492}$')
+              || (img.size() >= 27 && img[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$'))
+            )
+          )
         );
-    }
-
-    function isValidOrderItem(it) {
-      return it is map
-        && it.keys().hasOnly([
-          'productId', 'productName', 'productNameHi', 'brand', 'unitLabel',
-          'quantity', 'unitPrice', 'mrp', 'lineTotal', 'imageUrl'
-        ])
-        && it.productName is string && it.productName.size() >= 1 && it.productName.size() <= 140
-        && it.productNameHi is string && it.productNameHi.size() <= 140
-        && it.brand is string && it.brand.size() <= 80
-        && it.unitLabel is string && it.unitLabel.size() <= 40
-        && it.quantity is int && it.quantity >= 1 && it.quantity <= 999
-        && it.unitPrice is number && it.unitPrice > 0
-        && it.mrp is number && it.mrp >= it.unitPrice && it.mrp <= 10000000
-        && it.lineTotal is number && it.lineTotal > 0
-        && math.abs(it.lineTotal - (it.unitPrice * it.quantity)) <= 0.01
-        && isValidOrderImage(it.imageUrl);
     }
 
     function matchesOrderCatalogProduct(shopId, productId, unitPrice) {
@@ -521,8 +507,22 @@ service cloud.firestore {
     }
 
     function isValidOrderItemForShop(shopId, it) {
-      return isValidOrderItem(it)
-        && productExists(it.productId)
+      return it is map
+        && it.keys().hasOnly([
+          'productId', 'productName', 'productNameHi', 'brand', 'unitLabel',
+          'quantity', 'unitPrice', 'mrp', 'lineTotal', 'imageUrl'
+        ])
+        && it.productId is string && it.productId.size() >= 1 && it.productId.size() <= 128
+        && it.productName is string && it.productName.matches('(?s)^.{1,140}$')
+        && it.productNameHi is string && it.productNameHi.size() <= 140
+        && it.brand is string && it.brand.size() <= 80
+        && it.unitLabel is string && it.unitLabel.size() <= 40
+        && it.quantity is int && it.quantity >= 1 && it.quantity <= 999
+        && it.unitPrice is number && it.unitPrice > 0
+        && it.mrp is number && it.mrp >= it.unitPrice && it.mrp <= 10000000
+        && it.lineTotal is number && it.lineTotal > 0
+        && math.abs(it.lineTotal - (it.unitPrice * it.quantity)) <= 0.01
+        && isValidOrderImage(it.imageUrl)
         && matchesOrderCatalogProduct(shopId, it.productId, it.unitPrice);
     }
 
@@ -532,7 +532,7 @@ service cloud.firestore {
         && ev.status == expectedStatus
         && ev.updatedByUid == expectedUid
         && ev.note is string && ev.note.size() <= 200
-        && ev.at is string && ev.at.size() >= 1 && ev.at.size() <= 40;
+        && ev.at is string && ev.at.matches('(?s)^.{1,40}$');
     }
 
     function isValidOrderShopMatch(shopId, shopName) {
@@ -544,7 +544,12 @@ service cloud.firestore {
 
     function isValidOrderCreate(orderId) {
       let d = request.resource.data;
-      return isActiveAccountUser()
+      let items = d.items;
+      let itemCount = items.size();
+      let shopId = d.shopId;
+      let sub = d.subtotalAmount;
+      return isAuthenticated()
+        && userData().isActive == true
         && d.keys().hasOnly([
           'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
           'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'deliveryNote',
@@ -562,25 +567,25 @@ service cloud.firestore {
           (d.paymentMethod == 'cod' && d.paymentStatus == 'pending' && d.upiTransactionRef == '')
           || (d.paymentMethod == 'upi' && d.paymentStatus in ['pending', 'submitted'] && d.upiTransactionRef is string && d.upiTransactionRef.size() <= 80)
         )
-        && d.customerName is string && d.customerName.size() >= 1 && d.customerName.size() <= 120
-        && d.customerPhone is string && d.customerPhone.size() >= 7 && d.customerPhone.size() <= 20
-        && d.deliveryAreaId is string && d.deliveryAreaId.size() >= 1 && d.deliveryAreaId.size() <= 80
-        && d.deliveryAreaName is string && d.deliveryAreaName.size() >= 1 && d.deliveryAreaName.size() <= 80
-        && d.deliveryAddress is string && d.deliveryAddress.size() >= 3 && d.deliveryAddress.size() <= 240
+        && d.customerName is string && d.customerName.matches('(?s)^.{1,120}$')
+        && d.customerPhone is string && d.customerPhone.matches('(?s)^.{7,20}$')
+        && d.deliveryAreaId is string && d.deliveryAreaId.matches('(?s)^.{1,80}$')
+        && d.deliveryAreaName is string && d.deliveryAreaName.matches('(?s)^.{1,80}$')
+        && d.deliveryAddress is string && d.deliveryAddress.matches('(?s)^.{3,240}$')
         && d.deliveryNote is string && d.deliveryNote.size() <= 300
-        && d.subtotalAmount is number && d.subtotalAmount > 0
+        && sub is number && sub > 0
         && d.totalSavings is number && d.totalSavings >= 0 && d.totalSavings <= 10000000
         && d.totalAmount is number && d.totalAmount > 0
-        && math.abs(d.totalAmount - d.subtotalAmount) <= 0.01
+        && math.abs(d.totalAmount - sub) <= 0.01
         && d.estimatedDeliveryMinutes is int && d.estimatedDeliveryMinutes >= 5 && d.estimatedDeliveryMinutes <= 240
         && d.statusHistory is list && d.statusHistory.size() == 1
         && isValidOrderStatusEvent(d.statusHistory[0], 'placed', request.auth.uid)
-        && d.items is list && d.items.size() >= 1 && d.items.size() <= 2
-        && math.abs(d.subtotalAmount - (d.items[0].lineTotal + (d.items.size() == 2 ? d.items[1].lineTotal : 0))) <= 0.01
-        && shopExists(d.shopId)
-        && isValidOrderShopMatch(d.shopId, d.shopName)
-        && isValidOrderItemForShop(d.shopId, d.items[0])
-        && (d.items.size() < 2 || isValidOrderItemForShop(d.shopId, d.items[1]))
+        && items is list && itemCount >= 1 && itemCount <= 2
+        && math.abs(sub - (items[0].lineTotal + (itemCount == 2 ? items[1].lineTotal : 0))) <= 0.01
+        && shopId is string && shopId.size() >= 1 && shopId.size() <= 128
+        && isValidOrderShopMatch(shopId, d.shopName)
+        && isValidOrderItemForShop(shopId, items[0])
+        && (itemCount < 2 || isValidOrderItemForShop(shopId, items[1]))
         && existsAfter(/databases/$(database)/documents/payments/$(orderId));
     }
 
