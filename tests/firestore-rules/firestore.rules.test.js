@@ -1250,6 +1250,136 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     );
   });
 
+  test('Verified Seller saveProduct() flow succeeds WITH and WITHOUT settings/ui_controls existing', async () => {
+    const sellerADb = sellerContext().firestore();
+    const validLogoDataUri = 'data:image/jpeg;base64,' + 'A'.repeat(256);
+
+    const buildSaveProductBatch = (productId, approvalStatus, extraProductFields = {}) => {
+      const batch = writeBatch(sellerADb);
+      batch.set(doc(sellerADb, `products/${productId}`), {
+        productId,
+        shopId: 'shopA',
+        areaId: 'naurangia',
+        name: 'Basmati Rice',
+        nameHi: 'बासमती चावल',
+        brand: 'India Gate',
+        categoryId: 'cat-grocery',
+        price: 110,
+        mrp: 130,
+        discountPercent: 15,
+        quantity: 1,
+        unit: 'kg',
+        availableStockCount: 25,
+        stockStatus: 'in_stock',
+        imageUrl: validLogoDataUri,
+        imageUrls: [validLogoDataUri],
+        description: 'Aged long grain basmati rice',
+        comparisonKey: 'india gate::basmati rice::1::kg',
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        approvalStatus,
+        approvalNote: '',
+        isFeatured: false,
+        orderCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        ...extraProductFields,
+      });
+      batch.set(doc(sellerADb, `auditLogs/log_${productId}`), {
+        logId: `log_${productId}`,
+        actorUid: 'seller-a-uid',
+        actorRole: 'seller',
+        action: 'product_create',
+        entityType: 'product',
+        entityId: productId,
+        shopId: 'shopA',
+        productId,
+        summary: 'Added India Gate Basmati Rice (1 kg) at ₹110',
+        previousValue: null,
+        newValue: '₹110 | in_stock',
+        timestamp: serverTimestamp(),
+      });
+      if (approvalStatus === 'pending') {
+        batch.set(doc(sellerADb, `notifications/notif_${productId}`), {
+          notificationId: `notif_${productId}`,
+          recipientUid: null,
+          recipientRole: 'admin',
+          shopId: 'shopA',
+          title: 'New Product Pending Approval',
+          body: 'India Gate Basmati Rice (1 kg) awaits moderation.',
+          type: 'approval',
+          relatedId: productId,
+          isRead: false,
+          createdAt: serverTimestamp(),
+        });
+      }
+      return batch;
+    };
+
+    // 1. WITHOUT settings/ui_controls existing:
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'settings/ui_controls'));
+    });
+    const missingUiSnap = await assertSucceeds(getDoc(doc(sellerADb, 'settings/ui_controls')));
+    expect(missingUiSnap.exists()).toBe(false);
+
+    // Seller cannot self-approve when settings/ui_controls is absent.
+    await assertFails(buildSaveProductBatch('prodNoUiApproved', 'approved').commit());
+
+    // Seller creates pending product with full saveProduct() batch + media check/create.
+    await assertSucceeds(buildSaveProductBatch('prodNoUiPending', 'pending').commit());
+    const mediaCheckSnap = await assertSucceeds(
+      getDoc(doc(sellerADb, 'media/prod_prodNoUiPending_0')),
+    );
+    expect(mediaCheckSnap.exists()).toBe(false);
+    await assertSucceeds(
+      setDoc(doc(sellerADb, 'media/prod_prodNoUiPending_0'), {
+        mediaId: 'prod_prodNoUiPending_0',
+        shopId: 'shopA',
+        targetType: 'product_photo',
+        targetId: 'prodNoUiPending',
+        fullDataUri: 'data:image/jpeg;base64,' + 'A'.repeat(120),
+        thumbDataUri: 'data:image/jpeg;base64,' + 'B'.repeat(40),
+        fullBytes: 90,
+        thumbBytes: 30,
+        mimeType: 'image/jpeg',
+        isDeleted: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // 2. WITH settings/ui_controls existing and autoApproveProducts == false:
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'settings/ui_controls'), {
+        configVersion: 1,
+        updatedByUid: 'admin-uid',
+        global: {},
+        customer: {},
+        seller: { autoApproveProducts: false },
+        overrides: {},
+        updatedAt: serverTimestamp(),
+      });
+    });
+    await assertFails(buildSaveProductBatch('prodUiFalseApproved', 'approved').commit());
+    await assertSucceeds(buildSaveProductBatch('prodUiFalsePending', 'pending').commit());
+
+    // 3. WITH settings/ui_controls existing and autoApproveProducts == true:
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'settings/ui_controls'), {
+        configVersion: 2,
+        updatedByUid: 'admin-uid',
+        global: {},
+        customer: {},
+        seller: { autoApproveProducts: true },
+        overrides: {},
+        updatedAt: serverTimestamp(),
+      });
+    });
+    await assertSucceeds(buildSaveProductBatch('prodUiTrueApproved', 'approved').commit());
+  });
+
   test('AuditLogs are append-only, action-validated, and scoped by shopId for sellers', async () => {
     const sellerADb = sellerContext().firestore();
     await assertSucceeds(

@@ -1734,6 +1734,7 @@ class FirestoreProductRepository implements ProductRepository {
         final updateMap = toSave.toUpdateFirestoreMap();
         if (!actorRole.isAdminLevel) {
           updateMap.remove('isFeatured');
+          updateMap.remove('shopPublic');
         }
         batch.update(docRef, updateMap);
       }
@@ -1788,7 +1789,11 @@ class FirestoreProductRepository implements ProductRepository {
       }
 
       await batch.commit();
-      if (!isSellerQuickEdit) {
+      final hadNoPreviousImage =
+          previous == null || previous.imageUrl.trim().isEmpty;
+      final shouldSkipEmptyMediaDelete =
+          hadNoPreviousImage && toSave.imageUrl.trim().isEmpty;
+      if (!isSellerQuickEdit && !shouldSkipEmptyMediaDelete) {
         final imageUnchanged =
             previous != null && previous.imageUrl.trim() == toSave.imageUrl.trim();
         await _mediaSync.syncImage(

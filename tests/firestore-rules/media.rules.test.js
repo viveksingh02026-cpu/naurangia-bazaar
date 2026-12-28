@@ -149,8 +149,12 @@ describe('media/{mediaId} security rules', () => {
     await assertFails(getDoc(doc(anonDb, 'media/prod_p1_0')));
     await assertFails(getDoc(doc(custDb, 'media/prod_p1_0')));
 
-    // Seller A CAN read own media; CANNOT write shopB media or banner targetType.
+    // Seller A CAN read own media and check non-existent media docs; CANNOT write shopB media or banner targetType.
     await assertSucceeds(getDoc(doc(sellerADb, 'media/prod_p1_0')));
+    const missingMediaSnap = await assertSucceeds(getDoc(doc(sellerADb, 'media/prod_nonexistent_0')));
+    expect(missingMediaSnap.exists()).toBe(false);
+    await assertFails(getDoc(doc(anonDb, 'media/prod_nonexistent_0')));
+    await assertFails(getDoc(doc(custDb, 'media/prod_nonexistent_0')));
     await assertFails(
       setDoc(
         doc(sellerADb, 'media/prod_b_0'),

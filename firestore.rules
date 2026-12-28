@@ -1668,7 +1668,7 @@ service cloud.firestore {
           (
             isAssignedShopSeller(request.resource.data.shopId)
             && request.resource.data.isModeratedBlocked == false
-            && request.resource.data.shopPublic == true
+            && request.resource.data.shopPublic == (shopData(request.resource.data.shopId).get('storefrontPaused', false) != true)
             && (
               request.resource.data.approvalStatus == 'pending'
               || (request.resource.data.approvalStatus == 'approved' && isAutoApproveProductsEnabled())
@@ -2314,7 +2314,9 @@ service cloud.firestore {
     match /media/{mediaId} {
       // Admin and assigned shop seller can read; public reads are intentionally disabled
       // because customers will load converted static images from Cloudflare Pages.
-      allow get: if isAdmin() || (resource != null && isAssignedShopSeller(resource.data.shopId));
+      allow get: if isAdmin()
+        || (resource != null && isAssignedShopSeller(resource.data.shopId))
+        || (resource == null && userExists() && isAssignedShopSeller(userData().get('shopId', '')));
       allow list: if isAdmin() || isAssignedShopSeller(resource.data.shopId);
       allow create: if request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
