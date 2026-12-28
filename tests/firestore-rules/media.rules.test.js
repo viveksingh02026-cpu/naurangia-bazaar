@@ -108,6 +108,24 @@ beforeEach(async () => {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    await setDoc(doc(db, 'products/p1'), {
+      productId: 'p1',
+      shopId: 'shopA',
+      name: 'Sugar',
+      brand: 'Dhampur',
+      categoryId: 'cat-grocery',
+      price: 45,
+      quantity: 1,
+      unit: 'kg',
+      stockStatus: 'in_stock',
+      imageUrl: '',
+      isActive: true,
+      isModeratedBlocked: false,
+      shopPublic: true,
+      approvalStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
   });
 });
 

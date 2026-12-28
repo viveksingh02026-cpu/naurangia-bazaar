@@ -1735,6 +1735,7 @@ service cloud.firestore {
           'mimeType', 'isDeleted', 'createdAt', 'updatedAt'
         ])
         && data.mediaId == mediaId
+        && data.mediaId.matches('^[A-Za-z0-9_-]{1,128}$')
         && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128
         && data.targetType in ['shop_logo', 'shop_poster', 'product_photo', 'banner', 'feed']
         && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
@@ -1754,6 +1755,15 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function sellerOwnsMediaTarget(data) {
+      return (data.targetType in ['shop_logo', 'shop_poster'] && data.targetId == data.shopId)
+        || (
+          data.targetType == 'product_photo'
+          && productExists(data.targetId)
+          && productData(data.targetId).shopId == data.shopId
+        );
+    }
+
     match /media/{mediaId} {
       // Admin and assigned shop seller can read; public reads are intentionally disabled
       // because customers will load converted static images from Cloudflare Pages.
@@ -1765,12 +1775,12 @@ service cloud.firestore {
         && (
           isAdmin()
           || (
-            request.resource.data.targetType in ['shop_logo', 'shop_poster', 'product_photo']
-            && isAssignedShopSeller(request.resource.data.shopId)
+            isAssignedShopSeller(request.resource.data.shopId)
+            && sellerOwnsMediaTarget(request.resource.data)
           )
         );
       allow update: if request.resource.data.updatedAt == request.time
-        && areImmutableFieldsUnchanged(['mediaId', 'shopId', 'createdAt'])
+        && areImmutableFieldsUnchanged(['mediaId', 'shopId', 'targetType', 'targetId', 'createdAt'])
         && isValidMediaAsset(request.resource.data, mediaId)
         && (
           isAdmin()
