@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
+import 'package:naurangia_bazaar/core/services/media_sync_service.dart';
 import 'package:naurangia_bazaar/core/utils/firestore_error_logger.dart';
 
 class FirebaseAuthRepository implements AuthRepository {
@@ -834,11 +835,15 @@ class FirestoreShopRepository implements ShopRepository {
   FirestoreShopRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    MediaSyncService? mediaSync,
   })  : _firestore = firestore ?? AppConfig.getFirestore(),
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _mediaSync = mediaSync ??
+            MediaSyncService(firestore: firestore ?? AppConfig.getFirestore());
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final MediaSyncService _mediaSync;
 
   CollectionReference<Map<String, dynamic>> get _shops =>
       _firestore.collection('shops');
@@ -983,6 +988,7 @@ class FirestoreShopRepository implements ShopRepository {
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
+      await _syncShopMedia(toSave);
       return docRef.id;
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
@@ -1055,6 +1061,7 @@ class FirestoreShopRepository implements ShopRepository {
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
+      await _syncShopMedia(shop);
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,
@@ -1089,6 +1096,7 @@ class FirestoreShopRepository implements ShopRepository {
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
+      await _syncShopMedia(shop);
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,
@@ -1097,6 +1105,23 @@ class FirestoreShopRepository implements ShopRepository {
         auth: _auth,
       );
     }
+  }
+
+  Future<void> _syncShopMedia(Shop shop) async {
+    await _mediaSync.syncImage(
+      mediaId: MediaSyncService.shopLogoMediaId(shop.shopId),
+      shopId: shop.shopId,
+      targetType: 'shop_logo',
+      targetId: shop.shopId,
+      imageValue: shop.imageUrl,
+    );
+    await _mediaSync.syncImage(
+      mediaId: MediaSyncService.shopPosterMediaId(shop.shopId),
+      shopId: shop.shopId,
+      targetType: 'shop_poster',
+      targetId: shop.shopId,
+      imageValue: shop.posterUrl,
+    );
   }
 
   @override
@@ -1315,11 +1340,15 @@ class FirestoreProductRepository implements ProductRepository {
   FirestoreProductRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    MediaSyncService? mediaSync,
   })  : _firestore = firestore ?? AppConfig.getFirestore(),
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _mediaSync = mediaSync ??
+            MediaSyncService(firestore: firestore ?? AppConfig.getFirestore());
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final MediaSyncService _mediaSync;
 
   CollectionReference<Map<String, dynamic>> get _products =>
       _firestore.collection('products');
@@ -1547,6 +1576,18 @@ class FirestoreProductRepository implements ProductRepository {
       }
 
       await batch.commit();
+      if (!isSellerQuickEdit) {
+        final imageUnchanged =
+            previous != null && previous.imageUrl.trim() == toSave.imageUrl.trim();
+        await _mediaSync.syncImage(
+          mediaId: MediaSyncService.productPhotoMediaId(docRef.id, 0),
+          shopId: toSave.shopId,
+          targetType: 'product_photo',
+          targetId: docRef.id,
+          imageValue: toSave.imageUrl,
+          skipIfUnchangedAndExists: imageUnchanged,
+        );
+      }
       return docRef.id;
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(

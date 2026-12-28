@@ -65,14 +65,20 @@ export function serializePublicArea(docId, data = {}) {
 /**
  * Strict public-only shop serializer (NO sellerUid, email, verificationDocs, upiId/upiQrUrl).
  */
-export function serializePublicShop(docId, data = {}) {
+export function serializePublicShop(docId, data = {}, knownMediaIds = null) {
   const shopId = String(data.shopId || docId || '').trim();
   if (!isSafeId(shopId)) return null;
   if (data.isDeleted === true || data.isActive !== true || data.isApproved !== true) {
     return null;
   }
-  const photoMediaId = isSafeId(data.photoMediaId) ? data.photoMediaId : null;
-  const posterMediaId = isSafeId(data.posterMediaId) ? data.posterMediaId : null;
+  const inferredLogoId = `shop_${shopId}_logo`;
+  const inferredPosterId = `shop_${shopId}_poster`;
+  const photoMediaId = isSafeId(data.photoMediaId)
+    ? data.photoMediaId
+    : (knownMediaIds?.has(inferredLogoId) ? inferredLogoId : null);
+  const posterMediaId = isSafeId(data.posterMediaId)
+    ? data.posterMediaId
+    : (knownMediaIds?.has(inferredPosterId) ? inferredPosterId : null);
   const imageUrl = typeof data.imageUrl === 'string' && data.imageUrl.startsWith('https://')
     ? data.imageUrl.trim()
     : '';
@@ -109,7 +115,7 @@ export function serializePublicShop(docId, data = {}) {
 /**
  * Strict public-only product serializer (NO internal moderation/AI/seller fields).
  */
-export function serializePublicProduct(docId, data = {}) {
+export function serializePublicProduct(docId, data = {}, knownMediaIds = null) {
   const productId = String(data.productId || docId || '').trim();
   const shopId = String(data.shopId || '').trim();
   if (!isSafeId(productId) || !isSafeId(shopId)) return null;
@@ -122,7 +128,10 @@ export function serializePublicProduct(docId, data = {}) {
     return null;
   }
 
-  const photoMediaId = isSafeId(data.photoMediaId) ? data.photoMediaId : null;
+  const inferredMediaId = `prod_${productId}_0`;
+  const photoMediaId = isSafeId(data.photoMediaId)
+    ? data.photoMediaId
+    : (knownMediaIds?.has(inferredMediaId) ? inferredMediaId : null);
   const imageUrl = typeof data.imageUrl === 'string' && data.imageUrl.startsWith('https://')
     ? data.imageUrl.trim()
     : '';
@@ -145,6 +154,43 @@ export function serializePublicProduct(docId, data = {}) {
     photoUrl: photoMediaId ? `/images/full/${photoMediaId}.jpg` : imageUrl,
     thumbUrl: photoMediaId ? `/images/thumb/${photoMediaId}.jpg` : imageUrl,
     photoMediaId,
+    updatedAt: toIsoString(data.updatedAt),
+  };
+}
+
+/**
+ * Strict public-only promotional banner serializer.
+ */
+export function serializePublicBanner(docId, data = {}, knownMediaIds = null) {
+  const bannerId = String(data.bannerId || docId || '').trim();
+  if (!isSafeId(bannerId)) return null;
+  if (data.isDeleted === true || data.isActive !== true) return null;
+
+  const inferredMediaId = `banner_${bannerId}_0`;
+  const photoMediaId = isSafeId(data.photoMediaId)
+    ? data.photoMediaId
+    : (knownMediaIds?.has(inferredMediaId) ? inferredMediaId : null);
+  const imageUrl = typeof data.imageUrl === 'string' && data.imageUrl.startsWith('https://')
+    ? data.imageUrl.trim()
+    : '';
+
+  return {
+    bannerId,
+    title: String(data.title || '').trim(),
+    titleHi: String(data.titleHi || '').trim(),
+    subtitle: String(data.subtitle || '').trim(),
+    subtitleHi: String(data.subtitleHi || '').trim(),
+    badgeText: String(data.badgeText || '').trim(),
+    imageUrl: photoMediaId ? `/images/full/${photoMediaId}.jpg` : imageUrl,
+    thumbUrl: photoMediaId ? `/images/thumb/${photoMediaId}.jpg` : imageUrl,
+    photoMediaId,
+    targetType: String(data.targetType || 'none').trim(),
+    targetId: String(data.targetId || '').trim(),
+    targetLabel: String(data.targetLabel || '').trim(),
+    sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0,
+    isActive: true,
+    startDate: toIsoString(data.startDate),
+    endDate: toIsoString(data.endDate),
     updatedAt: toIsoString(data.updatedAt),
   };
 }
@@ -202,7 +248,7 @@ function removeFileIfExists(filePath) {
   return false;
 }
 
-export function collectActiveMediaIds(shopsMap, productsMap) {
+export function collectActiveMediaIds(shopsMap, productsMap, bannersMap = {}) {
   const active = new Set();
   const extractFromUrl = (url) => {
     if (typeof url !== 'string') return;
@@ -221,6 +267,11 @@ export function collectActiveMediaIds(shopsMap, productsMap) {
     extractFromUrl(prod.photoUrl);
     extractFromUrl(prod.thumbUrl);
   }
+  for (const banner of Object.values(bannersMap)) {
+    if (isSafeId(banner.photoMediaId)) active.add(banner.photoMediaId);
+    extractFromUrl(banner.imageUrl);
+    extractFromUrl(banner.thumbUrl);
+  }
   return active;
 }
 
@@ -236,6 +287,7 @@ export function applyDeltaAndWriteDist({
   deltaAreas = [],
   deltaShops = [],
   deltaProducts = [],
+  deltaBanners = [],
   deltaMedia = [],
   reconcile = false,
   mediaCursor = null,
@@ -256,8 +308,53 @@ export function applyDeltaAndWriteDist({
   const areasMap = reconcile ? {} : { ...(prevState.areas || {}) };
   const shopsMap = reconcile ? {} : { ...(prevState.shops || {}) };
   const productsMap = reconcile ? {} : { ...(prevState.products || {}) };
+  const bannersMap = reconcile ? {} : { ...(prevState.banners || {}) };
 
-  // 1. Apply areas delta.
+  let filesChanged = 0;
+
+  // Track known media IDs (existing on disk + deltaMedia) so deterministic IDs
+  // from app-created shops/products/banners resolve cleanly.
+  const knownMediaIds = new Set();
+  for (const dir of [fullImgDir, thumbImgDir]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir)) {
+      if (file.endsWith('.jpg')) {
+        knownMediaIds.add(file.slice(0, -4));
+      }
+    }
+  }
+
+  // 1. Apply media delta first (skipped on weekly reconcile — ZERO media blob reads!).
+  if (!reconcile) {
+    for (const rec of deltaMedia) {
+      const id = rec.data?.mediaId || rec.id;
+      if (!isSafeId(id)) continue;
+      const fullPath = path.join(fullImgDir, `${id}.jpg`);
+      const thumbPath = path.join(thumbImgDir, `${id}.jpg`);
+      if (rec.data?.isDeleted === true) {
+        knownMediaIds.delete(id);
+        if (removeFileIfExists(fullPath)) filesChanged += 1;
+        if (removeFileIfExists(thumbPath)) filesChanged += 1;
+        continue;
+      }
+      const fullBuf = parseJpegDataUri(rec.data?.fullDataUri);
+      const thumbBuf = parseJpegDataUri(rec.data?.thumbDataUri);
+      let wroteMedia = false;
+      if (fullBuf && fullBuf.length <= 100 * 1024) {
+        if (writeFileIfChanged(fullPath, fullBuf)) filesChanged += 1;
+        wroteMedia = true;
+      }
+      if (thumbBuf && thumbBuf.length <= 10 * 1024) {
+        if (writeFileIfChanged(thumbPath, thumbBuf)) filesChanged += 1;
+        wroteMedia = true;
+      }
+      if (wroteMedia) {
+        knownMediaIds.add(id);
+      }
+    }
+  }
+
+  // 2. Apply areas delta.
   for (const rec of deltaAreas) {
     const id = rec.data?.areaId || rec.id;
     if (!isSafeId(id)) continue;
@@ -269,11 +366,11 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 2. Apply shops delta.
+  // 3. Apply shops delta.
   for (const rec of deltaShops) {
     const id = rec.data?.shopId || rec.id;
     if (!isSafeId(id)) continue;
-    const pub = serializePublicShop(id, rec.data);
+    const pub = serializePublicShop(id, rec.data, knownMediaIds);
     if (pub) {
       shopsMap[id] = pub;
     } else {
@@ -281,11 +378,11 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 3. Apply products delta.
+  // 4. Apply products delta.
   for (const rec of deltaProducts) {
     const id = rec.data?.productId || rec.id;
     if (!isSafeId(id)) continue;
-    const pub = serializePublicProduct(id, rec.data);
+    const pub = serializePublicProduct(id, rec.data, knownMediaIds);
     if (pub) {
       productsMap[id] = pub;
     } else {
@@ -293,45 +390,62 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  let filesChanged = 0;
-
-  // 4. Apply media delta (skipped on weekly reconcile — ZERO media blob reads!).
-  if (!reconcile) {
-    for (const rec of deltaMedia) {
-      const id = rec.data?.mediaId || rec.id;
-      if (!isSafeId(id)) continue;
-      const fullPath = path.join(fullImgDir, `${id}.jpg`);
-      const thumbPath = path.join(thumbImgDir, `${id}.jpg`);
-      if (rec.data?.isDeleted === true) {
-        if (removeFileIfExists(fullPath)) filesChanged += 1;
-        if (removeFileIfExists(thumbPath)) filesChanged += 1;
-        continue;
-      }
-      const fullBuf = parseJpegDataUri(rec.data?.fullDataUri);
-      const thumbBuf = parseJpegDataUri(rec.data?.thumbDataUri);
-      if (fullBuf && fullBuf.length <= 100 * 1024) {
-        if (writeFileIfChanged(fullPath, fullBuf)) filesChanged += 1;
-      }
-      if (thumbBuf && thumbBuf.length <= 10 * 1024) {
-        if (writeFileIfChanged(thumbPath, thumbBuf)) filesChanged += 1;
-      }
+  // 5. Apply banners delta.
+  for (const rec of deltaBanners) {
+    const id = rec.data?.bannerId || rec.id;
+    if (!isSafeId(id)) continue;
+    const pub = serializePublicBanner(id, rec.data, knownMediaIds);
+    if (pub) {
+      bannersMap[id] = pub;
+    } else {
+      delete bannersMap[id];
     }
   }
 
-  // 5. Remove products belonging to shops that are no longer active/approved.
+  // Refresh media references for existing maps in case media batch completed after metadata.
+  for (const shop of Object.values(shopsMap)) {
+    const logoId = `shop_${shop.shopId}_logo`;
+    if (!shop.photoMediaId && knownMediaIds.has(logoId)) {
+      shop.photoMediaId = logoId;
+      shop.photoUrl = `/images/full/${logoId}.jpg`;
+      shop.thumbUrl = `/images/thumb/${logoId}.jpg`;
+    }
+    const posterId = `shop_${shop.shopId}_poster`;
+    if (!shop.posterMediaId && knownMediaIds.has(posterId)) {
+      shop.posterMediaId = posterId;
+      shop.posterUrl = `/images/full/${posterId}.jpg`;
+    }
+  }
+  for (const prod of Object.values(productsMap)) {
+    const prodMediaId = `prod_${prod.productId}_0`;
+    if (!prod.photoMediaId && knownMediaIds.has(prodMediaId)) {
+      prod.photoMediaId = prodMediaId;
+      prod.photoUrl = `/images/full/${prodMediaId}.jpg`;
+      prod.thumbUrl = `/images/thumb/${prodMediaId}.jpg`;
+    }
+  }
+  for (const banner of Object.values(bannersMap)) {
+    const bannerMediaId = `banner_${banner.bannerId}_0`;
+    if (!banner.photoMediaId && knownMediaIds.has(bannerMediaId)) {
+      banner.photoMediaId = bannerMediaId;
+      banner.imageUrl = `/images/full/${bannerMediaId}.jpg`;
+      banner.thumbUrl = `/images/thumb/${bannerMediaId}.jpg`;
+    }
+  }
+
+  // 6. Remove products belonging to shops that are no longer active/approved.
   for (const [productId, prod] of Object.entries(productsMap)) {
     if (!shopsMap[prod.shopId]) {
       delete productsMap[productId];
     }
   }
 
-  // 6. On weekly reconcile, delete orphaned image files ONLY when explicitly enabled
-  // AND at least one active media reference exists (prevents wiping all CDN images in Phase 1
-  // before `photoMediaId`/`posterMediaId` fields are populated on shops/products).
+  // 7. On weekly reconcile, delete orphaned image files ONLY when explicitly enabled
+  // AND at least one active media reference exists.
   let orphanedRemoved = 0;
   const allowOrphanPrune = process.env.ENABLE_ORPHAN_PRUNE === 'true';
   if (reconcile && allowOrphanPrune) {
-    const activeMedia = collectActiveMediaIds(shopsMap, productsMap);
+    const activeMedia = collectActiveMediaIds(shopsMap, productsMap, bannersMap);
     if (activeMedia.size > 0) {
       for (const dir of [fullImgDir, thumbImgDir]) {
         if (!fs.existsSync(dir)) continue;
@@ -410,10 +524,23 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 10. Write manifest.json ONLY if content files changed.
+  // 10. Write banners.json.
+  const sortedBanners = Object.values(bannersMap).sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title),
+  );
+  if (writeJsonIfChanged(path.join(dataDir, 'banners.json'), { banners: sortedBanners })) {
+    filesChanged += 1;
+  }
+
+  // 11. Write manifest.json ONLY if content files changed.
   const contentHash = crypto
     .createHash('sha256')
-    .update(JSON.stringify({ areas: sortedAreas, shops: Object.keys(shopsMap).sort(), products: Object.keys(productsMap).sort() }))
+    .update(JSON.stringify({
+      areas: sortedAreas,
+      shops: Object.keys(shopsMap).sort(),
+      products: Object.keys(productsMap).sort(),
+      banners: sortedBanners.map((b) => b.bannerId),
+    }))
     .update(String(filesChanged))
     .digest('hex')
     .slice(0, 12);
@@ -425,6 +552,7 @@ export function applyDeltaAndWriteDist({
       areasCount: sortedAreas.length,
       shopsCount: Object.keys(shopsMap).length,
       productsCount: Object.keys(productsMap).length,
+      bannersCount: sortedBanners.length,
     });
     if (filesChanged === 0) filesChanged = 1;
   }
@@ -444,6 +572,7 @@ export function applyDeltaAndWriteDist({
     areas: areasMap,
     shops: shopsMap,
     products: productsMap,
+    banners: bannersMap,
   };
   ensureDir(stateDir);
   fs.writeFileSync(
@@ -459,6 +588,7 @@ export function applyDeltaAndWriteDist({
     areasCount: sortedAreas.length,
     shopsCount: Object.keys(shopsMap).length,
     productsCount: Object.keys(productsMap).length,
+    bannersCount: sortedBanners.length,
     mediaComplete,
     nextState,
   };
@@ -631,6 +761,7 @@ async function runCli() {
     areas: {},
     shops: {},
     products: {},
+    banners: {},
   });
 
   // If a previous deploy failed, retry deploying the already-staged dist/ with 0 Firestore reads!
@@ -674,6 +805,7 @@ async function runCli() {
   let areasDocs = [];
   let shopsDocs = [];
   let productsDocs = [];
+  let bannersDocs = [];
   if (!prevState.mediaCursor || reconcile) {
     const areasRes = await fetchCollectionWithBudget({
       db,
@@ -704,6 +836,16 @@ async function runCli() {
     });
     totalReadUnits += productsRes.readUnits;
     productsDocs = productsRes.docs;
+
+    const bannersRes = await fetchCollectionWithBudget({
+      db,
+      name: 'banners',
+      sinceDate,
+      reconcile,
+      remainingBudget: maxReadUnits - totalReadUnits,
+    });
+    totalReadUnits += bannersRes.readUnits;
+    bannersDocs = bannersRes.docs;
   } else {
     console.log(`Resuming batched media sync from cursor=${prevState.mediaCursor.docId} (skipping metadata re-reads).`);
   }
@@ -728,7 +870,8 @@ async function runCli() {
     console.log('[query] media: SKIPPED on weekly reconcile (0 read units; orphan cleanup runs locally).');
   }
 
-  const totalDeltaDocs = areasDocs.length + shopsDocs.length + productsDocs.length + mediaDocs.length;
+  const totalDeltaDocs =
+    areasDocs.length + shopsDocs.length + productsDocs.length + bannersDocs.length + mediaDocs.length;
   console.log(
     `Total estimated read units: ${totalReadUnits} / ${maxReadUnits} ` +
       `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete})`,
@@ -749,6 +892,7 @@ async function runCli() {
     deltaAreas: areasDocs,
     deltaShops: shopsDocs,
     deltaProducts: productsDocs,
+    deltaBanners: bannersDocs,
     deltaMedia: mediaDocs,
     reconcile,
     mediaCursor,
@@ -759,7 +903,7 @@ async function runCli() {
   console.log(
     `Build summary: changed=${result.changed}, filesChanged=${result.filesChanged}, ` +
       `orphanedRemoved=${result.orphanedRemoved}, areas=${result.areasCount}, ` +
-      `shops=${result.shopsCount}, products=${result.productsCount}, mediaComplete=${result.mediaComplete}`,
+      `shops=${result.shopsCount}, products=${result.productsCount}, banners=${result.bannersCount}, mediaComplete=${result.mediaComplete}`,
   );
   writeGithubOutput('has_changes', result.changed ? 'true' : 'false');
   writeGithubOutput('est_read_units', String(totalReadUnits));

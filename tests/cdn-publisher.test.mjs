@@ -238,3 +238,57 @@ test('600-photo initial publish completes cleanly in resumable batches of 200 un
   assert.equal(r.nextState.pendingDeploy, true);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
+
+test('publishes banners.json with banner images and infers deterministic mediaIds without photoMediaId field', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-cdn-banners-'));
+  try {
+    const outDir = path.join(tmp, 'dist');
+    const stateDir = path.join(tmp, 'state');
+    const fakeFull = 'data:image/jpeg;base64,' + Buffer.from('FULLJPEG').toString('base64');
+    const fakeThumb = 'data:image/jpeg;base64,' + Buffer.from('THMB').toString('base64');
+
+    const res = applyDeltaAndWriteDist({
+      outDir,
+      stateDir,
+      prevState: { lastSyncAt: null, areas: {}, shops: {}, products: {}, banners: {} },
+      deltaAreas: [
+        { id: 'naurangia', data: { areaId: 'naurangia', nameEn: 'Naurangia', isActive: true, sortOrder: 1 } },
+      ],
+      deltaShops: [
+        // No photoMediaId field stored on shop doc — inferred via deterministic shop_<id>_logo!
+        { id: 'shop_1', data: { shopId: 'shop_1', areaId: 'naurangia', name: 'Verma Kirana', isApproved: true, isActive: true } },
+      ],
+      deltaProducts: [
+        // No photoMediaId field stored on product doc — inferred via deterministic prod_<id>_0!
+        { id: 'prod_1', data: { productId: 'prod_1', shopId: 'shop_1', name: 'Sugar', price: 45, isActive: true, isModeratedBlocked: false, approvalStatus: 'approved' } },
+      ],
+      deltaBanners: [
+        { id: 'ban_1', data: { bannerId: 'ban_1', title: 'Diwali Sale', badgeText: 'NEW', targetType: 'shop', targetId: 'shop_1', sortOrder: 1, isActive: true } },
+        { id: 'ban_off', data: { bannerId: 'ban_off', title: 'Hidden', isActive: false } },
+      ],
+      deltaMedia: [
+        { id: 'shop_shop_1_logo', data: { mediaId: 'shop_shop_1_logo', fullDataUri: fakeFull, thumbDataUri: fakeThumb, isDeleted: false } },
+        { id: 'prod_prod_1_0', data: { mediaId: 'prod_prod_1_0', fullDataUri: fakeFull, thumbDataUri: fakeThumb, isDeleted: false } },
+        { id: 'banner_ban_1_0', data: { mediaId: 'banner_ban_1_0', fullDataUri: fakeFull, thumbDataUri: fakeThumb, isDeleted: false } },
+      ],
+      runStartedAtIso: '2026-12-28T11:00:00.000Z',
+    });
+
+    assert.equal(res.bannersCount, 1);
+    const bannersJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/banners.json'), 'utf8'));
+    assert.equal(bannersJson.banners.length, 1);
+    assert.equal(bannersJson.banners[0].bannerId, 'ban_1');
+    assert.equal(bannersJson.banners[0].imageUrl, '/images/full/banner_ban_1_0.jpg');
+    assert.equal(bannersJson.banners[0].thumbUrl, '/images/thumb/banner_ban_1_0.jpg');
+
+    const areaShops = JSON.parse(fs.readFileSync(path.join(outDir, 'data/areas/naurangia.json'), 'utf8'));
+    assert.equal(areaShops.shops[0].thumbUrl, '/images/thumb/shop_shop_1_logo.jpg');
+    const catalog = JSON.parse(fs.readFileSync(path.join(outDir, 'data/catalogs/shop_1.json'), 'utf8'));
+    assert.equal(catalog.products[0].thumbUrl, '/images/thumb/prod_prod_1_0.jpg');
+
+    assert.equal(fs.existsSync(path.join(outDir, 'images/full/banner_ban_1_0.jpg')), true);
+    assert.equal(fs.existsSync(path.join(outDir, 'images/thumb/banner_ban_1_0.jpg')), true);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

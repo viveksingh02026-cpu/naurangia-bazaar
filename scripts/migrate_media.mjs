@@ -163,9 +163,24 @@ async function main() {
     }
   }
 
+  const bannersSnap = await db.collection('banners').get();
+  for (const docSnap of bannersSnap.docs) {
+    const data = docSnap.data() || {};
+    const bannerId = data.bannerId || docSnap.id;
+    const parsed = parseDataUri(data.imageUrl);
+    if (!parsed) continue;
+    candidates.push({
+      mediaId: `banner_${safeId(bannerId)}_0`,
+      shopId: '__admin__',
+      targetType: 'banner',
+      targetId: bannerId,
+      source: parsed,
+    });
+  }
+
   console.log(`Database: ${DATABASE_ID}`);
   console.log(`Mode: ${APPLY ? 'APPLY (copying to media/, NOT deleting legacy data)' : 'DRY-RUN (read-only)'}`);
-  console.log(`Scanned shops: ${shopsSnap.size}, products: ${productsSnap.size}`);
+  console.log(`Scanned shops: ${shopsSnap.size}, products: ${productsSnap.size}, banners: ${bannersSnap.size}`);
   console.log(`Base64 media candidates found: ${candidates.length}`);
 
   let migrated = 0;

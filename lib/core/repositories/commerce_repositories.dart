@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
+import 'package:naurangia_bazaar/core/services/media_sync_service.dart';
 import 'package:naurangia_bazaar/core/utils/firestore_error_logger.dart';
 
 class FirestoreAreaRepository implements AreaRepository {
@@ -170,11 +171,15 @@ class FirestoreBannerRepository implements BannerRepository {
   FirestoreBannerRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    MediaSyncService? mediaSync,
   })  : _firestore = firestore ?? AppConfig.getFirestore(),
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _mediaSync = mediaSync ??
+            MediaSyncService(firestore: firestore ?? AppConfig.getFirestore());
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final MediaSyncService _mediaSync;
 
   CollectionReference<Map<String, dynamic>> get _banners =>
       _firestore.collection('banners');
@@ -266,6 +271,13 @@ class FirestoreBannerRepository implements BannerRepository {
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
+      await _mediaSync.syncImage(
+        mediaId: MediaSyncService.bannerPhotoMediaId(docRef.id, 0),
+        shopId: '__admin__',
+        targetType: 'banner',
+        targetId: docRef.id,
+        imageValue: toSave.imageUrl,
+      );
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,
@@ -298,6 +310,9 @@ class FirestoreBannerRepository implements BannerRepository {
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
+      await _mediaSync.softDelete(
+        MediaSyncService.bannerPhotoMediaId(banner.bannerId, 0),
+      );
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,

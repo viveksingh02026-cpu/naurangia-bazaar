@@ -202,11 +202,23 @@ describe('media/{mediaId} security rules', () => {
     );
     await assertFails(deleteDoc(doc(sellerADb, 'media/prod_p1_0')));
 
-    // Admin can create banner media for any shop.
+    // Admin can create banner media with __admin__ shopId and shop_logo/shop_poster media.
     await assertSucceeds(
       setDoc(
         doc(adminDb, 'media/banner_1'),
-        validMedia({ mediaId: 'banner_1', shopId: 'shopB', targetType: 'banner', targetId: 'b1' }),
+        validMedia({ mediaId: 'banner_1', shopId: '__admin__', targetType: 'banner', targetId: 'b1' }),
+      ),
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(adminDb, 'media/shop_shopA_logo'),
+        validMedia({ mediaId: 'shop_shopA_logo', shopId: 'shopA', targetType: 'shop_logo', targetId: 'shopA' }),
+      ),
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(adminDb, 'media/shop_shopA_poster'),
+        validMedia({ mediaId: 'shop_shopA_poster', shopId: 'shopA', targetType: 'shop_poster', targetId: 'shopA' }),
       ),
     );
 

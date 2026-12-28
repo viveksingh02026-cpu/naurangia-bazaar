@@ -255,6 +255,91 @@ class CdnProductSummary {
   }
 }
 
+class CdnBannerSummary {
+  const CdnBannerSummary({
+    required this.bannerId,
+    required this.title,
+    this.titleHi = '',
+    this.subtitle = '',
+    this.subtitleHi = '',
+    this.badgeText = '',
+    this.imageUrl = '',
+    this.thumbUrl = '',
+    this.targetType = 'none',
+    this.targetId = '',
+    this.targetLabel = '',
+    this.sortOrder = 0,
+    this.isActive = true,
+    this.startDate,
+    this.endDate,
+    this.updatedAt,
+  });
+
+  final String bannerId;
+  final String title;
+  final String titleHi;
+  final String subtitle;
+  final String subtitleHi;
+  final String badgeText;
+  final String imageUrl;
+  final String thumbUrl;
+  final String targetType;
+  final String targetId;
+  final String targetLabel;
+  final int sortOrder;
+  final bool isActive;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final DateTime? updatedAt;
+
+  factory CdnBannerSummary.fromJson(Map<String, dynamic> map) {
+    final rawStart = map['startDate'] as String?;
+    final rawEnd = map['endDate'] as String?;
+    final rawUpdated = map['updatedAt'] as String?;
+    return CdnBannerSummary(
+      bannerId: (map['bannerId'] as String? ?? '').trim(),
+      title: (map['title'] as String? ?? '').trim(),
+      titleHi: (map['titleHi'] as String? ?? '').trim(),
+      subtitle: (map['subtitle'] as String? ?? '').trim(),
+      subtitleHi: (map['subtitleHi'] as String? ?? '').trim(),
+      badgeText: (map['badgeText'] as String? ?? '').trim(),
+      imageUrl: (map['imageUrl'] as String? ?? '').trim(),
+      thumbUrl: (map['thumbUrl'] as String? ?? '').trim(),
+      targetType: (map['targetType'] as String? ?? 'none').trim(),
+      targetId: (map['targetId'] as String? ?? '').trim(),
+      targetLabel: (map['targetLabel'] as String? ?? '').trim(),
+      sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
+      isActive: map['isActive'] as bool? ?? true,
+      startDate: rawStart != null ? DateTime.tryParse(rawStart) : null,
+      endDate: rawEnd != null ? DateTime.tryParse(rawEnd) : null,
+      updatedAt: rawUpdated != null ? DateTime.tryParse(rawUpdated) : null,
+    );
+  }
+
+  AdBanner toAdBanner(CdnCatalogRepository cdn) {
+    final resolvedImage = cdn.resolveUrl(
+      imageUrl.isNotEmpty ? imageUrl : thumbUrl,
+    );
+    return AdBanner(
+      bannerId: bannerId,
+      title: title,
+      titleHi: titleHi,
+      subtitle: subtitle,
+      subtitleHi: subtitleHi,
+      badgeText: badgeText,
+      imageUrl: resolvedImage,
+      targetType: BannerTargetType.fromString(targetType),
+      targetId: targetId,
+      targetLabel: targetLabel,
+      sortOrder: sortOrder,
+      isActive: isActive,
+      startDate: startDate,
+      endDate: endDate,
+      updatedAt: updatedAt,
+    );
+  }
+}
+
 /// Offline-first static JSON repository reading from Cloudflare Pages.
 ///
 /// Zero Firestore reads on the customer path:
@@ -285,6 +370,7 @@ class CdnCatalogRepository {
   final DateTime Function() _now;
 
   static const String _keyAreasList = 'nb_cdn_areas_list_v1';
+  static const String _keyBanners = 'nb_cdn_banners_v1';
   static String _keyAreaShops(String areaId) => 'nb_cdn_area_${areaId}_v1';
   static String _keyCatalog(String shopId) => 'nb_cdn_catalog_${shopId}_v1';
 
@@ -310,6 +396,19 @@ class CdnCatalogRepository {
       ttl: _areasTtl,
       forceRefresh: forceRefresh,
       parser: CdnAreaSummary.fromJson,
+    );
+  }
+
+  Future<CdnFetchResult<List<CdnBannerSummary>>> fetchBanners({
+    bool forceRefresh = false,
+  }) {
+    return _fetchCachedJsonList<CdnBannerSummary>(
+      cacheKey: _keyBanners,
+      path: '/data/banners.json',
+      listKey: 'banners',
+      ttl: _catalogsTtl,
+      forceRefresh: forceRefresh,
+      parser: CdnBannerSummary.fromJson,
     );
   }
 

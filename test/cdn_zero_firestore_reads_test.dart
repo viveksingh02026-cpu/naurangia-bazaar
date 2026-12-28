@@ -163,6 +163,24 @@ void main() {
               },
             ],
           });
+        case '/data/banners.json':
+          return jsonUtf8({
+            'banners': [
+              {
+                'bannerId': 'b-1',
+                'title': 'Festive Mega Offer',
+                'titleHi': 'त्योहार महा ऑफर',
+                'subtitle': 'Save on Naurangia essentials',
+                'badgeText': 'OFFER',
+                'imageUrl': '',
+                'thumbUrl': '',
+                'targetType': 'shops',
+                'targetId': '',
+                'sortOrder': 1,
+                'isActive': true,
+              },
+            ],
+          });
         case '/data/areas/naurangia.json':
           return jsonUtf8({
             'areaId': 'naurangia',
@@ -303,12 +321,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 0. First launch without saved area fetches ONLY areas_list.json and prompts user to choose area.
-    expect(requestedPaths, equals(['/data/areas_list.json']));
+    // 0. First launch without saved area fetches ONLY areas_list.json & banners.json and prompts user to choose area.
+    expect(
+      requestedPaths.toSet(),
+      equals({'/data/areas_list.json', '/data/banners.json'}),
+    );
     expect(find.text('Select Area / Village'), findsOneWidget);
     expect(find.text('All Areas'), findsNothing);
     expect(requestedPaths, isNot(contains('/data/areas/naurangia.json')));
     expect(requestedPaths, isNot(contains('/data/areas/baluar.json')));
+
+    // Verify CDN banner renders in Home PageView carousel with 0 Firestore reads.
+    await tester.drag(find.byType(PageView).first, const Offset(-350, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Festive Mega Offer'), findsOneWidget);
 
     // 1. Selecting Naurangia loads ONLY Naurangia shops & products (0 Firestore reads).
     await tester.tap(find.widgetWithText(FilledButton, 'Naurangia'));

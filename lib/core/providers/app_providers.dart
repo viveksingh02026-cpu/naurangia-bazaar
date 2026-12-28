@@ -248,11 +248,17 @@ final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) async* {
   yield* ref.watch(areaRepositoryProvider).watchActiveAreas();
 });
 
-final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) {
+final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) async* {
   if (ref.watch(useCdnCatalogProvider)) {
-    return Stream<List<AdBanner>>.value(const <AdBanner>[]);
+    final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    final res = await cdn.fetchBanners();
+    yield res.data
+        .map((b) => b.toAdBanner(cdn))
+        .where((b) => b.isCurrentlyScheduled())
+        .toList(growable: false);
+    return;
   }
-  return ref.watch(bannerRepositoryProvider).watchActiveBanners();
+  yield* ref.watch(bannerRepositoryProvider).watchActiveBanners();
 });
 
 final publicShopsProvider = StreamProvider<List<Shop>>((ref) async* {
@@ -424,11 +430,11 @@ Future<void> refreshCustomerCatalog(WidgetRef ref) async {
     await ref.read(cdnCatalogRepositoryProvider).invalidateFreshness();
   }
   ref.invalidate(activeAreasProvider);
+  ref.invalidate(activeBannersProvider);
   ref.invalidate(publicShopsProvider);
   ref.invalidate(publicProductsProvider);
   ref.invalidate(activeCategoriesProvider);
   if (!ref.read(useCdnCatalogProvider)) {
-    ref.invalidate(activeBannersProvider);
     ref.invalidate(dailySpotlightProvider);
     ref.invalidate(sellerStoriesProvider);
     ref.invalidate(localUpdatesProvider);
