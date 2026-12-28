@@ -688,10 +688,12 @@ class FakeProductRepository implements ProductRepository {
       _products[idx] = _products[idx].copyWith(
         approvalStatus: status,
         approvalNote: note,
-        isModeratedBlocked: status == ProductApprovalStatus.rejected,
+        isModeratedBlocked: false,
         isActive: status == ProductApprovalStatus.approved
             ? true
-            : _products[idx].isActive,
+            : (status == ProductApprovalStatus.rejected
+                ? false
+                : _products[idx].isActive),
         isFeatured: isFeatured ?? _products[idx].isFeatured,
       );
       _emit();

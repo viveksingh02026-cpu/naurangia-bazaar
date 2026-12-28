@@ -686,6 +686,7 @@ class FirebaseAuthRepository implements AuthRepository {
           });
         }
         updates['shopId'] = normalizedShopId;
+        updates['role'] = UserRole.seller.value;
         batch.update(shopRef, <String, dynamic>{
           'sellerUid': targetUid,
           'updatedAt': FieldValue.serverTimestamp(),
@@ -735,12 +736,27 @@ class FirebaseAuthRepository implements AuthRepository {
     required bool isActive,
   }) async {
     try {
-      final batch = _firestore.batch();
-      batch.update(_users.doc(targetUid), <String, dynamic>{
+      final userRef = _users.doc(targetUid);
+      final updates = <String, dynamic>{
         'role': newRole.value,
         'isActive': isActive,
         'updatedAt': FieldValue.serverTimestamp(),
-      });
+      };
+      if (newRole != UserRole.seller) {
+        updates['shopId'] = null;
+      } else {
+        final existing = await userRef.get();
+        final existingShopId =
+            (existing.data()?['shopId'] as String?)?.trim() ?? '';
+        if (existingShopId.isEmpty) {
+          throw const AuthActionException(
+            'missing-shop',
+            'Assign a shop to this user before changing their role to seller.',
+          );
+        }
+      }
+      final batch = _firestore.batch();
+      batch.update(userRef, updates);
       final logRef = _logs.doc();
       batch.set(
         logRef,
@@ -757,6 +773,7 @@ class FirebaseAuthRepository implements AuthRepository {
       );
       await batch.commit();
     } catch (err) {
+      if (err is AuthActionException) rethrow;
       FirestoreErrorLogger.logAndRethrow(
         err,
         FirestoreOperationType.update,
@@ -1743,8 +1760,8 @@ class FirestoreProductRepository implements ProductRepository {
       final updates = <String, dynamic>{
         'approvalStatus': status.value,
         'approvalNote': note.trim(),
-        'isModeratedBlocked': isRejected,
-        'isActive': isApproved ? true : product.isActive,
+        'isModeratedBlocked': false,
+        'isActive': isApproved ? true : (isRejected ? false : product.isActive),
         'updatedAt': FieldValue.serverTimestamp(),
       };
       if (isFeatured != null) {
@@ -2422,7 +2439,9 @@ class FirestoreBazaarFeedRepository implements BazaarFeedRepository {
           action: isNew ? 'feed_create' : 'feed_update',
           entityType: 'bazaar_feed',
           entityId: docRef.id,
-          shopId: toSave.linkedShopId.isEmpty ? null : toSave.linkedShopId,
+          shopId: toSave.linkedShopId.trim().isEmpty
+              ? null
+              : toSave.linkedShopId.trim(),
           summary: summary.length > 290
               ? '${summary.substring(0, 287)}...'
               : summary,

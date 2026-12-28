@@ -19,7 +19,7 @@ rules_version = '2';
 // - banners/{bannerId}: bannerId, title, titleHi, subtitle, subtitleHi, badgeText, imageUrl, targetType,
 //     targetId, targetLabel, sortOrder, isActive, startDate, endDate, createdAt, updatedAt
 // - orders/{orderId}: orderId, customerUid, customerName, customerPhone, shopId, shopName, deliveryAreaId,
-//     deliveryAreaName, deliveryAddress, deliveryNote, items (<= 50), subtotalAmount, totalSavings, deliveryFee,
+//     deliveryAreaName, deliveryAddress, deliveryNote, items (<= 2; client checkout splits >2-item shop baskets), subtotalAmount, totalSavings, deliveryFee,
 //     totalAmount, status, paymentMethod, paymentStatus, upiTransactionRef, estimatedDeliveryMinutes,
 //     statusHistory (<= 20), createdAt, updatedAt
 // - payments/{paymentId}: paymentId, orderId, customerUid, shopId, amount, method, status,
@@ -154,19 +154,14 @@ service cloud.firestore {
       return url is string
         && url.size() >= 27
         && url.size() <= maxDataUriSize
-        && (
-          url[0:23] == 'data:image/jpeg;base64,'
-          || url[0:23] == 'data:image/webp;base64,'
-          || url[0:22] == 'data:image/png;base64,'
-          || url[0:22] == 'data:image/jpg;base64,'
-        );
+        && url[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$');
     }
 
     function isValidImageValue(url, maxDataUriSize) {
       return url is string
         && (
           url == ''
-          || (url.size() <= 1200 && (url.matches("^https://[^\\s]+$") || url.matches("^http://[^\\s]+$")))
+          || (url.size() <= 1200 && url.matches('^https?://[^\\s]+$'))
           || isValidRasterDataUri(url, maxDataUriSize)
         );
     }
@@ -493,46 +488,46 @@ service cloud.firestore {
         && img.size() <= 140000
         && (
           img == ''
-          || img.matches('^(https?://[^\\s]{1,492}|data:image/(jpeg|jpg|png|webp);base64,.+)$')
+          || img.matches('^https?://[^\\s]{1,492}$')
+          || (img.size() >= 27 && img[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$'))
         );
     }
 
     function isValidOrderItem(it) {
       return it is map
-        && it.size() == 10
         && it.keys().hasOnly([
           'productId', 'productName', 'productNameHi', 'brand', 'unitLabel',
           'quantity', 'unitPrice', 'mrp', 'lineTotal', 'imageUrl'
         ])
-        && it.productId is string && it.productId.size() >= 1
         && it.productName is string && it.productName.size() >= 1 && it.productName.size() <= 140
         && it.productNameHi is string && it.productNameHi.size() <= 140
         && it.brand is string && it.brand.size() <= 80
         && it.unitLabel is string && it.unitLabel.size() <= 40
         && it.quantity is int && it.quantity >= 1 && it.quantity <= 999
         && it.unitPrice is number && it.unitPrice > 0
-        && it.mrp is number && it.mrp >= it.unitPrice
+        && it.mrp is number && it.mrp >= it.unitPrice && it.mrp <= 10000000
         && it.lineTotal is number && it.lineTotal > 0
         && math.abs(it.lineTotal - (it.unitPrice * it.quantity)) <= 0.01
         && isValidOrderImage(it.imageUrl);
     }
 
-    function matchesOrderCatalogProduct(shopId, it, p) {
+    function matchesOrderCatalogProduct(shopId, productId, unitPrice) {
+      let p = get(/databases/$(database)/documents/products/$(productId)).data;
       return p.shopId == shopId
         && p.isActive == true
         && p.isModeratedBlocked == false
         && p.approvalStatus == 'approved'
-        && math.abs(p.price - it.unitPrice) <= 0.01;
+        && math.abs(p.price - unitPrice) <= 0.01;
     }
 
     function isValidOrderItemForShop(shopId, it) {
       return isValidOrderItem(it)
-        && matchesOrderCatalogProduct(shopId, it, productData(it.productId));
+        && productExists(it.productId)
+        && matchesOrderCatalogProduct(shopId, it.productId, it.unitPrice);
     }
 
     function isValidOrderStatusEvent(ev, expectedStatus, expectedUid) {
       return ev is map
-        && ev.size() == 4
         && ev.keys().hasOnly(['status', 'note', 'updatedByUid', 'at'])
         && ev.status == expectedStatus
         && ev.updatedByUid == expectedUid
@@ -540,20 +535,16 @@ service cloud.firestore {
         && ev.at is string && ev.at.size() >= 1 && ev.at.size() <= 40;
     }
 
-    function isValidOrderShopMatch(d, shop) {
+    function isValidOrderShopMatch(shopId, shopName) {
+      let shop = get(/databases/$(database)/documents/shops/$(shopId)).data;
       return shop.isApproved == true
         && shop.isActive == true
-        && d.shopName == shop.name;
+        && shopName == shop.name;
     }
 
     function isValidOrderCreate(orderId) {
       let d = request.resource.data;
-      let items = d.items;
-      let expectedSubtotal = items[0].lineTotal
-        + (items.size() == 2 ? items[1].lineTotal : 0);
-      return isAuthenticated()
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true
-        && d.size() == 23
+      return isActiveAccountUser()
         && d.keys().hasOnly([
           'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
           'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'deliveryNote',
@@ -573,23 +564,23 @@ service cloud.firestore {
         )
         && d.customerName is string && d.customerName.size() >= 1 && d.customerName.size() <= 120
         && d.customerPhone is string && d.customerPhone.size() >= 7 && d.customerPhone.size() <= 20
-        && d.shopId is string
         && d.deliveryAreaId is string && d.deliveryAreaId.size() >= 1 && d.deliveryAreaId.size() <= 80
         && d.deliveryAreaName is string && d.deliveryAreaName.size() >= 1 && d.deliveryAreaName.size() <= 80
         && d.deliveryAddress is string && d.deliveryAddress.size() >= 3 && d.deliveryAddress.size() <= 240
         && d.deliveryNote is string && d.deliveryNote.size() <= 300
-        && items is list && items.size() >= 1 && items.size() <= 2
-        && isValidOrderItemForShop(d.shopId, items[0])
-        && (items.size() < 2 || isValidOrderItemForShop(d.shopId, items[1]))
         && d.subtotalAmount is number && d.subtotalAmount > 0
-        && math.abs(d.subtotalAmount - expectedSubtotal) <= 0.01
-        && d.totalSavings is number && d.totalSavings >= 0
+        && d.totalSavings is number && d.totalSavings >= 0 && d.totalSavings <= 10000000
         && d.totalAmount is number && d.totalAmount > 0
         && math.abs(d.totalAmount - d.subtotalAmount) <= 0.01
         && d.estimatedDeliveryMinutes is int && d.estimatedDeliveryMinutes >= 5 && d.estimatedDeliveryMinutes <= 240
         && d.statusHistory is list && d.statusHistory.size() == 1
         && isValidOrderStatusEvent(d.statusHistory[0], 'placed', request.auth.uid)
-        && isValidOrderShopMatch(d, shopData(d.shopId))
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 2
+        && math.abs(d.subtotalAmount - (d.items[0].lineTotal + (d.items.size() == 2 ? d.items[1].lineTotal : 0))) <= 0.01
+        && shopExists(d.shopId)
+        && isValidOrderShopMatch(d.shopId, d.shopName)
+        && isValidOrderItemForShop(d.shopId, d.items[0])
+        && (d.items.size() < 2 || isValidOrderItemForShop(d.shopId, d.items[1]))
         && existsAfter(/databases/$(database)/documents/payments/$(orderId));
     }
 
@@ -728,7 +719,8 @@ service cloud.firestore {
     function matchesNewOrderSellerNotif(d, ordAfter, shop) {
       return ordAfter.customerUid == request.auth.uid
         && ordAfter.shopId == d.shopId
-        && d.recipientUid == shop.sellerUid;
+        && shop.get('sellerUid', null) is string
+        && d.recipientUid == shop.get('sellerUid', '');
     }
 
     function matchesOrderStatusCustNotif(d, ord) {
@@ -937,6 +929,19 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/product_import_jobs/$(jobId)).data;
     }
 
+    function isValidImportFileManifest(f) {
+      return f is map
+        && f.keys().hasOnly(['fileId', 'originalName', 'sanitizedName', 'detectedMimeType', 'extension', 'sizeBytes', 'storagePath', 'kind'])
+        && f.fileId is string && f.fileId.size() >= 1 && f.fileId.size() <= 128
+        && f.originalName is string && f.originalName.size() >= 1 && f.originalName.size() <= 200
+        && f.sanitizedName is string && f.sanitizedName.size() >= 1 && f.sanitizedName.size() <= 200
+        && f.detectedMimeType is string && f.detectedMimeType.size() >= 1 && f.detectedMimeType.size() <= 120
+        && f.extension is string && f.extension.size() >= 1 && f.extension.size() <= 20
+        && f.sizeBytes is int && f.sizeBytes >= 0 && f.sizeBytes <= 52428800
+        && f.storagePath is string && f.storagePath.size() >= 1 && f.storagePath.size() <= 400
+        && f.kind is string && f.kind.size() >= 1 && f.kind.size() <= 40;
+    }
+
     function isValidImportJobCreate(data, jobId) {
       return isAuthenticated()
         && data.keys().hasAll([
@@ -957,7 +962,12 @@ service cloud.firestore {
         && data.shopId is string && isAssignedShopSeller(data.shopId)
         && data.status == 'UPLOADED'
         && data.sourceType in ['xlsx', 'csv', 'pdf', 'txt', 'zip', 'images', 'chat', 'mixed']
-        && data.files is list && data.files.size() <= 30
+        && data.files is list && data.files.size() <= 5
+        && (data.files.size() == 0 || isValidImportFileManifest(data.files[0]))
+        && (data.files.size() <= 1 || isValidImportFileManifest(data.files[1]))
+        && (data.files.size() <= 2 || isValidImportFileManifest(data.files[2]))
+        && (data.files.size() <= 3 || isValidImportFileManifest(data.files[3]))
+        && (data.files.size() <= 4 || isValidImportFileManifest(data.files[4]))
         && data.totalItems == 0
         && data.draftCount == 0
         && data.confirmedCount == 0
@@ -1433,6 +1443,7 @@ service cloud.firestore {
         && shopExists(request.resource.data.shopId)
         && shopData(request.resource.data.shopId).isApproved == true
         && shopData(request.resource.data.shopId).isActive == true
+        && shopData(request.resource.data.shopId).get('sellerUid', '') != request.auth.uid
         && (
           request.resource.data.productId == null
           || (
