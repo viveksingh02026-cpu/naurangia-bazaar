@@ -248,7 +248,12 @@ void main() {
         );
 
     // 1. Sub-Admin sees Dashboard and Manage Sellers, NOT Settings or Control Center.
-    await tester.pumpWidget(buildScopedAdmin(subAdminLimited));
+    await tester.pumpWidget(
+      KeyedSubtree(
+        key: const ValueKey('sub_admin_scope'),
+        child: buildScopedAdmin(subAdminLimited),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Manage Sellers'), findsOneWidget);
@@ -257,7 +262,12 @@ void main() {
     expect(find.text('Manage Products'), findsNothing);
 
     // 2. Area Manager sees scoped shops only (Naurangia Shop, not Baluar Shop) when opening Manage Sellers.
-    await tester.pumpWidget(buildScopedAdmin(areaMgrNaurangia));
+    await tester.pumpWidget(
+      KeyedSubtree(
+        key: const ValueKey('area_mgr_scope'),
+        child: buildScopedAdmin(areaMgrNaurangia),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Area Mgr (naurangia)'), findsOneWidget);
