@@ -277,7 +277,7 @@ class CustomerShell extends ConsumerWidget {
           : SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: AppColors.surface,
@@ -291,6 +291,7 @@ class CustomerShell extends ConsumerWidget {
                       selectedIndex: selectedIndex,
                       backgroundColor: Colors.white,
                       elevation: 0,
+                      height: 72,
                       onDestinationSelected: (idx) => context.go(routes[idx]),
                       destinations: [
                         NavigationDestination(
