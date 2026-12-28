@@ -501,6 +501,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                 const SizedBox(height: 12),
                 _SixCategoryRow(
                   categories: categories,
+                  isLoading: categoriesAsync.isLoading,
                   strings: strings,
                   onSelectCategory: (catId) {
                     if (catId == null) {
@@ -1272,13 +1273,23 @@ class _CategoryVisualSpec {
 class _SixCategoryRow extends StatelessWidget {
   const _SixCategoryRow({
     required this.categories,
+    this.isLoading = false,
     required this.strings,
     required this.onSelectCategory,
   });
 
   final List<MarketCategory> categories;
+  final bool isLoading;
   final AppStrings strings;
   final ValueChanged<String?> onSelectCategory;
+
+  static Color? _parseHexColor(String raw) {
+    final clean = raw.trim().replaceFirst('#', '');
+    if (clean.length != 6) return null;
+    final parsed = int.tryParse(clean, radix: 16);
+    if (parsed == null) return null;
+    return Color(0xFF000000 | parsed);
+  }
 
   static const List<_CategoryVisualSpec> _defaultSpecs = [
     _CategoryVisualSpec(
@@ -1360,6 +1371,38 @@ class _SixCategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isLoading && categories.isEmpty) {
+      return Row(
+        children: [
+          for (var i = 0; i < 6; i++) ...[
+            if (i > 0) const SizedBox(width: 5),
+            Expanded(
+              child: Container(
+                height: 86,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      height: 41,
+                      margin: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F0F7),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
     final sortedCategories = List<MarketCategory>.from(categories)
       ..sort((a, b) {
         final orderCmp = a.sortOrder.compareTo(b.sortOrder);
@@ -1371,6 +1414,7 @@ class _SixCategoryRow extends StatelessWidget {
         ? <({
             String label,
             IconData icon,
+            String imageUrl,
             Color bgColor,
             Color iconColor,
             String? categoryId,
@@ -1380,12 +1424,14 @@ class _SixCategoryRow extends StatelessWidget {
                 final cat = dynamicTop5[idx];
                 final spec = _specForCategory(cat, idx);
                 final mappedIcon = categoryIconForKey(cat.iconKey);
+                final customBg = _parseHexColor(cat.bgColorHex);
                 return (
                   label: cat.localizedName(strings.languageCode),
                   icon: mappedIcon == Icons.category_rounded
                       ? spec.icon
                       : mappedIcon,
-                  bgColor: spec.bgColor,
+                  imageUrl: cat.imageUrl.trim(),
+                  bgColor: customBg ?? spec.bgColor,
                   iconColor: spec.iconColor,
                   categoryId: cat.categoryId as String?,
                 );
@@ -1393,6 +1439,7 @@ class _SixCategoryRow extends StatelessWidget {
             (
               label: strings.moreCategoriesLabel,
               icon: Icons.grid_view_rounded,
+              imageUrl: '',
               bgColor: const Color(0xFFEFEAFE),
               iconColor: AppColors.primary,
               categoryId: null as String?,
@@ -1403,6 +1450,7 @@ class _SixCategoryRow extends StatelessWidget {
               return (
                 label: strings.moreCategoriesLabel,
                 icon: Icons.grid_view_rounded,
+                imageUrl: '',
                 bgColor: const Color(0xFFEFEAFE),
                 iconColor: AppColors.primary,
                 categoryId: null as String?,
@@ -1412,6 +1460,7 @@ class _SixCategoryRow extends StatelessWidget {
             return (
               label: strings.isHindi ? fallback.labelHi : fallback.labelEn,
               icon: fallback.icon,
+              imageUrl: '',
               bgColor: fallback.bgColor,
               iconColor: fallback.iconColor,
               categoryId: null as String?,
@@ -1450,11 +1499,21 @@ class _SixCategoryRow extends StatelessWidget {
                         color: slots[i].bgColor,
                         borderRadius: BorderRadius.circular(9),
                       ),
-                      child: Icon(
-                        slots[i].icon,
-                        color: slots[i].iconColor,
-                        size: 22,
-                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: slots[i].imageUrl.isNotEmpty
+                          ? BazaarImage(
+                              imageUrl: slots[i].imageUrl,
+                              width: double.infinity,
+                              height: 41,
+                              borderRadius: 9,
+                              fit: BoxFit.cover,
+                              fallbackIcon: slots[i].icon,
+                            )
+                          : Icon(
+                              slots[i].icon,
+                              color: slots[i].iconColor,
+                              size: 22,
+                            ),
                     ),
                     Expanded(
                       child: Center(

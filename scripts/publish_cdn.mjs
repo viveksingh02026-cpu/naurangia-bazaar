@@ -49,16 +49,27 @@ export function estimateDocReadUnits(docData) {
 /**
  * Strict public-only category serializer.
  */
-export function serializePublicCategory(docId, data = {}) {
+export function serializePublicCategory(docId, data = {}, knownMediaIds = null) {
   const categoryId = String(data.categoryId || docId || '').trim();
   if (!isSafeId(categoryId)) return null;
   if (data.isDeleted === true || data.isActive === false) return null;
   const nameEn = String(data.nameEn || data.name || categoryId).trim();
+  const inferredMediaId = `cat_${categoryId}_0`;
+  const photoMediaId = isSafeId(data.photoMediaId)
+    ? data.photoMediaId
+    : (knownMediaIds?.has(inferredMediaId) ? inferredMediaId : null);
+  const httpsImg = typeof data.imageUrl === 'string' && data.imageUrl.startsWith('https://')
+    ? data.imageUrl.trim()
+    : '';
   return {
     categoryId,
     nameEn,
     nameHi: String(data.nameHi || nameEn).trim(),
     iconKey: String(data.iconKey || categoryId).trim(),
+    bgColorHex: String(data.bgColorHex || '').trim(),
+    imageUrl: photoMediaId ? `/images/full/${photoMediaId}.jpg` : httpsImg,
+    thumbUrl: photoMediaId ? `/images/thumb/${photoMediaId}.jpg` : httpsImg,
+    photoMediaId,
     sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0,
     updatedAt: toIsoString(data.updatedAt),
   };
@@ -386,6 +397,7 @@ export function collectActiveMediaIds(
   bannersMap = {},
   feedMap = {},
   spotlight = null,
+  categoriesMap = {},
 ) {
   const active = new Set();
   const extractFromUrl = (url) => {
@@ -393,6 +405,11 @@ export function collectActiveMediaIds(
     const m = /^\/images\/(?:full|thumb)\/([A-Za-z0-9_-]{1,128})\.jpg$/.exec(url);
     if (m) active.add(m[1]);
   };
+  for (const cat of Object.values(categoriesMap)) {
+    if (isSafeId(cat.photoMediaId)) active.add(cat.photoMediaId);
+    extractFromUrl(cat.imageUrl);
+    extractFromUrl(cat.thumbUrl);
+  }
   for (const shop of Object.values(shopsMap)) {
     if (isSafeId(shop.photoMediaId)) active.add(shop.photoMediaId);
     if (isSafeId(shop.posterMediaId)) active.add(shop.posterMediaId);
@@ -540,7 +557,13 @@ export function applyDeltaAndWriteDist({
   for (const rec of deltaCategories) {
     const id = rec.data?.categoryId || rec.id;
     if (!isSafeId(id)) continue;
-    const pub = serializePublicCategory(id, rec.data);
+    if (rec.data?.isDeleted !== true && rec.data?.isActive !== false) {
+      materializeInlineJpegIfMissing(
+        isSafeId(rec.data?.photoMediaId) ? rec.data.photoMediaId : `cat_${id}_0`,
+        [rec.data?.imageUrl],
+      );
+    }
+    const pub = serializePublicCategory(id, rec.data, knownMediaIds);
     if (pub) {
       categoriesMap[id] = pub;
     } else {
@@ -608,6 +631,18 @@ export function applyDeltaAndWriteDist({
   }
 
   // Refresh media references for existing maps (both adding newly arrived media AND clearing deleted media).
+  for (const cat of Object.values(categoriesMap)) {
+    const catMediaId = cat.photoMediaId || `cat_${cat.categoryId}_0`;
+    if (knownMediaIds.has(catMediaId)) {
+      cat.photoMediaId = catMediaId;
+      cat.imageUrl = `/images/full/${catMediaId}.jpg`;
+      cat.thumbUrl = `/images/thumb/${catMediaId}.jpg`;
+    } else if (cat.photoMediaId) {
+      cat.photoMediaId = null;
+      cat.imageUrl = '';
+      cat.thumbUrl = '';
+    }
+  }
   for (const shop of Object.values(shopsMap)) {
     const logoId = shop.photoMediaId || `shop_${shop.shopId}_logo`;
     if (knownMediaIds.has(logoId)) {
@@ -714,6 +749,7 @@ export function applyDeltaAndWriteDist({
       bannersMap,
       feedMap,
       nextSpotlight,
+      categoriesMap,
     );
     if (activeMedia.size > 0) {
       for (const dir of [fullImgDir, thumbImgDir]) {

@@ -81,6 +81,9 @@ class CdnCategorySummary {
     required this.nameEn,
     this.nameHi = '',
     this.iconKey = 'category',
+    this.imageUrl = '',
+    this.thumbUrl = '',
+    this.bgColorHex = '',
     this.sortOrder = 0,
     this.updatedAt,
   });
@@ -89,6 +92,9 @@ class CdnCategorySummary {
   final String nameEn;
   final String nameHi;
   final String iconKey;
+  final String imageUrl;
+  final String thumbUrl;
+  final String bgColorHex;
   final int sortOrder;
   final DateTime? updatedAt;
 
@@ -101,17 +107,31 @@ class CdnCategorySummary {
       nameEn: nameEn.isNotEmpty ? nameEn : id,
       nameHi: (map['nameHi'] as String? ?? nameEn).trim(),
       iconKey: (map['iconKey'] as String? ?? id).trim(),
+      imageUrl: (map['imageUrl'] as String? ?? '').trim(),
+      thumbUrl: (map['thumbUrl'] as String? ?? '').trim(),
+      bgColorHex: (map['bgColorHex'] as String? ?? '').trim(),
       sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
       updatedAt: rawUpdated != null ? DateTime.tryParse(rawUpdated) : null,
     );
   }
 
-  MarketCategory toMarketCategory() {
+  MarketCategory toMarketCategory([CdnCatalogRepository? cdn]) {
+    final preferred = thumbUrl.isNotEmpty ? thumbUrl : imageUrl;
+    var resolved = cdn != null ? cdn.resolveUrl(preferred) : preferred;
+    if (resolved.isNotEmpty &&
+        !resolved.startsWith('data:') &&
+        updatedAt != null &&
+        !resolved.contains('v=')) {
+      final sep = resolved.contains('?') ? '&' : '?';
+      resolved = '$resolved${sep}v=${updatedAt!.millisecondsSinceEpoch}';
+    }
     return MarketCategory(
       categoryId: categoryId,
       nameEn: nameEn,
       nameHi: nameHi.isNotEmpty ? nameHi : nameEn,
       iconKey: iconKey.isNotEmpty ? iconKey : categoryId,
+      imageUrl: resolved,
+      bgColorHex: bgColorHex,
       sortOrder: sortOrder,
       isActive: true,
       updatedAt: updatedAt,
@@ -453,14 +473,14 @@ class CdnCatalogRepository {
     bool force = false,
   }) {
     if (_baseUrl.isEmpty) return Future<bool>.value(false);
+    if (!force && _inFlightManifestCheck != null) {
+      return _inFlightManifestCheck!;
+    }
     final now = _now();
     if (!force &&
         _lastManifestCheckAt != null &&
         now.difference(_lastManifestCheckAt!) < minCheckInterval) {
       return Future<bool>.value(false);
-    }
-    if (!force && _inFlightManifestCheck != null) {
-      return _inFlightManifestCheck!;
     }
     final future = _runManifestCheck().whenComplete(() {
       _inFlightManifestCheck = null;
@@ -470,7 +490,6 @@ class CdnCatalogRepository {
   }
 
   Future<bool> _runManifestCheck() async {
-    _lastManifestCheckAt = _now();
     try {
       final uri = Uri.parse('$_baseUrl/data/manifest.json');
       final response = await _client.get(uri).timeout(_timeout);
@@ -489,6 +508,8 @@ class CdnCatalogRepository {
       return false;
     } catch (_) {
       return false;
+    } finally {
+      _lastManifestCheckAt = _now();
     }
   }
 

@@ -33,6 +33,7 @@ class MediaAsset {
     'product_photo',
     'banner',
     'feed',
+    'category',
   };
 
   final String mediaId;

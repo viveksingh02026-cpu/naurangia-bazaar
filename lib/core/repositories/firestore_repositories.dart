@@ -1402,11 +1402,15 @@ class FirestoreCategoryRepository implements CategoryRepository {
   FirestoreCategoryRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    MediaSyncService? mediaSync,
   })  : _firestore = firestore ?? AppConfig.getFirestore(),
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _mediaSync = mediaSync ??
+            MediaSyncService(firestore: firestore ?? AppConfig.getFirestore());
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final MediaSyncService _mediaSync;
 
   CollectionReference<Map<String, dynamic>> get _categories =>
       _firestore.collection('categories');
@@ -1461,6 +1465,8 @@ class FirestoreCategoryRepository implements CategoryRepository {
         nameEn: category.nameEn,
         nameHi: category.nameHi,
         iconKey: category.iconKey,
+        imageUrl: category.imageUrl,
+        bgColorHex: category.bgColorHex,
         sortOrder: category.sortOrder,
         isActive: category.isActive,
       );
@@ -1486,6 +1492,15 @@ class FirestoreCategoryRepository implements CategoryRepository {
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
+      if (!(isNew && toSave.imageUrl.trim().isEmpty)) {
+        await _mediaSync.syncImage(
+          mediaId: MediaSyncService.categoryLogoMediaId(docRef.id),
+          shopId: '__admin__',
+          targetType: 'category',
+          targetId: docRef.id,
+          imageValue: toSave.imageUrl,
+        );
+      }
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,
@@ -1518,6 +1533,9 @@ class FirestoreCategoryRepository implements CategoryRepository {
         ).toCreateFirestoreMap(),
       );
       await batch.commit();
+      await _mediaSync.softDelete(
+        MediaSyncService.categoryLogoMediaId(category.categoryId),
+      );
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,

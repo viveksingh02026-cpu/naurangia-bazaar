@@ -6,6 +6,7 @@ import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/customer_cards.dart';
 
@@ -101,11 +102,20 @@ class _CustomerCategoriesScreenState
                       .where((p) => p.categoryId == cat.categoryId)
                       .length;
                   return ChoiceChip(
-                    avatar: Icon(
-                      categoryIconForKey(cat.iconKey),
-                      size: 18,
-                      color: AppColors.primary,
-                    ),
+                    avatar: cat.imageUrl.trim().isNotEmpty
+                        ? BazaarImage(
+                            imageUrl: cat.imageUrl,
+                            width: 20,
+                            height: 20,
+                            borderRadius: 999,
+                            fit: BoxFit.cover,
+                            fallbackIcon: categoryIconForKey(cat.iconKey),
+                          )
+                        : Icon(
+                            categoryIconForKey(cat.iconKey),
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
                     label: Text(
                       '${cat.localizedName(strings.languageCode)} ($count)',
                     ),

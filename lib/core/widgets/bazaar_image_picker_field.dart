@@ -89,6 +89,8 @@ class _BazaarImagePickerFieldState
             : 'Shop Poster / Banner Photo (Poster Size)';
       case BazaarImageSlot.shopLogo:
         return hi ? 'दुकान का फ़ोटो / लोगो' : 'Shop Photo / Logo';
+      case BazaarImageSlot.categoryLogo:
+        return hi ? 'श्रेणी लोगो / फ़ोटो' : 'Category Logo / Image';
       case BazaarImageSlot.productPhoto:
         return hi ? 'सामान का फ़ोटो' : 'Product Photo';
       case BazaarImageSlot.adBanner:
@@ -117,6 +119,10 @@ class _BazaarImagePickerFieldState
         return hi
             ? 'कैमरा या गैलरी से दुकान की पहचान का फ़ोटो अपलोड करें'
             : 'Capture live with camera or pick your shop profile photo from gallery';
+      case BazaarImageSlot.categoryLogo:
+        return hi
+            ? 'होम व श्रेणी कार्ड के लिए साफ़ वर्गाकार लोगो अपलोड करें'
+            : 'Upload a clean square logo for Home & Category cards (optional)';
       case BazaarImageSlot.productPhoto:
         return hi
             ? 'सामान की लाइव फ़ोटो खींचें या गैलरी से अपलोड करें'

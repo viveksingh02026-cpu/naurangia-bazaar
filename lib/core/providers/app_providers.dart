@@ -315,7 +315,7 @@ final activeCategoriesProvider = StreamProvider<List<MarketCategory>>((ref) asyn
     if (catRes.data.isNotEmpty) {
       final list = catRes.data
           .where((c) => c.categoryId.isNotEmpty)
-          .map((c) => c.toMarketCategory())
+          .map((c) => c.toMarketCategory(cdn))
           .toList()
         ..sort((a, b) {
           final orderCmp = a.sortOrder.compareTo(b.sortOrder);

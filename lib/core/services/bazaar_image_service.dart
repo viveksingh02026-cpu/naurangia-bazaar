@@ -11,6 +11,11 @@ enum BazaarImageSlot {
     pickMaxDimension: 900,
     maxEncodedLength: 135000,
   ),
+  categoryLogo(
+    maxDimension: 512,
+    pickMaxDimension: 800,
+    maxEncodedLength: 120000,
+  ),
   shopPoster(
     maxDimension: 1280,
     pickMaxDimension: 1600,

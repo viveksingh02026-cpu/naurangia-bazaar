@@ -301,4 +301,69 @@ void main() {
       'https://naurangia-bazaar.pages.dev/images/thumb/feed_feed-1_0.jpg',
     );
   });
+
+  test('CdnCategorySummary resolves logo URL with cache-buster and concurrent syncWithManifest awaits invalidation', () async {
+    var manifestVersion = 'v1';
+    var catCalls = 0;
+
+    final client = MockClient((req) async {
+      if (req.url.path == '/data/manifest.json') {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return http.Response(
+          jsonEncode({'version': manifestVersion}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (req.url.path == '/data/categories.json') {
+        catCalls += 1;
+        return http.Response(
+          jsonEncode({
+            'categories': [
+              {
+                'categoryId': 'cat-1',
+                'nameEn': 'Hardware',
+                'nameHi': 'हार्डवेयर',
+                'iconKey': 'hardware',
+                'bgColorHex': '#EFEAFE',
+                'imageUrl': '/images/full/cat_cat-1_0.jpg',
+                'thumbUrl': '/images/thumb/cat_cat-1_0.jpg',
+                'sortOrder': 1,
+                'updatedAt': '2026-12-28T22:00:00.000Z',
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('not found', 404);
+    });
+
+    final repo = CdnCatalogRepository(
+      baseUrl: 'https://naurangia-bazaar.pages.dev',
+      httpClient: client,
+    );
+
+    await repo.syncWithManifest();
+    final c1 = await repo.fetchCategories();
+    final catModel = c1.data.first.toMarketCategory(repo);
+    expect(catModel.bgColorHex, '#EFEAFE');
+    expect(
+      catModel.imageUrl,
+      startsWith('https://naurangia-bazaar.pages.dev/images/thumb/cat_cat-1_0.jpg?v='),
+    );
+    expect(catCalls, 1);
+
+    // Bump version and fire two concurrent syncWithManifest calls: second MUST await first!
+    manifestVersion = 'v2';
+    final results = await Future.wait([
+      repo.syncWithManifest(minCheckInterval: Duration.zero),
+      repo.syncWithManifest(minCheckInterval: Duration.zero),
+    ]);
+    expect(results.first, isTrue);
+    final c2 = await repo.fetchCategories();
+    expect(c2.isFromCache, isFalse);
+    expect(catCalls, 2);
+  });
 }

@@ -19,7 +19,7 @@ rules_version = '2';
 //     quantity, unit, availableStockCount, stockStatus, imageUrl, imageUrls (<= 2), description, comparisonKey,
 //     isActive, isModeratedBlocked, shopPublic, approvalStatus ('approved' | 'pending' | 'rejected' | 'changes_requested'),
 //     approvalNote, isFeatured, orderCount, createdAt, updatedAt
-// - categories/{categoryId}: categoryId, nameEn, nameHi, iconKey, sortOrder, isActive, createdAt, updatedAt
+// - categories/{categoryId}: categoryId, nameEn, nameHi, iconKey, imageUrl, bgColorHex, sortOrder, isActive, createdAt, updatedAt
 // - banners/{bannerId}: bannerId, title, titleHi, subtitle, subtitleHi, badgeText, imageUrl, targetType,
 //     targetId, targetLabel, areaId, sortOrder, isActive, startDate, endDate, createdAt, updatedAt
 // - orders/{orderId}: orderId, customerUid, customerName, customerPhone, shopId, shopName, deliveryAreaId,
@@ -616,11 +616,13 @@ service cloud.firestore {
 
     function isValidCategory(data, categoryId) {
       return data.keys().hasAll(['categoryId', 'nameEn', 'nameHi', 'iconKey', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['categoryId', 'nameEn', 'nameHi', 'iconKey', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['categoryId', 'nameEn', 'nameHi', 'iconKey', 'imageUrl', 'bgColorHex', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
         && data.categoryId == categoryId
         && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 80
         && data.nameHi is string && data.nameHi.size() <= 80
         && data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40
+        && (!('imageUrl' in data) || isValidImageValue(data.imageUrl, 140000))
+        && (!('bgColorHex' in data) || (data.bgColorHex is string && data.bgColorHex.size() <= 16))
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
         && data.isActive is bool
         && data.createdAt is timestamp
@@ -2284,7 +2286,7 @@ service cloud.firestore {
         && data.mediaId == mediaId
         && data.mediaId.matches('^[A-Za-z0-9_-]{1,128}$')
         && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128
-        && data.targetType in ['shop_logo', 'shop_poster', 'product_photo', 'banner', 'feed']
+        && data.targetType in ['shop_logo', 'shop_poster', 'product_photo', 'banner', 'feed', 'category']
         && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
         && data.mimeType == 'image/jpeg'
         && data.fullBytes is int && data.fullBytes >= 1 && data.fullBytes <= 102400

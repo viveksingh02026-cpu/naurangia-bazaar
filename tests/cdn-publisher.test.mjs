@@ -379,7 +379,19 @@ test('publishes categories.json, materializes inline JPEG fallback when media do
         { id: 'naurangia', data: { areaId: 'naurangia', nameEn: 'Naurangia', isActive: true, sortOrder: 1 } },
       ],
       deltaCategories: [
-        { id: 'cat-hardware', data: { categoryId: 'cat-hardware', nameEn: 'Tools & Hardware', nameHi: 'हार्डवेयर', iconKey: 'hardware', sortOrder: 2, isActive: true } },
+        {
+          id: 'cat-hardware',
+          data: {
+            categoryId: 'cat-hardware',
+            nameEn: 'Tools & Hardware',
+            nameHi: 'हार्डवेयर',
+            iconKey: 'hardware',
+            bgColorHex: '#EFEAFE',
+            imageUrl: inlineProdJpeg,
+            sortOrder: 2,
+            isActive: true,
+          },
+        },
         { id: 'cat-off', data: { categoryId: 'cat-off', nameEn: 'Disabled', isActive: false } },
       ],
       deltaShops: [
@@ -416,6 +428,10 @@ test('publishes categories.json, materializes inline JPEG fallback when media do
     assert.equal(categoriesJson.categories.length, 1);
     assert.equal(categoriesJson.categories[0].categoryId, 'cat-hardware');
     assert.equal(categoriesJson.categories[0].nameHi, 'हार्डवेयर');
+    assert.equal(categoriesJson.categories[0].bgColorHex, '#EFEAFE');
+    assert.equal(categoriesJson.categories[0].photoMediaId, 'cat_cat-hardware_0');
+    assert.equal(categoriesJson.categories[0].thumbUrl, '/images/thumb/cat_cat-hardware_0.jpg');
+    assert.equal(fs.existsSync(path.join(outDir, 'images/thumb/cat_cat-hardware_0.jpg')), true);
 
     const catalogJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/catalogs/shop_1.json'), 'utf8'));
     assert.equal(catalogJson.products[0].photoMediaId, 'prod_p_inline_0');

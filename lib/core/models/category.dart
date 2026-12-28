@@ -7,6 +7,8 @@ class MarketCategory {
     required this.nameEn,
     required this.nameHi,
     required this.iconKey,
+    this.imageUrl = '',
+    this.bgColorHex = '',
     required this.sortOrder,
     required this.isActive,
     this.createdAt,
@@ -17,6 +19,8 @@ class MarketCategory {
   final String nameEn;
   final String nameHi;
   final String iconKey;
+  final String imageUrl;
+  final String bgColorHex;
   final int sortOrder;
   final bool isActive;
   final DateTime? createdAt;
@@ -37,6 +41,8 @@ class MarketCategory {
       nameEn: (map['nameEn'] as String? ?? '').trim(),
       nameHi: (map['nameHi'] as String? ?? '').trim(),
       iconKey: (map['iconKey'] as String? ?? 'category').trim(),
+      imageUrl: (map['imageUrl'] as String? ?? '').trim(),
+      bgColorHex: (map['bgColorHex'] as String? ?? '').trim(),
       sortOrder: parseInt(map['sortOrder']),
       isActive: parseBool(map['isActive'], fallback: true),
       createdAt: parseFirestoreDate(map['createdAt']),
@@ -58,6 +64,8 @@ class MarketCategory {
       'nameEn': nameEn,
       'nameHi': nameHi,
       'iconKey': iconKey,
+      if (imageUrl.trim().isNotEmpty) 'imageUrl': imageUrl.trim(),
+      if (bgColorHex.trim().isNotEmpty) 'bgColorHex': bgColorHex.trim(),
       'sortOrder': sortOrder,
       'isActive': isActive,
       'createdAt': FieldValue.serverTimestamp(),
@@ -70,6 +78,8 @@ class MarketCategory {
       'nameEn': nameEn,
       'nameHi': nameHi,
       'iconKey': iconKey,
+      'imageUrl': imageUrl.trim(),
+      'bgColorHex': bgColorHex.trim(),
       'sortOrder': sortOrder,
       'isActive': isActive,
       'updatedAt': FieldValue.serverTimestamp(),
@@ -80,6 +90,8 @@ class MarketCategory {
     String? nameEn,
     String? nameHi,
     String? iconKey,
+    String? imageUrl,
+    String? bgColorHex,
     int? sortOrder,
     bool? isActive,
     DateTime? createdAt,
@@ -90,6 +102,8 @@ class MarketCategory {
       nameEn: nameEn ?? this.nameEn,
       nameHi: nameHi ?? this.nameHi,
       iconKey: iconKey ?? this.iconKey,
+      imageUrl: imageUrl ?? this.imageUrl,
+      bgColorHex: bgColorHex ?? this.bgColorHex,
       sortOrder: sortOrder ?? this.sortOrder,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,

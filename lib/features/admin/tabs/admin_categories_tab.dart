@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
+import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
 
@@ -27,17 +30,76 @@ class AdminCategoriesTab extends ConsumerWidget {
     'category',
   ];
 
+  static const List<({String id, String en, String hi, String icon, String bg, int order})>
+      _defaultTemplates = [
+    (
+      id: 'cat-grocery',
+      en: 'Kirana & Grocery',
+      hi: 'किराना व राशन',
+      icon: 'grocery',
+      bg: '#E4F7F0',
+      order: 1,
+    ),
+    (
+      id: 'cat-fashion',
+      en: 'Fashion & Wear',
+      hi: 'फैशन व कपड़े',
+      icon: 'fashion',
+      bg: '#EFEAFE',
+      order: 2,
+    ),
+    (
+      id: 'cat-mobiles',
+      en: 'Mobiles & Electronics',
+      hi: 'मोबाइल व इलेक्ट्रॉनिक्स',
+      icon: 'mobiles',
+      bg: '#E8EFFD',
+      order: 3,
+    ),
+    (
+      id: 'cat-home',
+      en: 'Home & Kitchen',
+      hi: 'होम व किचन',
+      icon: 'home',
+      bg: '#FCEFE4',
+      order: 4,
+    ),
+    (
+      id: 'cat-hardware',
+      en: 'Tools & Hardware',
+      hi: 'टूल्स व हार्डवेयर',
+      icon: 'hardware',
+      bg: '#EFEAFE',
+      order: 5,
+    ),
+  ];
+
+  static const List<({String label, String hex})> _bgColorPresets = [
+    (label: 'Auto', hex: ''),
+    (label: 'Mint', hex: '#E4F7F0'),
+    (label: 'Lavender', hex: '#EFEAFE'),
+    (label: 'Sky', hex: '#E8EFFD'),
+    (label: 'Peach', hex: '#FCEFE4'),
+    (label: 'Rose', hex: '#FCE7F3'),
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categoriesAsync = ref.watch(adminCategoriesProvider);
-    final adminUid = ref.watch(currentUserProfileProvider).value?.uid ?? '';
+    final profile = ref.watch(currentUserProfileProvider).value;
+    final adminUid = profile?.uid ?? '';
+    final isSuperAdmin = profile?.isSuperAdmin ?? false;
+    final existingCategories = categoriesAsync.value ?? const <MarketCategory>[];
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'Bilingual Categories',
@@ -46,14 +108,31 @@ class AdminCategoriesTab extends ConsumerWidget {
                     .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              FilledButton.icon(
-                onPressed: () => _openCategoryDialog(
-                  context,
-                  ref,
-                  adminUid: adminUid,
-                ),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Add Category'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (isSuperAdmin)
+                    OutlinedButton.icon(
+                      onPressed: () => _loadDefaultCategories(
+                        context,
+                        ref,
+                        adminUid: adminUid,
+                        existing: existingCategories,
+                      ),
+                      icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                      label: const Text('Load Default Categories'),
+                    ),
+                  FilledButton.icon(
+                    onPressed: () => _openCategoryDialog(
+                      context,
+                      ref,
+                      adminUid: adminUid,
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add Category'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -97,12 +176,13 @@ class AdminCategoriesTab extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          CircleAvatar(
-                            backgroundColor: AppColors.primarySoft,
-                            child: Icon(
-                              categoryIconForKey(cat.iconKey),
-                              color: AppColors.primary,
-                            ),
+                          BazaarImage(
+                            imageUrl: cat.imageUrl,
+                            width: 44,
+                            height: 44,
+                            borderRadius: 10,
+                            fit: BoxFit.cover,
+                            fallbackIcon: categoryIconForKey(cat.iconKey),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -174,6 +254,48 @@ class AdminCategoriesTab extends ConsumerWidget {
     );
   }
 
+  Future<void> _loadDefaultCategories(
+    BuildContext context,
+    WidgetRef ref, {
+    required String adminUid,
+    required List<MarketCategory> existing,
+  }) async {
+    final existingIds = existing.map((c) => c.categoryId.toLowerCase()).toSet();
+    final existingNames = existing.map((c) => c.nameEn.trim().toLowerCase()).toSet();
+    var added = 0;
+    for (final tpl in _defaultTemplates) {
+      if (existingIds.contains(tpl.id.toLowerCase()) ||
+          existingNames.contains(tpl.en.toLowerCase())) {
+        continue;
+      }
+      await ref.read(categoryRepositoryProvider).saveCategory(
+            adminUid: adminUid,
+            category: MarketCategory(
+              categoryId: tpl.id,
+              nameEn: tpl.en,
+              nameHi: tpl.hi,
+              iconKey: tpl.icon,
+              bgColorHex: tpl.bg,
+              sortOrder: tpl.order,
+              isActive: true,
+            ),
+            isNew: true,
+          );
+      added += 1;
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            added > 0
+                ? 'Imported $added default categor${added == 1 ? "y" : "ies"}.'
+                : 'Default categories are already present.',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _openCategoryDialog(
     BuildContext context,
     WidgetRef ref, {
@@ -185,7 +307,10 @@ class AdminCategoriesTab extends ConsumerWidget {
     final nameHiCtrl = TextEditingController(text: existing?.nameHi ?? '');
     final sortCtrl =
         TextEditingController(text: (existing?.sortOrder ?? 1).toString());
+    final imageCtrl = TextEditingController(text: existing?.imageUrl ?? '');
+    final strings = ref.read(appStringsProvider);
     var iconKey = existing?.iconKey ?? 'grocery';
+    var bgColorHex = existing?.bgColorHex ?? '';
     var isActive = existing?.isActive ?? true;
     var saving = false;
 
@@ -199,12 +324,13 @@ class AdminCategoriesTab extends ConsumerWidget {
                 existing == null ? 'Add Category' : 'Edit Category',
               ),
               content: SizedBox(
-                width: 420,
+                width: 440,
                 child: SingleChildScrollView(
                   child: Form(
                     key: formKey,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         TextFormField(
                           controller: nameEnCtrl,
@@ -221,12 +347,22 @@ class AdminCategoriesTab extends ConsumerWidget {
                             labelText: 'Hindi Name (हिन्दी नाम)',
                           ),
                         ),
+                        const SizedBox(height: 12),
+                        BazaarImagePickerField(
+                          slot: BazaarImageSlot.categoryLogo,
+                          controller: imageCtrl,
+                          strings: strings,
+                          enabled: !saving,
+                          onChanged: () => setDialogState(() {}),
+                        ),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
                           initialValue: _iconKeys.contains(iconKey)
                               ? iconKey
                               : 'category',
-                          decoration: const InputDecoration(labelText: 'Icon'),
+                          decoration: const InputDecoration(
+                            labelText: 'Preset Fallback Icon',
+                          ),
                           items: _iconKeys
                               .map(
                                 (k) => DropdownMenuItem(
@@ -248,6 +384,28 @@ class AdminCategoriesTab extends ConsumerWidget {
                           },
                         ),
                         const SizedBox(height: 10),
+                        DropdownButtonFormField<String>(
+                          initialValue: _bgColorPresets.any((p) => p.hex == bgColorHex)
+                              ? bgColorHex
+                              : '',
+                          decoration: const InputDecoration(
+                            labelText: 'Tile Background Tint (Optional)',
+                          ),
+                          items: _bgColorPresets
+                              .map(
+                                (p) => DropdownMenuItem(
+                                  value: p.hex,
+                                  child: Text(p.label),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) {
+                              setDialogState(() => bgColorHex = v);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 10),
                         TextFormField(
                           controller: sortCtrl,
                           keyboardType: TextInputType.number,
@@ -262,6 +420,7 @@ class AdminCategoriesTab extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
                           title: const Text('Active in Customer App'),
                           value: isActive,
                           onChanged: (v) => setDialogState(() => isActive = v),
@@ -291,6 +450,8 @@ class AdminCategoriesTab extends ConsumerWidget {
                               nameEn: nameEnCtrl.text.trim(),
                               nameHi: nameHiCtrl.text.trim(),
                               iconKey: iconKey,
+                              imageUrl: imageCtrl.text.trim(),
+                              bgColorHex: bgColorHex,
                               sortOrder: int.parse(sortCtrl.text.trim()),
                               isActive: isActive,
                             );
@@ -318,6 +479,10 @@ class AdminCategoriesTab extends ConsumerWidget {
         );
       },
     );
+    nameEnCtrl.dispose();
+    nameHiCtrl.dispose();
+    sortCtrl.dispose();
+    imageCtrl.dispose();
   }
 
   Future<void> _confirmDeleteCategory(

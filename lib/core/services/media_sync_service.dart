@@ -69,6 +69,9 @@ class MediaSyncService {
   static String bannerPhotoMediaId(String bannerId, [int index = 0]) =>
       'banner_${safeId(bannerId)}_$index';
 
+  static String categoryLogoMediaId(String categoryId) =>
+      'cat_${safeId(categoryId)}_0';
+
   static Uint8List? decodeRasterDataUri(String raw) {
     final trimmed = raw.trim();
     if (!trimmed.startsWith('data:image/')) return null;

@@ -804,6 +804,44 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
 
+    // Admin creates and updates category with compressed imageUrl & bgColorHex; unsafe image fails.
+    const catLogoDataUri = 'data:image/jpeg;base64,' + 'A'.repeat(120);
+    await assertSucceeds(
+      setDoc(doc(admDb, 'categories/cat-tools'), {
+        categoryId: 'cat-tools',
+        nameEn: 'Tools & Hardware',
+        nameHi: 'टूल्स व हार्डवेयर',
+        iconKey: 'hardware',
+        imageUrl: catLogoDataUri,
+        bgColorHex: '#EFEAFE',
+        sortOrder: 5,
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(admDb, 'categories/cat-tools'), {
+        nameEn: 'Hardware Pro',
+        imageUrl: '',
+        bgColorHex: '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      setDoc(doc(admDb, 'categories/cat-bad-img'), {
+        categoryId: 'cat-bad-img',
+        nameEn: 'Bad Img',
+        nameHi: '',
+        iconKey: 'category',
+        imageUrl: 'data:image/svg+xml;base64,PHN2Zz4=',
+        sortOrder: 6,
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
     await assertSucceeds(
       updateDoc(doc(admDb, 'products/prodA1'), {
         isActive: false,
