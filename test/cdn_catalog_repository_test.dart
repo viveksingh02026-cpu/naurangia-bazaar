@@ -159,7 +159,7 @@ void main() {
     expect(prod.imageUrl, 'https://naurangia-bazaar.pages.dev/images/thumb/prod_1.jpg');
   });
 
-  test('syncWithManifest invalidates cached TTLs when CDN manifest version changes', async () {
+  test('syncWithManifest invalidates cached TTLs when CDN manifest version changes', () async {
     var manifestVersion = 'v1';
     var bannerTitle = 'Old Offer';
     var bannerCalls = 0;
