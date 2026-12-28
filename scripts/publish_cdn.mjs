@@ -807,18 +807,22 @@ async function runCli() {
     ? new Date(new Date(prevState.lastSyncAt).getTime() - overlapMs)
     : null;
 
-  let admin;
+  let firebaseAppMod;
+  let firestoreMod;
   try {
-    admin = require('firebase-admin');
+    firebaseAppMod = require('firebase-admin/app');
+    firestoreMod = require('firebase-admin/firestore');
   } catch {
     console.error('firebase-admin is required. Run inside CI or install firebase-admin.');
     process.exit(1);
   }
 
-  if (!admin.apps.length) {
-    admin.initializeApp();
+  if (!firebaseAppMod.getApps().length) {
+    firebaseAppMod.initializeApp({
+      credential: firebaseAppMod.applicationDefault(),
+    });
   }
-  const db = admin.firestore();
+  const db = firestoreMod.getFirestore();
   db.settings({ databaseId });
 
   console.log(
@@ -890,7 +894,7 @@ async function runCli() {
       cursor: prevState.mediaCursor,
       batchSize: mediaBatchSize,
       remainingBudget: maxReadUnits - totalReadUnits,
-      fieldPathDocumentId: admin.firestore.FieldPath.documentId(),
+      fieldPathDocumentId: firestoreMod.FieldPath.documentId(),
     });
     totalReadUnits += mediaRes.readUnits;
     mediaDocs = mediaRes.docs;
@@ -963,7 +967,7 @@ async function runCli() {
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectRun) {
   runCli().catch((err) => {
-    console.error('[publish_cdn ERROR]', err.message);
+    console.error('[publish_cdn ERROR]', err?.stack || err?.message || err);
     process.exit(1);
   });
 }
