@@ -99,6 +99,10 @@ class _BazaarImagePickerFieldState
             : 'Shop Verification Document Photo';
       case BazaarImageSlot.upiQr:
         return hi ? 'UPI पेमेंट QR कोड फ़ोटो' : 'Shop UPI QR Code Photo';
+      case BazaarImageSlot.mediaFull:
+        return hi ? 'फ़ोटो (अधिकतम 100 KB)' : 'Photo (Max 100 KB)';
+      case BazaarImageSlot.mediaThumb:
+        return hi ? 'थंबनेल फ़ोटो (अधिकतम 10 KB)' : 'Thumbnail (Max 10 KB)';
     }
   }
 
@@ -129,6 +133,14 @@ class _BazaarImagePickerFieldState
         return hi
             ? 'ग्राहकों के ऑनलाइन UPI पेमेंट के लिए अपना QR कोड अपलोड करें'
             : 'Upload your PhonePe / GPay / Paytm QR image for customer checkout';
+      case BazaarImageSlot.mediaFull:
+        return hi
+            ? 'Cloudflare CDN के लिए कंप्रेस्ड फ़ुल फ़ोटो (<= 100 KB)'
+            : 'Compressed full image for Cloudflare CDN (<= 100 KB)';
+      case BazaarImageSlot.mediaThumb:
+        return hi
+            ? 'कार्ड और लिस्ट के लिए हल्का थंबनेल (<= 10 KB)'
+            : 'Lightweight thumbnail for cards and lists (<= 10 KB)';
     }
   }
 

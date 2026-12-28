@@ -8,6 +8,7 @@ export 'basket_item.dart';
 export 'bazaar_feed_item.dart';
 export 'category.dart';
 export 'daily_spotlight.dart';
+export 'media_asset.dart';
 export 'notification_item.dart';
 export 'order.dart';
 export 'product.dart';

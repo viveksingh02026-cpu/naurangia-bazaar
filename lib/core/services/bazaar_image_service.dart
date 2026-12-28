@@ -37,12 +37,27 @@ enum BazaarImageSlot {
     maxDimension: 600,
     pickMaxDimension: 900,
     maxEncodedLength: 90000,
+  ),
+  mediaFull(
+    maxDimension: 960,
+    pickMaxDimension: 1280,
+    maxEncodedLength: 136600,
+    maxRawBytes: 100 * 1024,
+  ),
+  mediaThumb(
+    maxDimension: 220,
+    pickMaxDimension: 480,
+    maxEncodedLength: 13700,
+    maxRawBytes: 10 * 1024,
+    minDimension: 64,
   );
 
   const BazaarImageSlot({
     required this.maxDimension,
     required this.pickMaxDimension,
     required this.maxEncodedLength,
+    this.maxRawBytes,
+    this.minDimension = 160,
     this.targetWidth,
     this.targetHeight,
   });
@@ -50,6 +65,8 @@ enum BazaarImageSlot {
   final int maxDimension;
   final int pickMaxDimension;
   final int maxEncodedLength;
+  final int? maxRawBytes;
+  final int minDimension;
   final int? targetWidth;
   final int? targetHeight;
 }
@@ -73,6 +90,19 @@ class BazaarPickedImage {
   final int rawByteLength;
 
   double get kilobytes => rawByteLength / 1024;
+}
+
+/// Paired compressed images stored in `media/{mediaId}` for CDN publishing:
+/// - [full]: <= 100 KB raw JPEG (detail view)
+/// - [thumb]: <= 10 KB raw JPEG (cards/lists)
+class BazaarDualImage {
+  const BazaarDualImage({
+    required this.full,
+    required this.thumb,
+  });
+
+  final BazaarPickedImage full;
+  final BazaarPickedImage thumb;
 }
 
 typedef RawImagePickerFn = Future<Uint8List?> Function(
@@ -128,6 +158,8 @@ class BazaarImageService {
       bytes: rawBytes,
       maxDimension: slot.maxDimension,
       maxEncodedLength: slot.maxEncodedLength,
+      maxRawBytes: slot.maxRawBytes,
+      minDimension: slot.minDimension,
       targetWidth: slot.targetWidth,
       targetHeight: slot.targetHeight,
     );
@@ -136,6 +168,32 @@ class BazaarImageService {
     }
     return compute(_compressSync, payload);
   }
+
+  Future<BazaarDualImage?> pickAndPrepareDualImage({
+    required BazaarImageSource source,
+    BazaarImageSlot fullSlot = BazaarImageSlot.mediaFull,
+    BazaarImageSlot thumbSlot = BazaarImageSlot.mediaThumb,
+  }) async {
+    final rawBytes = await _rawPicker(source, fullSlot);
+    if (rawBytes == null || rawBytes.isEmpty) {
+      return null;
+    }
+    return compressDualImageBytes(
+      rawBytes,
+      fullSlot: fullSlot,
+      thumbSlot: thumbSlot,
+    );
+  }
+
+  Future<BazaarDualImage> compressDualImageBytes(
+    Uint8List rawBytes, {
+    BazaarImageSlot fullSlot = BazaarImageSlot.mediaFull,
+    BazaarImageSlot thumbSlot = BazaarImageSlot.mediaThumb,
+  }) async {
+    final full = await compressImageBytes(rawBytes, slot: fullSlot);
+    final thumb = await compressImageBytes(rawBytes, slot: thumbSlot);
+    return BazaarDualImage(full: full, thumb: thumb);
+  }
 }
 
 class _CompressionRequest {
@@ -143,6 +201,8 @@ class _CompressionRequest {
     required this.bytes,
     required this.maxDimension,
     required this.maxEncodedLength,
+    this.maxRawBytes,
+    this.minDimension = 160,
     this.targetWidth,
     this.targetHeight,
   });
@@ -150,6 +210,8 @@ class _CompressionRequest {
   final Uint8List bytes;
   final int maxDimension;
   final int maxEncodedLength;
+  final int? maxRawBytes;
+  final int minDimension;
   final int? targetWidth;
   final int? targetHeight;
 }
@@ -219,11 +281,14 @@ BazaarPickedImage _compressSync(_CompressionRequest req) {
   }
 
   const prefix = 'data:image/jpeg;base64,';
-  const qualitySteps = <int>[82, 70, 58, 46, 36];
+  const qualitySteps = <int>[82, 70, 58, 46, 36, 28];
 
-  for (var resizeAttempt = 0; resizeAttempt < 4; resizeAttempt++) {
+  for (var resizeAttempt = 0; resizeAttempt < 5; resizeAttempt++) {
     for (final quality in qualitySteps) {
       final jpg = Uint8List.fromList(img.encodeJpg(working, quality: quality));
+      if (req.maxRawBytes != null && jpg.length > req.maxRawBytes!) {
+        continue;
+      }
       final encoded = base64Encode(jpg);
       if (prefix.length + encoded.length <= req.maxEncodedLength) {
         return BazaarPickedImage(
@@ -235,7 +300,7 @@ BazaarPickedImage _compressSync(_CompressionRequest req) {
       }
     }
 
-    if (working.width <= 160 || working.height <= 160) {
+    if (working.width <= req.minDimension || working.height <= req.minDimension) {
       break;
     }
     working = img.copyResize(
