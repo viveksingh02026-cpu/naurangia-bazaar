@@ -146,6 +146,9 @@ class BasketAppBarButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(enableOrdersProvider)) {
+      return const SizedBox.shrink();
+    }
     final itemCount = ref.watch(basketItemCountProvider);
     return IconButton(
       tooltip: strings.cart,
@@ -200,6 +203,9 @@ class _BasketActionButtonState extends ConsumerState<BasketActionButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(enableOrdersProvider)) {
+      return const SizedBox.shrink();
+    }
     final profile = ref.watch(currentUserProfileProvider).value;
     final basketMap = ref.watch(basketByProductIdProvider);
     final existing = basketMap[widget.product.productId];

@@ -332,109 +332,111 @@ class CustomerAccountScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          // My Orders & Tracking
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${strings.myOrders} (${orders.length})',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              TextButton.icon(
-                onPressed: () => context.go('/cart'),
-                icon: const Icon(Icons.shopping_cart_outlined, size: 17),
-                label: Text(strings.cart),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (orders.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: [
-                    const Icon(
-                      Icons.receipt_long_outlined,
-                      color: AppColors.primary,
-                      size: 32,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      strings.isHindi
-                          ? 'अभी कोई ऑर्डर नहीं किया गया है'
-                          : 'No orders placed yet',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      strings.isHindi
-                          ? 'कार्ट से सामान जोड़ें और COD या UPI द्वारा ऑर्डर करें।'
-                          : 'Add items to your Cart and checkout with Cash on Delivery or UPI.',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: AppColors.textSecondary),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+          if (ref.watch(enableOrdersProvider)) ...[
+            const SizedBox(height: 16),
+            // My Orders & Tracking
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${strings.myOrders} (${orders.length})',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-              ),
-            )
-          else
-            for (final order in orders)
+                TextButton.icon(
+                  onPressed: () => context.go('/cart'),
+                  icon: const Icon(Icons.shopping_cart_outlined, size: 17),
+                  label: Text(strings.cart),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (orders.isEmpty)
               Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => context.push('/orders/${order.orderId}'),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                order.shopName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.receipt_long_outlined,
+                        color: AppColors.primary,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        strings.isHindi
+                            ? 'अभी कोई ऑर्डर नहीं किया गया है'
+                            : 'No orders placed yet',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        strings.isHindi
+                            ? 'कार्ट से सामान जोड़ें और COD या UPI द्वारा ऑर्डर करें।'
+                            : 'Add items to your Cart and checkout with Cash on Delivery or UPI.',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: AppColors.textSecondary),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              for (final order in orders)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => context.push('/orders/${order.orderId}'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  order.shopName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ),
-                            ),
-                            _OrderStatusChip(
-                              status: order.status,
-                              strings: strings,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${order.totalItemCount} items • ${AppFormatters.formatPrice(order.totalAmount)} • ${order.paymentMethod.value.toUpperCase()}',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: AppColors.primaryDark,
-                                fontWeight: FontWeight.w700,
+                              _OrderStatusChip(
+                                status: order.status,
+                                strings: strings,
                               ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${order.deliveryAreaName} • ${AppFormatters.formatRelativeTime(order.createdAt, languageCode: strings.languageCode)}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: AppColors.textSecondary),
-                        ),
-                      ],
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${order.totalItemCount} items • ${AppFormatters.formatPrice(order.totalAmount)} • ${order.paymentMethod.value.toUpperCase()}',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${order.deliveryAreaName} • ${AppFormatters.formatRelativeTime(order.createdAt, languageCode: strings.languageCode)}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+          ],
           const SizedBox(height: 14),
           // Notifications Preview
           if (notifications.isNotEmpty) ...[

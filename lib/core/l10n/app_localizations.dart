@@ -53,6 +53,10 @@ class AppStrings {
   String get adminPortal => isHindi ? 'एडमिन' : 'Admin';
   String get staffLogin => isHindi ? 'लॉगिन' : 'Sign In';
   String get accountLogin => isHindi ? 'लॉगिन / खाता' : 'Login / Account';
+  String get refresh => isHindi ? 'रिफ्रेश' : 'Refresh';
+  String get ordersDisabledNotice => isHindi
+      ? 'अभी ऑर्डर और कार्ट बंद हैं। दुकानदार से सीधे कॉल या व्हाट्सऐप पर संपर्क करें।'
+      : 'Orders and Cart are currently disabled. Please call or WhatsApp the shop directly.';
   String get customerAccount => isHindi ? 'ग्राहक खाता' : 'Customer Account';
   String get signOut => isHindi ? 'लॉगआउट' : 'Sign Out';
   String get changePassword => isHindi ? 'पासवर्ड बदलें' : 'Change Password';

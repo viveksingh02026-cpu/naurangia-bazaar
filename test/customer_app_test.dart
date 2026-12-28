@@ -185,7 +185,12 @@ void main() {
     expect(find.text('Apna Bazaar, Ab Apne Mobile Par.'), findsOneWidget);
     expect(find.text('Trending Products'), findsOneWidget);
     expect(find.text('UPGRADE YOUR SHOP'), findsOneWidget);
-    expect(find.byTooltip('Cart'), findsOneWidget);
+    expect(find.byTooltip('Refresh'), findsOneWidget);
+    // Directory mode (ENABLE_ORDERS=false): Cart, Add +, My Orders, Checkout must be hidden.
+    expect(find.byTooltip('Cart'), findsNothing);
+    expect(find.text('Add +'), findsNothing);
+    expect(find.text('My Orders'), findsNothing);
+    expect(find.text('Checkout'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Categories'), findsOneWidget);
     expect(find.text('Shop'), findsOneWidget);
@@ -254,7 +259,24 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Delivery In'), findsOneWidget);
+    expect(find.text('Cart'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Help & Support'),
+      150,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
     expect(find.text('Help & Support'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('हि'),
+      -150,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.tap(find.text('हि'));
     await tester.pumpAndSettle();
     expect(find.text('नौरंगिया'), findsWidgets);

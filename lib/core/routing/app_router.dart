@@ -64,6 +64,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isAdminRoute = path.startsWith('/admin');
       final isSellerRoute = path.startsWith('/seller');
       final isOrderDetailRoute = path.startsWith('/orders/');
+      final isCartRoute = path == '/cart' || path == '/basket';
+      if (!ref.read(enableOrdersProvider) &&
+          (isOrderDetailRoute || isCartRoute)) {
+        return '/';
+      }
       final isProtectedRoute = isAdminRoute ||
           isSellerRoute ||
           isOrderDetailRoute ||

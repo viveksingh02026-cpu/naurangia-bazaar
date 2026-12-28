@@ -1,0 +1,348 @@
+import 'dart:convert';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/app.dart';
+import 'package:naurangia_bazaar/core/models/models.dart';
+import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/repositories/cdn_catalog_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/fake_repositories.dart';
+
+class _ReadTracker {
+  int count = 0;
+  Never fail(String op) {
+    count += 1;
+    throw StateError('Unexpected Firestore read in USE_CDN_CATALOG=true: $op');
+  }
+}
+
+class _CountingAreaRepo extends FakeAreaRepository {
+  _CountingAreaRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<MarketArea>> watchActiveAreas() => tracker.fail('watchActiveAreas');
+}
+
+class _CountingShopRepo extends FakeShopRepository {
+  _CountingShopRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<Shop>> watchPublicShops() => tracker.fail('watchPublicShops');
+}
+
+class _CountingProductRepo extends FakeProductRepository {
+  _CountingProductRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<Product>> watchPublicProducts() =>
+      tracker.fail('watchPublicProducts');
+}
+
+class _CountingCategoryRepo extends FakeCategoryRepository {
+  _CountingCategoryRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<MarketCategory>> watchActiveCategories() =>
+      tracker.fail('watchActiveCategories');
+}
+
+class _CountingBannerRepo extends FakeBannerRepository {
+  _CountingBannerRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<AdBanner>> watchActiveBanners() =>
+      tracker.fail('watchActiveBanners');
+}
+
+class _CountingSettingsRepo extends FakeSettingsRepository {
+  _CountingSettingsRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<AppSettings> watchPublicSettings() =>
+      tracker.fail('watchPublicSettings');
+}
+
+class _CountingReviewRepo extends FakeReviewRepository {
+  _CountingReviewRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<Review>> watchPublicReviews() => tracker.fail('watchPublicReviews');
+}
+
+class _CountingSpotlightRepo extends FakeSpotlightRepository {
+  _CountingSpotlightRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<DailySpotlight> watchDailySpotlight() =>
+      tracker.fail('watchDailySpotlight');
+}
+
+class _CountingFeedRepo extends FakeBazaarFeedRepository {
+  _CountingFeedRepo(this.tracker);
+  final _ReadTracker tracker;
+  @override
+  Stream<List<BazaarFeedItem>> watchPublishedFeedByType(
+    BazaarFeedType type, {
+    int limit = 20,
+  }) =>
+      tracker.fail('watchPublishedFeedByType');
+}
+
+void main() {
+  testWidgets(
+      'USE_CDN_CATALOG=true serves Home, Area filter, Shops, Shop Detail, Product Detail, Search & Refresh with 0 Firestore reads',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final tracker = _ReadTracker();
+    final requestedPaths = <String>[];
+
+    final mockClient = MockClient((req) async {
+      requestedPaths.add(req.url.path);
+      switch (req.url.path) {
+        case '/data/areas_list.json':
+          return http.Response(
+            jsonEncode({
+              'areas': [
+                {
+                  'areaId': 'naurangia',
+                  'nameEn': 'Naurangia',
+                  'nameHi': 'नौरंगिया',
+                  'pinCode': '274304',
+                  'sortOrder': 1,
+                },
+                {
+                  'areaId': 'baluar',
+                  'nameEn': 'Baluar',
+                  'nameHi': 'बलुआर',
+                  'pinCode': '274305',
+                  'sortOrder': 2,
+                },
+              ],
+            }),
+            200,
+          );
+        case '/data/areas/naurangia.json':
+          return http.Response(
+            jsonEncode({
+              'areaId': 'naurangia',
+              'shops': [
+                {
+                  'shopId': 'shop-1',
+                  'areaId': 'naurangia',
+                  'areaName': 'Naurangia',
+                  'categoryId': 'cat-grocery',
+                  'categoryName': 'Grocery',
+                  'name': 'Verma Kirana',
+                  'nameHi': 'वर्मा किराना',
+                  'address': 'Main Chauraha',
+                  'phone': '9876543210',
+                  'whatsapp': '9876543210',
+                  'isOpen': true,
+                  'ratingAvg': 4.8,
+                  'ratingCount': 24,
+                  'photoUrl': '',
+                  'thumbUrl': '',
+                  'posterUrl': '',
+                },
+              ],
+            }),
+            200,
+          );
+        case '/data/areas/baluar.json':
+          return http.Response(
+            jsonEncode({
+              'areaId': 'baluar',
+              'shops': [
+                {
+                  'shopId': 'shop-2',
+                  'areaId': 'baluar',
+                  'areaName': 'Baluar',
+                  'categoryId': 'cat-grocery',
+                  'categoryName': 'Grocery',
+                  'name': 'Gupta General Store',
+                  'nameHi': 'गुप्ता जनरल स्टोर',
+                  'address': 'Station Road',
+                  'phone': '9123456780',
+                  'whatsapp': '9123456780',
+                  'isOpen': true,
+                  'ratingAvg': 4.5,
+                  'ratingCount': 10,
+                  'photoUrl': '',
+                  'thumbUrl': '',
+                  'posterUrl': '',
+                },
+              ],
+            }),
+            200,
+          );
+        case '/data/catalogs/shop-1.json':
+          return http.Response(
+            jsonEncode({
+              'shopId': 'shop-1',
+              'products': [
+                {
+                  'productId': 'p-1',
+                  'shopId': 'shop-1',
+                  'name': 'Mustard Oil',
+                  'nameHi': 'सरसों तेल',
+                  'brand': 'Fortune',
+                  'categoryId': 'cat-grocery',
+                  'price': 155,
+                  'mrp': 180,
+                  'quantity': 1,
+                  'unit': 'L',
+                  'stockStatus': 'in_stock',
+                  'photoUrl': '',
+                  'thumbUrl': '',
+                },
+              ],
+            }),
+            200,
+          );
+        case '/data/catalogs/shop-2.json':
+          return http.Response(
+            jsonEncode({
+              'shopId': 'shop-2',
+              'products': [
+                {
+                  'productId': 'p-2',
+                  'shopId': 'shop-2',
+                  'name': 'Iodized Salt',
+                  'nameHi': 'टाटा नमक',
+                  'brand': 'Tata',
+                  'categoryId': 'cat-grocery',
+                  'price': 28,
+                  'mrp': 30,
+                  'quantity': 1,
+                  'unit': 'kg',
+                  'stockStatus': 'in_stock',
+                  'photoUrl': '',
+                  'thumbUrl': '',
+                },
+              ],
+            }),
+            200,
+          );
+        default:
+          return http.Response('Not found', 404);
+      }
+    });
+
+    final cdnRepo = CdnCatalogRepository(
+      baseUrl: 'https://naurangia-bazaar.pages.dev',
+      httpClient: mockClient,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          useCdnCatalogProvider.overrideWithValue(true),
+          enableOrdersProvider.overrideWithValue(false),
+          cdnBaseUrlProvider.overrideWithValue('https://naurangia-bazaar.pages.dev'),
+          cdnCatalogRepositoryProvider.overrideWithValue(cdnRepo),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          areaRepositoryProvider.overrideWithValue(_CountingAreaRepo(tracker)),
+          shopRepositoryProvider.overrideWithValue(_CountingShopRepo(tracker)),
+          productRepositoryProvider
+              .overrideWithValue(_CountingProductRepo(tracker)),
+          categoryRepositoryProvider
+              .overrideWithValue(_CountingCategoryRepo(tracker)),
+          bannerRepositoryProvider
+              .overrideWithValue(_CountingBannerRepo(tracker)),
+          settingsRepositoryProvider
+              .overrideWithValue(_CountingSettingsRepo(tracker)),
+          reviewRepositoryProvider
+              .overrideWithValue(_CountingReviewRepo(tracker)),
+          spotlightRepositoryProvider
+              .overrideWithValue(_CountingSpotlightRepo(tracker)),
+          bazaarFeedRepositoryProvider
+              .overrideWithValue(_CountingFeedRepo(tracker)),
+          basketRepositoryProvider.overrideWithValue(FakeBasketRepository()),
+          orderRepositoryProvider.overrideWithValue(FakeOrderRepository()),
+          notificationRepositoryProvider
+              .overrideWithValue(FakeNotificationRepository()),
+          supportTicketRepositoryProvider
+              .overrideWithValue(FakeSupportTicketRepository()),
+          firebaseAuthStateProvider
+              .overrideWith((ref) => Stream<User?>.value(null)),
+          currentUserProfileProvider
+              .overrideWith((ref) => Stream<AppUser?>.value(null)),
+        ],
+        child: const NaurangiaBazaarApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Home screen renders CDN data with 0 Firestore reads & directory mode hides Cart/Add +.
+    expect(find.textContaining('Mustard Oil'), findsWidgets);
+    expect(find.byTooltip('Cart'), findsNothing);
+    expect(find.text('Add +'), findsNothing);
+    expect(requestedPaths, contains('/data/areas_list.json'));
+    expect(requestedPaths, contains('/data/areas/naurangia.json'));
+    expect(requestedPaths, contains('/data/catalogs/shop-1.json'));
+
+    // 2. Area filter on Home loads Baluar shops + products from CDN.
+    final baluarChip = find.widgetWithText(ChoiceChip, 'Baluar');
+    await tester.scrollUntilVisible(
+      baluarChip,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(baluarChip);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Iodized Salt'), findsWidgets);
+    expect(requestedPaths, contains('/data/areas/baluar.json'));
+    expect(requestedPaths, contains('/data/catalogs/shop-2.json'));
+
+    // 3. Shops tab + Shop Detail screen read from CDN.
+    await tester.tap(find.text('Shop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gupta General Store'), findsOneWidget);
+    await tester.tap(find.text('Gupta General Store'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Iodized Salt'), findsWidgets);
+
+    // 4. Product Detail screen reads from CDN.
+    await tester.tap(find.textContaining('Iodized Salt').first);
+    await tester.pumpAndSettle();
+    expect(find.text('₹28'), findsWidgets);
+
+    // Back to root and open Search screen.
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    // 5. Refresh button invalidates CDN freshness & re-fetches from CDN.
+    final prevRequestCount = requestedPaths.length;
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(requestedPaths.length, greaterThan(prevRequestCount));
+
+    // 6. Search screen filters CDN products with 0 Firestore reads.
+    await tester.scrollUntilVisible(
+      find.text('Trending Products'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('View All').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Salt');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Iodized Salt'), findsWidgets);
+
+    expect(tracker.count, 0);
+  });
+}

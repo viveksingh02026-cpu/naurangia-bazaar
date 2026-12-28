@@ -50,6 +50,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          enableOrdersProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(fakeAuth),
           areaRepositoryProvider.overrideWithValue(FakeAreaRepository()),
           categoryRepositoryProvider
@@ -132,6 +133,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          enableOrdersProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(fakeAuth),
           shopRepositoryProvider.overrideWithValue(fakeShops),
           categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
@@ -157,13 +159,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final addBtn = find.text('Add +').first;
     await tester.scrollUntilVisible(
-      addBtn,
+      find.text('Add +'),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(addBtn);
+    await tester.tap(find.text('Add +').first);
     await tester.pumpAndSettle();
 
     expect(
@@ -238,6 +239,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          enableOrdersProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(fakeAuth),
           shopRepositoryProvider.overrideWithValue(fakeShops),
           categoryRepositoryProvider.overrideWithValue(FakeCategoryRepository()),
@@ -264,13 +266,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Add item from Home grid.
-    final addBtn = find.text('Add +').first;
     await tester.scrollUntilVisible(
-      addBtn,
+      find.text('Add +'),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(addBtn);
+    await tester.tap(find.text('Add +').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Added to your Cart'), findsOneWidget);

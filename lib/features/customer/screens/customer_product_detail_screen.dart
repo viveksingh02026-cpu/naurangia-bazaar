@@ -160,30 +160,32 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                         const SizedBox(height: 14),
                         Text(product.description),
                       ],
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          BasketActionButton(
-                            product: product,
-                            shop: shop,
-                            strings: strings,
-                          ),
-                          if (ref
-                              .watch(basketByProductIdProvider)
-                              .containsKey(product.productId))
-                            TextButton.icon(
-                              onPressed: () => context.go('/cart'),
-                              icon: const Icon(
-                                Icons.shopping_cart_outlined,
-                                size: 18,
-                              ),
-                              label: Text(strings.viewBasket),
+                      if (ref.watch(enableOrdersProvider)) ...[
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            BasketActionButton(
+                              product: product,
+                              shop: shop,
+                              strings: strings,
                             ),
-                        ],
-                      ),
+                            if (ref
+                                .watch(basketByProductIdProvider)
+                                .containsKey(product.productId))
+                              TextButton.icon(
+                                onPressed: () => context.go('/cart'),
+                                icon: const Icon(
+                                  Icons.shopping_cart_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(strings.viewBasket),
+                              ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.all(12),

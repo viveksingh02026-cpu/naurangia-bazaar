@@ -122,7 +122,7 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
             error: (e, _) => AppErrorState(
               message: strings.errorGeneric,
               retryLabel: strings.retry,
-              onRetry: () => ref.invalidate(publicShopsProvider),
+              onRetry: () => refreshCustomerCatalog(ref),
             ),
             data: (shops) {
               final filtered = shops.where((s) {
@@ -148,30 +148,33 @@ class _CustomerShopsScreenState extends ConsumerState<CustomerShopsScreen> {
                   ref.watch(sellerStoriesProvider).value ??
                   const <BazaarFeedItem>[];
               final showStoriesHeader = stories.isNotEmpty;
-              return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
-                itemCount: filtered.length + (showStoriesHeader ? 1 : 0),
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, rawIndex) {
-                  if (showStoriesHeader && rawIndex == 0) {
-                    return const SellerStoriesStrip(
-                      padding: EdgeInsets.only(top: 2, bottom: 4),
+              return RefreshIndicator(
+                onRefresh: () => refreshCustomerCatalog(ref),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
+                  itemCount: filtered.length + (showStoriesHeader ? 1 : 0),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, rawIndex) {
+                    if (showStoriesHeader && rawIndex == 0) {
+                      return const SellerStoriesStrip(
+                        padding: EdgeInsets.only(top: 2, bottom: 4),
+                      );
+                    }
+                    final index = showStoriesHeader ? rawIndex - 1 : rawIndex;
+                    final s = filtered[index];
+                    final count = products
+                        .where((p) => p.shopId == s.shopId && p.isPubliclyVisible)
+                        .length;
+                    return CustomerShopCard(
+                      shop: s,
+                      strings: strings,
+                      productCount: count,
+                      ratingAvg: ratingsByShop[s.shopId]?.avg,
+                      ratingCount: ratingsByShop[s.shopId]?.count ?? 0,
+                      onTap: () => context.push('/shops/${s.shopId}'),
                     );
-                  }
-                  final index = showStoriesHeader ? rawIndex - 1 : rawIndex;
-                  final s = filtered[index];
-                  final count = products
-                      .where((p) => p.shopId == s.shopId && p.isPubliclyVisible)
-                      .length;
-                  return CustomerShopCard(
-                    shop: s,
-                    strings: strings,
-                    productCount: count,
-                    ratingAvg: ratingsByShop[s.shopId]?.avg,
-                    ratingCount: ratingsByShop[s.shopId]?.count ?? 0,
-                    onTap: () => context.push('/shops/${s.shopId}'),
-                  );
-                },
+                  },
+                ),
               );
             },
           ),

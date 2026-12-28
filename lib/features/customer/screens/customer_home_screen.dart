@@ -177,6 +177,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
     final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final banners = ref.watch(activeBannersProvider).value ?? const <AdBanner>[];
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final ordersEnabled = ref.watch(enableOrdersProvider);
     final ratingsByShop = ref.watch(shopRatingsByShopIdProvider);
     final basketMap = ref.watch(basketByProductIdProvider);
 
@@ -264,15 +265,10 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
 
     return RefreshIndicator(
       onRefresh: () async {
-        ref.invalidate(publicShopsProvider);
-        ref.invalidate(publicProductsProvider);
-        ref.invalidate(activeCategoriesProvider);
-        ref.invalidate(activeBannersProvider);
-        ref.invalidate(activeAreasProvider);
-        ref.invalidate(dailySpotlightProvider);
-        ref.invalidate(sellerStoriesProvider);
-        ref.invalidate(localUpdatesProvider);
-        ref.invalidate(howToUseVideosProvider);
+        await refreshCustomerCatalog(ref);
+        if (!ref.read(useCdnCatalogProvider)) {
+          ref.invalidate(publicSettingsProvider);
+        }
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
@@ -559,6 +555,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                           ratingCount:
                               rating?.count ?? shop?.ratingCount ?? 0,
                           inCartQty: inCartQty,
+                          showAddToCart: ordersEnabled,
                           strings: strings,
                           onTap: () =>
                               context.push('/products/${product.productId}'),
@@ -1390,6 +1387,7 @@ class _ReferenceTrendingProductCard extends StatelessWidget {
     required this.ratingAvg,
     required this.ratingCount,
     required this.inCartQty,
+    this.showAddToCart = true,
     required this.strings,
     required this.onTap,
     required this.onAddToCart,
@@ -1401,6 +1399,7 @@ class _ReferenceTrendingProductCard extends StatelessWidget {
   final double ratingAvg;
   final int ratingCount;
   final int inCartQty;
+  final bool showAddToCart;
   final AppStrings strings;
   final VoidCallback onTap;
   final VoidCallback onAddToCart;
@@ -1541,37 +1540,39 @@ class _ReferenceTrendingProductCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: outOfStock ? null : onAddToCart,
-                          child: Container(
-                            width: 27,
-                            height: 27,
-                            decoration: BoxDecoration(
-                              color: outOfStock
-                                  ? AppColors.textSecondary
-                                  : AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: inCartQty > 0
-                                ? Center(
-                                    child: Text(
-                                      '$inCartQty',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
+                        if (showAddToCart) ...[
+                          const SizedBox(width: 4),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: outOfStock ? null : onAddToCart,
+                            child: Container(
+                              width: 27,
+                              height: 27,
+                              decoration: BoxDecoration(
+                                color: outOfStock
+                                    ? AppColors.textSecondary
+                                    : AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: inCartQty > 0
+                                  ? Center(
+                                      child: Text(
+                                        '$inCartQty',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
+                                    )
+                                  : const Icon(
+                                      Icons.shopping_cart_rounded,
+                                      color: Colors.white,
+                                      size: 14,
                                     ),
-                                  )
-                                : const Icon(
-                                    Icons.shopping_cart_rounded,
-                                    color: Colors.white,
-                                    size: 14,
-                                  ),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ],

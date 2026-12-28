@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Result wrapper returned by [CdnCatalogRepository] indicating whether the
@@ -45,6 +46,17 @@ class CdnAreaSummary {
       sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
     );
   }
+
+  MarketArea toMarketArea() {
+    return MarketArea(
+      areaId: areaId,
+      nameEn: nameEn,
+      nameHi: nameHi,
+      pinCode: pinCode,
+      sortOrder: sortOrder,
+      isActive: true,
+    );
+  }
 }
 
 class CdnShopSummary {
@@ -59,12 +71,16 @@ class CdnShopSummary {
     this.phone = '',
     this.whatsapp = '',
     this.openingHours = '',
+    this.description = '',
     this.categoryId = '',
     this.categoryName = '',
     this.isOpen = true,
+    this.ratingAvg = 0,
+    this.ratingCount = 0,
     this.photoUrl = '',
     this.thumbUrl = '',
     this.posterUrl = '',
+    this.updatedAt,
   });
 
   final String shopId;
@@ -77,14 +93,19 @@ class CdnShopSummary {
   final String phone;
   final String whatsapp;
   final String openingHours;
+  final String description;
   final String categoryId;
   final String categoryName;
   final bool isOpen;
+  final double ratingAvg;
+  final int ratingCount;
   final String photoUrl;
   final String thumbUrl;
   final String posterUrl;
+  final DateTime? updatedAt;
 
   factory CdnShopSummary.fromJson(Map<String, dynamic> map) {
+    final rawUpdated = map['updatedAt'] as String?;
     return CdnShopSummary(
       shopId: (map['shopId'] as String? ?? '').trim(),
       areaId: (map['areaId'] as String? ?? '').trim(),
@@ -96,12 +117,50 @@ class CdnShopSummary {
       phone: (map['phone'] as String? ?? '').trim(),
       whatsapp: (map['whatsapp'] as String? ?? '').trim(),
       openingHours: (map['openingHours'] as String? ?? '').trim(),
+      description: (map['description'] as String? ?? '').trim(),
       categoryId: (map['categoryId'] as String? ?? '').trim(),
       categoryName: (map['categoryName'] as String? ?? '').trim(),
       isOpen: map['isOpen'] as bool? ?? true,
+      ratingAvg: (map['ratingAvg'] as num?)?.toDouble() ?? 0,
+      ratingCount: (map['ratingCount'] as num?)?.toInt() ?? 0,
       photoUrl: (map['photoUrl'] as String? ?? '').trim(),
       thumbUrl: (map['thumbUrl'] as String? ?? '').trim(),
       posterUrl: (map['posterUrl'] as String? ?? '').trim(),
+      updatedAt: rawUpdated != null ? DateTime.tryParse(rawUpdated) : null,
+    );
+  }
+
+  Shop toShop(CdnCatalogRepository cdn) {
+    final resolvedLogo = cdn.resolveUrl(
+      photoUrl.isNotEmpty ? photoUrl : thumbUrl,
+    );
+    final resolvedPoster = cdn.resolveUrl(posterUrl);
+    return Shop(
+      shopId: shopId,
+      name: name,
+      nameHi: nameHi,
+      ownerName: '',
+      phone: phone,
+      whatsapp: whatsapp,
+      address: address,
+      landmark: landmark,
+      description: description,
+      openingHours: openingHours.isNotEmpty
+          ? openingHours
+          : '08:00 AM - 09:00 PM',
+      imageUrl: resolvedLogo,
+      posterUrl: resolvedPoster,
+      isOpen: isOpen,
+      isApproved: true,
+      isActive: true,
+      areaId: areaId.isNotEmpty ? areaId : 'naurangia',
+      areaName: areaName.isNotEmpty ? areaName : 'Naurangia',
+      categoryId: categoryId.isNotEmpty ? categoryId : 'cat-grocery',
+      categoryName: categoryName.isNotEmpty ? categoryName : 'Grocery',
+      verificationStatus: VerificationStatus.approved,
+      ratingAvg: ratingAvg,
+      ratingCount: ratingCount,
+      updatedAt: updatedAt,
     );
   }
 }
@@ -124,6 +183,7 @@ class CdnProductSummary {
     this.comparisonKey = '',
     this.photoUrl = '',
     this.thumbUrl = '',
+    this.updatedAt,
   });
 
   final String productId;
@@ -142,8 +202,10 @@ class CdnProductSummary {
   final String comparisonKey;
   final String photoUrl;
   final String thumbUrl;
+  final DateTime? updatedAt;
 
   factory CdnProductSummary.fromJson(Map<String, dynamic> map) {
+    final rawUpdated = map['updatedAt'] as String?;
     return CdnProductSummary(
       productId: (map['productId'] as String? ?? '').trim(),
       shopId: (map['shopId'] as String? ?? '').trim(),
@@ -161,6 +223,34 @@ class CdnProductSummary {
       comparisonKey: (map['comparisonKey'] as String? ?? '').trim(),
       photoUrl: (map['photoUrl'] as String? ?? '').trim(),
       thumbUrl: (map['thumbUrl'] as String? ?? '').trim(),
+      updatedAt: rawUpdated != null ? DateTime.tryParse(rawUpdated) : null,
+    );
+  }
+
+  Product toProduct(CdnCatalogRepository cdn) {
+    final resolvedPhoto = cdn.resolveUrl(
+      photoUrl.isNotEmpty ? photoUrl : thumbUrl,
+    );
+    return Product(
+      productId: productId,
+      shopId: shopId,
+      name: name,
+      nameHi: nameHi,
+      brand: brand,
+      categoryId: categoryId,
+      price: price,
+      mrp: mrp > price ? mrp : null,
+      quantity: quantity,
+      unit: unit,
+      stockStatus: StockStatus.fromString(stockStatus),
+      imageUrl: resolvedPhoto,
+      description: description,
+      comparisonKey: comparisonKey,
+      isActive: true,
+      isModeratedBlocked: false,
+      shopPublic: true,
+      approvalStatus: ProductApprovalStatus.approved,
+      updatedAt: updatedAt,
     );
   }
 }
@@ -273,6 +363,16 @@ class CdnCatalogRepository {
       forceRefresh: forceRefresh,
       parser: CdnProductSummary.fromJson,
     );
+  }
+
+  /// Marks cached TTL timestamps stale while preserving payloads as offline fallback.
+  Future<void> invalidateFreshness() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys()) {
+      if (key.startsWith('nb_cdn_') && key.endsWith('_ts')) {
+        await prefs.remove(key);
+      }
+    }
   }
 
   /// Pure local search on already-cached shops (0 network / Firestore calls).

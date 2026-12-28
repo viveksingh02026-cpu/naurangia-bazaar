@@ -36,7 +36,8 @@ class CustomerShell extends ConsumerWidget {
     final settings = ref.watch(publicSettingsProvider).value;
     final areas = ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final selectedAreaId = ref.watch(selectedAreaIdProvider);
-    final cartCount = ref.watch(basketItemCountProvider);
+    final ordersEnabled = ref.watch(enableOrdersProvider);
+    final cartCount = ordersEnabled ? ref.watch(basketItemCountProvider) : 0;
     final unreadNotifications = ref.watch(unreadNotificationCountProvider);
 
     final selectedArea =
@@ -101,6 +102,7 @@ class CustomerShell extends ConsumerWidget {
         selectedArea: selectedArea,
         deliveryEnabled: deliveryEnabled,
         etaMinutes: etaMinutes,
+        ordersEnabled: ordersEnabled,
         cartCount: cartCount,
         onSelectArea: (id) =>
             ref.read(selectedAreaIdProvider.notifier).select(id),
@@ -137,6 +139,17 @@ class CustomerShell extends ConsumerWidget {
         ),
         actions: [
           IconButton(
+            tooltip: strings.refresh,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            onPressed: () => refreshCustomerCatalog(ref),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: AppColors.textPrimary,
+              size: 23,
+            ),
+          ),
+          IconButton(
             tooltip: 'Notifications',
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -157,27 +170,28 @@ class CustomerShell extends ConsumerWidget {
               ),
             ),
           ),
-          IconButton(
-            tooltip: strings.cart,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            onPressed: () => context.go('/cart'),
-            icon: Badge.count(
-              count: cartCount,
-              isLabelVisible: cartCount > 0,
-              backgroundColor: AppColors.red,
-              textStyle: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-              child: const Icon(
-                Icons.shopping_cart_outlined,
-                color: AppColors.textPrimary,
-                size: 24,
+          if (ordersEnabled)
+            IconButton(
+              tooltip: strings.cart,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              onPressed: () => context.go('/cart'),
+              icon: Badge.count(
+                count: cartCount,
+                isLabelVisible: cartCount > 0,
+                backgroundColor: AppColors.red,
+                textStyle: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+                child: const Icon(
+                  Icons.shopping_cart_outlined,
+                  color: AppColors.textPrimary,
+                  size: 24,
+                ),
               ),
             ),
-          ),
           const SizedBox(width: 6),
         ],
       ),
@@ -432,6 +446,7 @@ class _CustomerMenuDrawer extends StatelessWidget {
     required this.selectedArea,
     required this.deliveryEnabled,
     required this.etaMinutes,
+    required this.ordersEnabled,
     required this.cartCount,
     required this.onSelectArea,
     required this.onToggleLocale,
@@ -444,6 +459,7 @@ class _CustomerMenuDrawer extends StatelessWidget {
   final MarketArea? selectedArea;
   final bool deliveryEnabled;
   final int etaMinutes;
+  final bool ordersEnabled;
   final int cartCount;
   final ValueChanged<String> onSelectArea;
   final VoidCallback onToggleLocale;
@@ -617,25 +633,26 @@ class _CustomerMenuDrawer extends StatelessWidget {
               title: Text('${strings.deals} (${strings.comparePrices})'),
               onTap: () => goRoute('/compare'),
             ),
-            ListTile(
-              leading: const Icon(Icons.shopping_cart_outlined),
-              title: Text(strings.cart),
-              trailing: cartCount > 0
-                  ? CircleAvatar(
-                      radius: 11,
-                      backgroundColor: AppColors.red,
-                      child: Text(
-                        '$cartCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+            if (ordersEnabled)
+              ListTile(
+                leading: const Icon(Icons.shopping_cart_outlined),
+                title: Text(strings.cart),
+                trailing: cartCount > 0
+                    ? CircleAvatar(
+                        radius: 11,
+                        backgroundColor: AppColors.red,
+                        child: Text(
+                          '$cartCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    )
-                  : null,
-              onTap: () => goRoute('/cart'),
-            ),
+                      )
+                    : null,
+                onTap: () => goRoute('/cart'),
+              ),
             ListTile(
               leading: const Icon(Icons.person_outline_rounded),
               title: Text(strings.account),

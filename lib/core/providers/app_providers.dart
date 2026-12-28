@@ -1,12 +1,24 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/repositories/ai_listing_repository.dart';
+import 'package:naurangia_bazaar/core/repositories/cdn_catalog_repository.dart';
 import 'package:naurangia_bazaar/core/repositories/commerce_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/firestore_repositories.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
+
+final enableOrdersProvider = Provider<bool>((ref) => AppConfig.enableOrders);
+
+final useCdnCatalogProvider = Provider<bool>((ref) => AppConfig.useCdnCatalog);
+
+final cdnBaseUrlProvider = Provider<String>((ref) => AppConfig.cdnBaseUrl);
+
+final cdnCatalogRepositoryProvider = Provider<CdnCatalogRepository>(
+  (ref) => CdnCatalogRepository(baseUrl: ref.watch(cdnBaseUrlProvider)),
+);
 
 final aiListingRepositoryProvider = Provider<AiListingRepository>(
   (ref) => Firebase.apps.isEmpty
@@ -102,6 +114,9 @@ final selectedAreaIdProvider = NotifierProvider<SelectedAreaNotifier, String>(
 );
 
 final userBasketProvider = StreamProvider<List<BasketItem>>((ref) {
+  if (!ref.watch(enableOrdersProvider)) {
+    return Stream<List<BasketItem>>.value(const <BasketItem>[]);
+  }
   final profile = ref.watch(currentUserProfileProvider).value;
   if (profile == null || !profile.isActive) {
     return Stream<List<BasketItem>>.value(const <BasketItem>[]);
@@ -110,16 +125,23 @@ final userBasketProvider = StreamProvider<List<BasketItem>>((ref) {
 });
 
 final basketByProductIdProvider = Provider<Map<String, BasketItem>>((ref) {
+  if (!ref.watch(enableOrdersProvider)) {
+    return const <String, BasketItem>{};
+  }
   final items = ref.watch(userBasketProvider).value ?? const <BasketItem>[];
   return <String, BasketItem>{for (final item in items) item.productId: item};
 });
 
 final basketItemCountProvider = Provider<int>((ref) {
+  if (!ref.watch(enableOrdersProvider)) return 0;
   final items = ref.watch(userBasketProvider).value ?? const <BasketItem>[];
   return items.length;
 });
 
 final customerOrdersProvider = StreamProvider<List<BazaarOrder>>((ref) {
+  if (!ref.watch(enableOrdersProvider)) {
+    return Stream<List<BazaarOrder>>.value(const <BazaarOrder>[]);
+  }
   final profile = ref.watch(currentUserProfileProvider).value;
   if (profile == null || !profile.isActive) {
     return Stream<List<BazaarOrder>>.value(const <BazaarOrder>[]);
@@ -162,19 +184,58 @@ final userTicketsProvider = StreamProvider<List<SupportTicket>>((ref) {
 });
 
 final publicSettingsProvider = StreamProvider<AppSettings>((ref) {
+  if (ref.watch(useCdnCatalogProvider)) {
+    return Stream<AppSettings>.value(const AppSettings());
+  }
   return ref.watch(settingsRepositoryProvider).watchPublicSettings();
 });
 
-final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) {
-  return ref.watch(areaRepositoryProvider).watchActiveAreas();
+final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) async* {
+  if (ref.watch(useCdnCatalogProvider)) {
+    final res = await ref.watch(cdnCatalogRepositoryProvider).fetchAreas();
+    yield res.data.map((a) => a.toMarketArea()).toList(growable: false);
+    return;
+  }
+  yield* ref.watch(areaRepositoryProvider).watchActiveAreas();
 });
 
 final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) {
+  if (ref.watch(useCdnCatalogProvider)) {
+    return Stream<List<AdBanner>>.value(const <AdBanner>[]);
+  }
   return ref.watch(bannerRepositoryProvider).watchActiveBanners();
 });
 
-final publicShopsProvider = StreamProvider<List<Shop>>((ref) {
-  return ref.watch(shopRepositoryProvider).watchPublicShops();
+final publicShopsProvider = StreamProvider<List<Shop>>((ref) async* {
+  if (ref.watch(useCdnCatalogProvider)) {
+    final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final List<String> areaIds;
+    if (selectedAreaId != 'all' && selectedAreaId.trim().isNotEmpty) {
+      areaIds = <String>[selectedAreaId.trim()];
+    } else {
+      final areas = await ref.watch(activeAreasProvider.future);
+      areaIds = areas.map((a) => a.areaId).toList(growable: false);
+    }
+    if (areaIds.isEmpty) {
+      yield const <Shop>[];
+      return;
+    }
+    final results = await Future.wait(
+      areaIds.map((id) => cdn.fetchAreaShops(id)),
+    );
+    final byId = <String, Shop>{};
+    for (final res in results) {
+      for (final s in res.data) {
+        if (s.shopId.isNotEmpty) {
+          byId[s.shopId] = s.toShop(cdn);
+        }
+      }
+    }
+    yield byId.values.toList(growable: false);
+    return;
+  }
+  yield* ref.watch(shopRepositoryProvider).watchPublicShops();
 });
 
 final publicShopsByIdProvider = Provider<Map<String, Shop>>((ref) {
@@ -182,15 +243,70 @@ final publicShopsByIdProvider = Provider<Map<String, Shop>>((ref) {
   return <String, Shop>{for (final s in shops) s.shopId: s};
 });
 
-final activeCategoriesProvider = StreamProvider<List<MarketCategory>>((ref) {
-  return ref.watch(categoryRepositoryProvider).watchActiveCategories();
+final activeCategoriesProvider = StreamProvider<List<MarketCategory>>((ref) async* {
+  if (ref.watch(useCdnCatalogProvider)) {
+    final shops = await ref.watch(publicShopsProvider.future);
+    final products = await ref.watch(publicProductsProvider.future);
+    final byId = <String, MarketCategory>{};
+    for (final s in shops) {
+      if (s.categoryId.isNotEmpty && !byId.containsKey(s.categoryId)) {
+        byId[s.categoryId] = MarketCategory(
+          categoryId: s.categoryId,
+          nameEn: s.categoryName.isNotEmpty ? s.categoryName : s.categoryId,
+          nameHi: s.categoryName.isNotEmpty ? s.categoryName : s.categoryId,
+          iconKey: s.categoryId,
+          sortOrder: byId.length,
+          isActive: true,
+        );
+      }
+    }
+    for (final p in products) {
+      if (p.categoryId.isNotEmpty && !byId.containsKey(p.categoryId)) {
+        byId[p.categoryId] = MarketCategory(
+          categoryId: p.categoryId,
+          nameEn: p.categoryId,
+          nameHi: p.categoryId,
+          iconKey: p.categoryId,
+          sortOrder: byId.length,
+          isActive: true,
+        );
+      }
+    }
+    yield byId.values.toList(growable: false);
+    return;
+  }
+  yield* ref.watch(categoryRepositoryProvider).watchActiveCategories();
 });
 
-final publicProductsProvider = StreamProvider<List<Product>>((ref) {
-  return ref.watch(productRepositoryProvider).watchPublicProducts();
+final publicProductsProvider = StreamProvider<List<Product>>((ref) async* {
+  if (ref.watch(useCdnCatalogProvider)) {
+    final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    final shops = await ref.watch(publicShopsProvider.future);
+    if (shops.isEmpty) {
+      yield const <Product>[];
+      return;
+    }
+    final results = await Future.wait(
+      shops.map((s) => cdn.fetchShopCatalog(s.shopId)),
+    );
+    final byId = <String, Product>{};
+    for (final res in results) {
+      for (final p in res.data) {
+        if (p.productId.isNotEmpty) {
+          byId[p.productId] = p.toProduct(cdn);
+        }
+      }
+    }
+    yield byId.values.toList(growable: false);
+    return;
+  }
+  yield* ref.watch(productRepositoryProvider).watchPublicProducts();
 });
 
 final publicReviewsProvider = StreamProvider<List<Review>>((ref) {
+  if (ref.watch(useCdnCatalogProvider)) {
+    return Stream<List<Review>>.value(const <Review>[]);
+  }
   return ref.watch(reviewRepositoryProvider).watchPublicReviews();
 });
 
@@ -224,16 +340,25 @@ final bazaarFeedRepositoryProvider = Provider<BazaarFeedRepository>(
 );
 
 final dailySpotlightProvider = StreamProvider<DailySpotlight>((ref) {
+  if (ref.watch(useCdnCatalogProvider)) {
+    return Stream<DailySpotlight>.value(const DailySpotlight());
+  }
   return ref.watch(spotlightRepositoryProvider).watchDailySpotlight();
 });
 
 final sellerStoriesProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
+  if (ref.watch(useCdnCatalogProvider)) {
+    return Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+  }
   return ref
       .watch(bazaarFeedRepositoryProvider)
       .watchPublishedFeedByType(BazaarFeedType.sellerStory, limit: 20);
 });
 
 final localUpdatesProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
+  if (ref.watch(useCdnCatalogProvider)) {
+    return Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+  }
   return ref
       .watch(bazaarFeedRepositoryProvider)
       .watchPublishedFeedByType(BazaarFeedType.localUpdate, limit: 25);
@@ -249,8 +374,29 @@ final areaFilteredLocalUpdatesProvider = Provider<List<BazaarFeedItem>>((ref) {
 });
 
 final howToUseVideosProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
+  if (ref.watch(useCdnCatalogProvider)) {
+    return Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+  }
   return ref
       .watch(bazaarFeedRepositoryProvider)
       .watchPublishedFeedByType(BazaarFeedType.howToUse, limit: 25);
 });
+
+/// Forces a fresh reload of customer catalog data (CDN TTL bypass or Firestore re-listen).
+Future<void> refreshCustomerCatalog(WidgetRef ref) async {
+  if (ref.read(useCdnCatalogProvider)) {
+    await ref.read(cdnCatalogRepositoryProvider).invalidateFreshness();
+  }
+  ref.invalidate(activeAreasProvider);
+  ref.invalidate(publicShopsProvider);
+  ref.invalidate(publicProductsProvider);
+  ref.invalidate(activeCategoriesProvider);
+  if (!ref.read(useCdnCatalogProvider)) {
+    ref.invalidate(activeBannersProvider);
+    ref.invalidate(dailySpotlightProvider);
+    ref.invalidate(sellerStoriesProvider);
+    ref.invalidate(localUpdatesProvider);
+    ref.invalidate(howToUseVideosProvider);
+  }
+}
 

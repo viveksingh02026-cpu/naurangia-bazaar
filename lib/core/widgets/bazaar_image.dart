@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
+import 'package:naurangia_bazaar/core/widgets/cdn_cached_image.dart';
 
 /// Lightweight image widget optimized for slow connections and low-end devices.
 /// Supports both HTTPS URLs and compressed raster `data:image/...;base64,...`
@@ -95,19 +97,25 @@ class BazaarImage extends StatelessWidget {
       );
     }
 
+    String resolved = trimmed;
+    if (resolved.startsWith('/') && AppConfig.cdnBaseUrl.trim().isNotEmpty) {
+      final base = AppConfig.cdnBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+      resolved = '$base$resolved';
+    }
+
+    if (!resolved.startsWith('http://') && !resolved.startsWith('https://')) {
+      return placeholder;
+    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
-      child: Image.network(
-        trimmed,
+      child: CdnCachedImage(
+        url: resolved,
         width: width,
         height: height,
         fit: fit,
-        filterQuality: FilterQuality.low,
-        errorBuilder: (context, error, stackTrace) => placeholder,
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return placeholder;
-        },
+        placeholder: placeholder,
+        errorWidget: placeholder,
       ),
     );
   }

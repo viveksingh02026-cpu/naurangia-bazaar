@@ -59,6 +59,24 @@ class _CustomerBasketScreenState extends ConsumerState<CustomerBasketScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    if (!ref.watch(enableOrdersProvider)) {
+      final disabledBody = AppEmptyState(
+        icon: Icons.storefront_outlined,
+        title: strings.browseAllShops,
+        subtitle: strings.ordersDisabledNotice,
+        action: FilledButton(
+          onPressed: () => context.go('/'),
+          child: Text(strings.home),
+        ),
+      );
+      if (widget.embeddedInShell) {
+        return disabledBody;
+      }
+      return Scaffold(
+        appBar: AppBar(title: Text(strings.home)),
+        body: disabledBody,
+      );
+    }
     final profileAsync = ref.watch(currentUserProfileProvider);
     final basketAsync = ref.watch(userBasketProvider);
     final products =
