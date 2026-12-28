@@ -7,6 +7,7 @@ import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
+import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 
 class CustomerShell extends ConsumerWidget {
@@ -22,8 +23,9 @@ class CustomerShell extends ConsumerWidget {
   int _selectedIndexForPath(String path) {
     if (path.startsWith('/categories')) return 1;
     if (path.startsWith('/shops')) return 2;
-    if (path.startsWith('/cart') || path.startsWith('/basket')) return 3;
+    if (path.startsWith('/compare')) return 3;
     if (path.startsWith('/account')) return 4;
+    if (path.startsWith('/cart') || path.startsWith('/basket')) return -1;
     return 0;
   }
 
@@ -37,7 +39,8 @@ class CustomerShell extends ConsumerWidget {
     final cartCount = ref.watch(basketItemCountProvider);
     final unreadNotifications = ref.watch(unreadNotificationCountProvider);
 
-    final selectedArea = areas.where((a) => a.areaId == selectedAreaId).firstOrNull;
+    final selectedArea =
+        areas.where((a) => a.areaId == selectedAreaId).firstOrNull;
     final etaMinutes = selectedArea?.deliveryMinutes ??
         (settings?.defaultDeliveryMinutes ?? 45);
     final deliveryEnabled = settings?.deliveryEnabled ?? true;
@@ -45,7 +48,7 @@ class CustomerShell extends ConsumerWidget {
     final selectedIndex = _selectedIndexForPath(currentPath);
     final isWide = MediaQuery.sizeOf(context).width >= 820;
 
-    final routes = ['/','/categories','/shops','/cart','/account'];
+    final routes = ['/', '/categories', '/shops', '/compare', '/account'];
 
     final bodyContent = Column(
       children: [
@@ -89,135 +92,100 @@ class CustomerShell extends ConsumerWidget {
     );
 
     return Scaffold(
+      backgroundColor: AppColors.canvas,
+      drawer: _CustomerMenuDrawer(
+        strings: strings,
+        profile: profile,
+        areas: areas,
+        selectedAreaId: selectedAreaId,
+        selectedArea: selectedArea,
+        deliveryEnabled: deliveryEnabled,
+        etaMinutes: etaMinutes,
+        cartCount: cartCount,
+        onSelectArea: (id) =>
+            ref.read(selectedAreaIdProvider.notifier).select(id),
+        onToggleLocale: () => ref.read(localeProvider.notifier).toggle(),
+      ),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        centerTitle: false,
-        titleSpacing: 8,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 68,
+        shape: const Border(),
+        centerTitle: true,
+        leadingWidth: 48,
+        leading: Builder(
+          builder: (ctx) => IconButton(
+            tooltip: 'Menu',
+            onPressed: () => Scaffold.of(ctx).openDrawer(),
+            icon: const Icon(
+              Icons.menu_rounded,
+              color: AppColors.textPrimary,
+              size: 26,
+            ),
+          ),
+        ),
         title: InkWell(
+          borderRadius: BorderRadius.circular(12),
           onTap: () => context.go('/'),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  gradient: AppColors.purpleGradient,
-                  borderRadius: BorderRadius.all(Radius.circular(12)),
-                ),
-                child: const Icon(
-                  Icons.shopping_bag_rounded,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      strings.brandName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: AppColors.textPrimary,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    Text(
-                      selectedArea != null
-                          ? '📍 ${selectedArea.localizedName(strings.languageCode)}'
-                          : strings.locationSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: NaurangiaHeaderLogo(strings: strings),
           ),
         ),
         actions: [
-          if (deliveryEnabled)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
-              child: _DeliveryCountdownBadge(
-                minutes: etaMinutes,
-                label: strings.deliveryIn,
-              ),
-            ),
-          if (profile != null)
-            IconButton(
-              tooltip: 'Notifications',
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              onPressed: () => context.go('/account'),
-              icon: Badge.count(
-                count: unreadNotifications,
-                isLabelVisible: unreadNotifications > 0,
-                backgroundColor: AppColors.red,
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: AppColors.textPrimary,
-                  size: 21,
-                ),
-              ),
-            ),
           IconButton(
-            tooltip: strings.isHindi ? 'English' : 'हिन्दी',
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            onPressed: () => ref.read(localeProvider.notifier).toggle(),
-            icon: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(999),
+            tooltip: 'Notifications',
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            onPressed: () => context.go('/account'),
+            icon: Badge.count(
+              count: unreadNotifications,
+              isLabelVisible: unreadNotifications > 0,
+              backgroundColor: AppColors.red,
+              textStyle: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
               ),
-              child: Text(
-                strings.isHindi ? 'EN' : 'हि',
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                ),
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: AppColors.textPrimary,
+                size: 25,
               ),
             ),
           ),
-          if (profile != null && (profile.isAdmin || profile.isVerifiedSeller))
-            IconButton(
-              tooltip: profile.isAdmin ? strings.adminPortal : strings.sellerPortal,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              onPressed: () =>
-                  context.go(profile.isAdmin ? '/admin' : '/seller'),
-              icon: Icon(
-                profile.isAdmin
-                    ? Icons.admin_panel_settings_rounded
-                    : Icons.storefront_rounded,
-                color: AppColors.secondary,
-                size: 20,
+          IconButton(
+            tooltip: strings.cart,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            onPressed: () => context.go('/cart'),
+            icon: Badge.count(
+              count: cartCount,
+              isLabelVisible: cartCount > 0,
+              backgroundColor: AppColors.red,
+              textStyle: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+              child: const Icon(
+                Icons.shopping_cart_outlined,
+                color: AppColors.textPrimary,
+                size: 24,
               ),
             ),
-          const SizedBox(width: 4),
+          ),
+          const SizedBox(width: 6),
         ],
       ),
-      floatingActionButton: const SupportChatFab(),
       body: isWide
           ? Row(
               children: [
                 NavigationRail(
-                  selectedIndex: selectedIndex,
+                  selectedIndex: selectedIndex >= 0 ? selectedIndex : 0,
                   backgroundColor: Colors.white,
                   labelType: NavigationRailLabelType.all,
                   indicatorColor: AppColors.primarySoft,
@@ -246,19 +214,9 @@ class CustomerShell extends ConsumerWidget {
                       label: Text(strings.shops),
                     ),
                     NavigationRailDestination(
-                      icon: Badge.count(
-                        count: cartCount,
-                        isLabelVisible: cartCount > 0,
-                        backgroundColor: AppColors.red,
-                        child: const Icon(Icons.shopping_cart_outlined),
-                      ),
-                      selectedIcon: Badge.count(
-                        count: cartCount,
-                        isLabelVisible: cartCount > 0,
-                        backgroundColor: AppColors.red,
-                        child: const Icon(Icons.shopping_cart_rounded),
-                      ),
-                      label: Text(strings.cart),
+                      icon: const Icon(Icons.local_offer_outlined),
+                      selectedIcon: const Icon(Icons.local_offer_rounded),
+                      label: Text(strings.deals),
                     ),
                     NavigationRailDestination(
                       icon: const Icon(Icons.person_outline_rounded),
@@ -274,67 +232,464 @@ class CustomerShell extends ConsumerWidget {
           : bodyContent,
       bottomNavigationBar: isWide
           ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: AppShadows.soft,
+          : _ReferenceBottomNavBar(
+              selectedIndex: selectedIndex,
+              strings: strings,
+              onTap: (idx) => context.go(routes[idx]),
+            ),
+    );
+  }
+}
+
+class _ReferenceBottomNavBar extends StatelessWidget {
+  const _ReferenceBottomNavBar({
+    required this.selectedIndex,
+    required this.strings,
+    required this.onTap,
+  });
+
+  final int selectedIndex;
+  final AppStrings strings;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      height: 62 + bottomInset,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFECEAEF), width: 1)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x121C1917),
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Row(
+            children: [
+              _NavTabItem(
+                label: strings.home,
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home_rounded,
+                isSelected: selectedIndex == 0,
+                onTap: () => onTap(0),
+              ),
+              _NavTabItem(
+                label: strings.categories,
+                icon: Icons.grid_view_outlined,
+                selectedIcon: Icons.grid_view_rounded,
+                isSelected: selectedIndex == 1,
+                onTap: () => onTap(1),
+              ),
+              const Expanded(child: SizedBox()),
+              _NavTabItem(
+                label: strings.deals,
+                icon: Icons.local_offer_outlined,
+                selectedIcon: Icons.local_offer_rounded,
+                isSelected: selectedIndex == 3,
+                onTap: () => onTap(3),
+              ),
+              _NavTabItem(
+                label: strings.account,
+                icon: Icons.person_outline_rounded,
+                selectedIcon: Icons.person_rounded,
+                isSelected: selectedIndex == 4,
+                onTap: () => onTap(4),
+              ),
+            ],
+          ),
+          // Raised center circular purple 'Shop' button
+          Positioned(
+            top: -16,
+            child: GestureDetector(
+              onTap: () => onTap(2),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF6E1CE0), Color(0xFF540CA8)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: NavigationBar(
-                      selectedIndex: selectedIndex,
-                      backgroundColor: Colors.white,
-                      elevation: 0,
-                      height: 72,
-                      onDestinationSelected: (idx) => context.go(routes[idx]),
-                      destinations: [
-                        NavigationDestination(
-                          icon: const Icon(Icons.home_outlined),
-                          selectedIcon: const Icon(Icons.home_rounded, color: AppColors.primary),
-                          label: strings.home,
-                        ),
-                        NavigationDestination(
-                          icon: const Icon(Icons.grid_view_outlined),
-                          selectedIcon: const Icon(Icons.grid_view_rounded, color: AppColors.primary),
-                          label: strings.categories,
-                        ),
-                        NavigationDestination(
-                          icon: const Icon(Icons.storefront_outlined),
-                          selectedIcon: const Icon(Icons.storefront_rounded, color: AppColors.primary),
-                          label: strings.shops,
-                        ),
-                        NavigationDestination(
-                          icon: Badge.count(
-                            count: cartCount,
-                            isLabelVisible: cartCount > 0,
-                            backgroundColor: AppColors.red,
-                            child: const Icon(Icons.shopping_cart_outlined),
-                          ),
-                          selectedIcon: Badge.count(
-                            count: cartCount,
-                            isLabelVisible: cartCount > 0,
-                            backgroundColor: AppColors.red,
-                            child: const Icon(Icons.shopping_cart_rounded, color: AppColors.primary),
-                          ),
-                          label: strings.cart,
-                        ),
-                        NavigationDestination(
-                          icon: const Icon(Icons.person_outline_rounded),
-                          selectedIcon: const Icon(Icons.person_rounded, color: AppColors.primary),
-                          label: strings.account,
-                        ),
-                      ],
+                  border: Border.all(color: Colors.white, width: 3.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.30),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                  ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.storefront_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      strings.shops,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        height: 1.0,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavTabItem extends StatelessWidget {
+  const _NavTabItem({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isSelected ? AppColors.primary : const Color(0xFF1F1F2E);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 62,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Spacer(),
+              Icon(
+                isSelected ? selectedIcon : icon,
+                color: color,
+                size: 23,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  height: 1.1,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: 48,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CustomerMenuDrawer extends StatelessWidget {
+  const _CustomerMenuDrawer({
+    required this.strings,
+    required this.profile,
+    required this.areas,
+    required this.selectedAreaId,
+    required this.selectedArea,
+    required this.deliveryEnabled,
+    required this.etaMinutes,
+    required this.cartCount,
+    required this.onSelectArea,
+    required this.onToggleLocale,
+  });
+
+  final AppStrings strings;
+  final AppUser? profile;
+  final List<MarketArea> areas;
+  final String selectedAreaId;
+  final MarketArea? selectedArea;
+  final bool deliveryEnabled;
+  final int etaMinutes;
+  final int cartCount;
+  final ValueChanged<String> onSelectArea;
+  final VoidCallback onToggleLocale;
+
+  @override
+  Widget build(BuildContext context) {
+    void goRoute(String path) {
+      Navigator.of(context).pop();
+      context.go(path);
+    }
+
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF47099A), Color(0xFF6B18DF)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const NaurangiaBagIcon(size: 32),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.brandName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                              ),
+                            ),
+                            Text(
+                              selectedArea != null
+                                  ? '📍 ${selectedArea!.localizedName(strings.languageCode)}'
+                                  : strings.locationSubtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (deliveryEnabled)
+                        _DeliveryCountdownBadge(
+                          minutes: etaMinutes,
+                          label: strings.deliveryIn,
+                        ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: onToggleLocale,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.translate_rounded,
+                                size: 14,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                strings.isHindi ? 'EN' : 'हि',
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (areas.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                child: Text(
+                  strings.selectArea,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: Text(strings.allAreas),
+                      selected: selectedAreaId == 'all',
+                      onSelected: (_) => onSelectArea('all'),
+                    ),
+                    for (final area in areas)
+                      ChoiceChip(
+                        label: Text(area.localizedName(strings.languageCode)),
+                        selected: selectedAreaId == area.areaId,
+                        onSelected: (_) => onSelectArea(area.areaId),
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(height: 22),
+            ],
+            ListTile(
+              leading: const Icon(Icons.home_rounded, color: AppColors.primary),
+              title: Text(strings.home),
+              onTap: () => goRoute('/'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.grid_view_rounded),
+              title: Text(strings.categories),
+              onTap: () => goRoute('/categories'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.storefront_rounded),
+              title: Text(strings.browseAllShops),
+              onTap: () => goRoute('/shops'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.local_offer_rounded),
+              title: Text('${strings.deals} (${strings.comparePrices})'),
+              onTap: () => goRoute('/compare'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.shopping_cart_outlined),
+              title: Text(strings.cart),
+              trailing: cartCount > 0
+                  ? CircleAvatar(
+                      radius: 11,
+                      backgroundColor: AppColors.red,
+                      child: Text(
+                        '$cartCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    )
+                  : null,
+              onTap: () => goRoute('/cart'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_outline_rounded),
+              title: Text(strings.account),
+              onTap: () => goRoute('/account'),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.ondemand_video_rounded),
+              title: Text(strings.howToUseApp),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/how-to-use');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.campaign_outlined),
+              title: Text(strings.localUpdatesTitle),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/updates');
+              },
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.support_agent_rounded,
+                color: AppColors.primary,
+              ),
+              title: Text(strings.helpSupport),
+              onTap: () {
+                Navigator.of(context).pop();
+                showSupportChatSheet(context);
+              },
+            ),
+            if (profile != null &&
+                (profile!.isAdmin || profile!.isVerifiedSeller)) ...[
+              const Divider(),
+              ListTile(
+                leading: Icon(
+                  profile!.isAdmin
+                      ? Icons.admin_panel_settings_rounded
+                      : Icons.store_mall_directory_rounded,
+                  color: AppColors.secondaryDark,
+                ),
+                title: Text(
+                  profile!.isAdmin ? strings.adminPortal : strings.sellerPortal,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                onTap: () =>
+                    goRoute(profile!.isAdmin ? '/admin' : '/seller'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

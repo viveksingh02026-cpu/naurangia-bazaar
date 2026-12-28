@@ -42,7 +42,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('NAURANGIA BAZAAR'), findsWidgets);
+    expect(find.text('Naurangia'), findsWidgets);
+    expect(find.text('Bazaar'), findsWidgets);
+    expect(find.text('Apna Bazaar, Ab Apne Mobile Par.'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('No verified shops found in this area yet.'),
       250,
@@ -53,9 +55,12 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('हि'));
     await tester.pumpAndSettle();
 
-    expect(find.text('नौरंगिया बाज़ार'), findsWidgets);
+    expect(find.text('नौरंगिया'), findsWidgets);
+    expect(find.text('बाज़ार'), findsWidgets);
   });
 }

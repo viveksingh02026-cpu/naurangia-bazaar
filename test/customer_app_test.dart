@@ -179,14 +179,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Redesigned Header + Countdown + Floating Help Chat + 5 Bottom Tabs.
-    expect(find.text('NAURANGIA BAZAAR'), findsOneWidget);
-    expect(find.textContaining('Delivery In'), findsOneWidget);
-    expect(find.text('Help Chat'), findsOneWidget);
+    // 1:1 Reference Header, Search, Hero Banner, Categories, Trending, Special Offer & 5 Bottom Tabs.
+    expect(find.text('Naurangia'), findsWidgets);
+    expect(find.text('Bazaar'), findsWidgets);
+    expect(find.text('Apna Bazaar, Ab Apne Mobile Par.'), findsOneWidget);
+    expect(find.text('Trending Products'), findsOneWidget);
+    expect(find.text('UPGRADE YOUR SHOP'), findsOneWidget);
+    expect(find.byTooltip('Cart'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Categories'), findsOneWidget);
-    expect(find.text('My Shops'), findsOneWidget);
-    expect(find.text('Cart'), findsOneWidget);
+    expect(find.text('Shop'), findsOneWidget);
+    expect(find.text('Deals'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
 
     // Filter Home by Area ('Baluar') and inspect Nearby Shops.
@@ -215,12 +218,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('₹142'), findsWidgets);
 
-    // Switch bottom tabs: Categories -> My Shops -> Cart -> Account.
+    // Switch bottom tabs: Categories -> Shop -> Account.
     await tester.tap(find.text('Categories'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Grocery'), findsWidgets);
 
-    await tester.tap(find.text('My Shops'));
+    await tester.tap(find.text('Shop'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('All Areas').first);
     await tester.pumpAndSettle();
@@ -243,14 +246,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('₹155'), findsWidgets);
 
-    // Back to root and toggle Hindi.
+    // Back to root and toggle Hindi via Menu Drawer.
     await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Delivery In'), findsOneWidget);
+    expect(find.text('Help & Support'), findsOneWidget);
     await tester.tap(find.text('हि'));
     await tester.pumpAndSettle();
-    expect(find.text('नौरंगिया बाज़ार'), findsOneWidget);
+    expect(find.text('नौरंगिया'), findsWidgets);
   });
 
   testWidgets('Customer App renders desktop NavigationRail layout cleanly',
@@ -271,8 +278,8 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Categories'), findsOneWidget);
-    expect(find.text('My Shops'), findsOneWidget);
-    expect(find.text('Cart'), findsOneWidget);
+    expect(find.text('Shop'), findsOneWidget);
+    expect(find.text('Deals'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
   });
 }

@@ -30,9 +30,11 @@ class AppStrings {
   bool get isHindi => languageCode == 'hi';
 
   String get brandName => isHindi ? 'नौरंगिया बाज़ार' : 'NAURANGIA BAZAAR';
+  String get brandTitleFirst => isHindi ? 'नौरंगिया' : 'Naurangia';
+  String get brandTitleSecond => isHindi ? 'बाज़ार' : 'Bazaar';
   String get tagline => isHindi
-      ? 'आपका स्थानीय बाज़ार, अब डिजिटल।'
-      : 'Your Local Market, Now Digital.';
+      ? 'अपना बाज़ार, अब अपने मोबाइल पर।'
+      : 'Apna Bazaar, Ab Apne Mobile Par.';
   String get locationSubtitle => isHindi
       ? 'नौरंगिया चौराहा, उत्तर प्रदेश'
       : 'Naurangia Chauraha, Uttar Pradesh';
@@ -41,7 +43,8 @@ class AppStrings {
   String get home => isHindi ? 'होम' : 'Home';
   String get search => isHindi ? 'खोजें' : 'Search';
   String get categories => isHindi ? 'श्रेणियाँ' : 'Categories';
-  String get shops => isHindi ? 'दुकानें' : 'My Shops';
+  String get shops => isHindi ? 'दुकान' : 'Shop';
+  String get deals => isHindi ? 'डील्स' : 'Deals';
   String get compare => isHindi ? 'तुलना' : 'Compare';
   String get basket => isHindi ? 'कार्ट' : 'Cart';
   String get cart => isHindi ? 'कार्ट' : 'Cart';
@@ -58,6 +61,27 @@ class AppStrings {
   String get deliveryIn => isHindi ? 'डिलीवरी' : 'Delivery In';
   String get selectArea => isHindi ? 'अपना क्षेत्र चुनें' : 'Select Area / Village';
   String get allAreas => isHindi ? 'सभी क्षेत्र' : 'All Areas';
+  String get homeSearchHint => isHindi
+      ? 'सामान, दुकान खोजें...'
+      : 'Search for products, shops...';
+  String get localShoppingApp =>
+      isHindi ? 'लोकल शॉपिंग ऐप' : 'Local Shopping App';
+  String get heroBannerSubtitle => isHindi
+      ? 'अपने क्षेत्र की स्थानीय दुकानें\nऔर उत्पाद खोजें'
+      : 'Discover Local Shops\n& Products in Your Area';
+  String get shopNow => isHindi ? 'खरीदें' : 'Shop Now';
+  String get moreCategoriesLabel =>
+      isHindi ? 'और\nश्रेणियाँ' : 'More\nCategories';
+  String get specialOfferLabel => isHindi ? 'विशेष ऑफर' : 'Special Offer';
+  String get upgradeYourShop =>
+      isHindi ? 'अपनी दुकान बढ़ाएँ' : 'UPGRADE YOUR SHOP';
+  String get growYourBusiness => isHindi
+      ? 'नौरंगिया बाज़ार के साथ अपना व्यवसाय बढ़ाएँ'
+      : 'Grow Your Business with Naurangia Bazaar';
+  String get joinNow => isHindi ? 'जुड़ें' : 'Join Now';
+  String get bestSellerBadge => isHindi ? 'बेस्ट सेलर' : 'Best Seller';
+  String get trendingBadge => isHindi ? 'ट्रेंडिंग' : 'Trending';
+  String get popularBadge => isHindi ? 'लोकप्रिय' : 'Popular';
   String get featuredProductsSection =>
       isHindi ? 'प्रमुख उत्पाद' : 'Featured Products';
   String get trendingProducts => isHindi ? 'लोकप्रिय उत्पाद' : 'Trending Products';

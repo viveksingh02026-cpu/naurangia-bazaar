@@ -64,21 +64,22 @@ class AppShadows {
 class AppColors {
   const AppColors._();
 
-  // Naurangia Bazaar redesign palette — fresh violet + leaf green on warm stone.
-  static const Color primary = Color(0xFF6D28D9); // Brand Violet
-  static const Color primaryDark = Color(0xFF4C1D95);
-  static const Color primaryLight = Color(0xFF8B5CF6);
-  static const Color primarySoft = Color(0xFFEDE9FE);
+  // Naurangia Bazaar palette — vivid purple, fresh green & lime on clean light canvas.
+  static const Color primary = Color(0xFF5B10B5); // Brand Violet
+  static const Color primaryDark = Color(0xFF3E0888);
+  static const Color primaryLight = Color(0xFF7B2AE8);
+  static const Color primarySoft = Color(0xFFEFEAFE);
 
-  static const Color secondary = Color(0xFF16A34A); // Fresh Green
-  static const Color secondaryDark = Color(0xFF15803D);
+  static const Color secondary = Color(0xFF38C61B); // Brand Logo Green
+  static const Color secondaryDark = Color(0xFF1EAA4B); // Trending Badge Green
   static const Color secondarySoft = Color(0xFFDCFCE7);
+  static const Color lime = Color(0xFF8CE61A); // Promo CTA & Badge Lime
 
   static const Color background = Color(0xFFFFFFFF);
-  static const Color canvas = Color(0xFFFAFAF9);
+  static const Color canvas = Color(0xFFF9F8FD);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceMuted = Color(0xFFF5F5F4);
-  static const Color border = Color(0xFFE7E5E4);
+  static const Color surfaceMuted = Color(0xFFF5F5F7);
+  static const Color border = Color(0xFFEAE8F0);
 
   static const Color textPrimary = Color(0xFF1C1917);
   static const Color textSecondary = Color(0xFF78716C);
