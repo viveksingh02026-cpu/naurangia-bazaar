@@ -313,10 +313,15 @@ final activeCategoriesProvider = StreamProvider<List<MarketCategory>>((ref) asyn
     await cdn.syncWithManifest();
     final catRes = await cdn.fetchCategories();
     if (catRes.data.isNotEmpty) {
-      yield catRes.data
+      final list = catRes.data
           .where((c) => c.categoryId.isNotEmpty)
           .map((c) => c.toMarketCategory())
-          .toList(growable: false);
+          .toList()
+        ..sort((a, b) {
+          final orderCmp = a.sortOrder.compareTo(b.sortOrder);
+          return orderCmp != 0 ? orderCmp : a.nameEn.compareTo(b.nameEn);
+        });
+      yield list;
       return;
     }
     final shops = await ref.watch(publicShopsProvider.future);
@@ -413,27 +418,54 @@ final bazaarFeedRepositoryProvider = Provider<BazaarFeedRepository>(
       : FirestoreBazaarFeedRepository(),
 );
 
-final dailySpotlightProvider = StreamProvider<DailySpotlight>((ref) {
-  if (ref.watch(useCdnCatalogProvider)) {
-    return Stream<DailySpotlight>.value(const DailySpotlight());
-  }
-  return ref.watch(spotlightRepositoryProvider).watchDailySpotlight();
+final cdnBazaarFeedProvider = FutureProvider<List<BazaarFeedItem>>((ref) async {
+  final cdn = ref.watch(cdnCatalogRepositoryProvider);
+  await cdn.syncWithManifest();
+  final res = await cdn.fetchBazaarFeed();
+  return res.data;
 });
 
-final sellerStoriesProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
-  if (ref.watch(useCdnCatalogProvider)) {
-    return Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+final dailySpotlightProvider = StreamProvider<DailySpotlight>((ref) async* {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
+    final cdn = ref.watch(cdnCatalogRepositoryProvider);
+    await cdn.syncWithManifest();
+    final res = await cdn.fetchDailySpotlight();
+    yield res.data;
+    return;
   }
-  return ref
+  yield* ref.watch(spotlightRepositoryProvider).watchDailySpotlight();
+});
+
+final sellerStoriesProvider = StreamProvider<List<BazaarFeedItem>>((ref) async* {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
+    final all = await ref.watch(cdnBazaarFeedProvider.future);
+    yield all
+        .where((item) => item.isPublished && item.type == BazaarFeedType.sellerStory)
+        .take(20)
+        .toList(growable: false);
+    return;
+  }
+  yield* ref
       .watch(bazaarFeedRepositoryProvider)
       .watchPublishedFeedByType(BazaarFeedType.sellerStory, limit: 20);
 });
 
-final localUpdatesProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
-  if (ref.watch(useCdnCatalogProvider)) {
-    return Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+final localUpdatesProvider = StreamProvider<List<BazaarFeedItem>>((ref) async* {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
+    final all = await ref.watch(cdnBazaarFeedProvider.future);
+    yield all
+        .where((item) => item.isPublished && item.type == BazaarFeedType.localUpdate)
+        .take(25)
+        .toList(growable: false);
+    return;
   }
-  return ref
+  yield* ref
       .watch(bazaarFeedRepositoryProvider)
       .watchPublishedFeedByType(BazaarFeedType.localUpdate, limit: 25);
 });
@@ -447,11 +479,18 @@ final areaFilteredLocalUpdatesProvider = Provider<List<BazaarFeedItem>>((ref) {
   return all.where((item) => item.matchesArea(selectedArea)).toList();
 });
 
-final howToUseVideosProvider = StreamProvider<List<BazaarFeedItem>>((ref) {
-  if (ref.watch(useCdnCatalogProvider)) {
-    return Stream<List<BazaarFeedItem>>.value(const <BazaarFeedItem>[]);
+final howToUseVideosProvider = StreamProvider<List<BazaarFeedItem>>((ref) async* {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
+    final all = await ref.watch(cdnBazaarFeedProvider.future);
+    yield all
+        .where((item) => item.isPublished && item.type == BazaarFeedType.howToUse)
+        .take(25)
+        .toList(growable: false);
+    return;
   }
-  return ref
+  yield* ref
       .watch(bazaarFeedRepositoryProvider)
       .watchPublishedFeedByType(BazaarFeedType.howToUse, limit: 25);
 });
@@ -469,11 +508,10 @@ Future<void> refreshCustomerCatalog(WidgetRef ref) async {
   ref.invalidate(publicProductsProvider);
   ref.invalidate(activeCategoriesProvider);
   ref.invalidate(uiControlsProvider);
-  if (!ref.read(useCdnCatalogProvider)) {
-    ref.invalidate(dailySpotlightProvider);
-    ref.invalidate(sellerStoriesProvider);
-    ref.invalidate(localUpdatesProvider);
-    ref.invalidate(howToUseVideosProvider);
-  }
+  ref.invalidate(cdnBazaarFeedProvider);
+  ref.invalidate(dailySpotlightProvider);
+  ref.invalidate(sellerStoriesProvider);
+  ref.invalidate(localUpdatesProvider);
+  ref.invalidate(howToUseVideosProvider);
 }
 

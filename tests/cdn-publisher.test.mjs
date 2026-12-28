@@ -442,3 +442,96 @@ test('publishes categories.json, materializes inline JPEG fallback when media do
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('publishes daily_spotlight.json and bazaar_feed.json with inline JPEG materialization and priority sorting', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-cdn-spot-feed-'));
+  try {
+    const outDir = path.join(tmp, 'dist');
+    const stateDir = path.join(tmp, 'state');
+    const inlineFeedJpeg = 'data:image/jpeg;base64,' + Buffer.from('FEEDJPEG').toString('base64');
+    const inlineSpotJpeg = 'data:image/jpeg;base64,' + Buffer.from('SPOTJPEG').toString('base64');
+
+    const res = applyDeltaAndWriteDist({
+      outDir,
+      stateDir,
+      prevState: { lastSyncAt: null, areas: {}, categories: {}, shops: {}, products: {}, banners: {}, feed: {} },
+      deltaFeed: [
+        {
+          id: 'story_low',
+          data: {
+            feedId: 'story_low',
+            type: 'seller_story',
+            title: 'Low Priority Story',
+            imageUrl: inlineFeedJpeg,
+            area: 'naurangia',
+            isPublished: true,
+            priority: 1,
+            createdAt: '2026-12-28T10:00:00.000Z',
+          },
+        },
+        {
+          id: 'update_high',
+          data: {
+            feedId: 'update_high',
+            type: 'local_update',
+            title: 'Market Notice',
+            area: 'all',
+            isPublished: true,
+            priority: 10,
+            createdAt: '2026-12-28T09:00:00.000Z',
+          },
+        },
+        {
+          id: 'draft_hidden',
+          data: {
+            feedId: 'draft_hidden',
+            type: 'how_to_use',
+            title: 'Unpublished Draft',
+            isPublished: false,
+            priority: 99,
+          },
+        },
+      ],
+      dailySpotlight: {
+        shopOfTheDay: {
+          shopId: 'shop_1',
+          shopName: 'Verma Kirana',
+          area: 'naurangia',
+          tagline: 'Best rates daily',
+          imageUrl: inlineSpotJpeg,
+          isActive: true,
+        },
+        productOfTheDay: {
+          productId: 'prod_1',
+          shopId: 'shop_1',
+          shopName: 'Verma Kirana',
+          productName: 'Mustard Oil',
+          price: 140,
+          mrp: 165,
+          isActive: true,
+        },
+        updatedAt: '2026-12-28T12:00:00.000Z',
+      },
+      runStartedAtIso: '2026-12-28T12:05:00.000Z',
+    });
+
+    assert.equal(res.feedCount, 2);
+    const feedJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/bazaar_feed.json'), 'utf8'));
+    assert.equal(feedJson.items.length, 2);
+    assert.equal(feedJson.items[0].feedId, 'update_high');
+    assert.equal(feedJson.items[1].feedId, 'story_low');
+    assert.equal(feedJson.items[1].imageUrl, '/images/full/feed_story_low_0.jpg');
+    assert.equal(fs.existsSync(path.join(outDir, 'images/thumb/feed_story_low_0.jpg')), true);
+
+    const spotJson = JSON.parse(fs.readFileSync(path.join(outDir, 'data/daily_spotlight.json'), 'utf8'));
+    assert.equal(spotJson.shopOfTheDay.isActive, true);
+    assert.equal(spotJson.shopOfTheDay.imageUrl, '/images/full/spotlight_shop_shop_1.jpg');
+    assert.equal(fs.existsSync(path.join(outDir, 'images/full/spotlight_shop_shop_1.jpg')), true);
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(outDir, 'data/manifest.json'), 'utf8'));
+    assert.equal(manifest.feedCount, 2);
+    assert.equal(manifest.hasSpotlight, true);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

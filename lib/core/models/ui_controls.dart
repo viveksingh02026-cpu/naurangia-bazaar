@@ -129,6 +129,10 @@ class GlobalSystemControls {
 class CustomerUiControls {
   const CustomerUiControls({
     this.showPromoBanners = true,
+    this.showDefaultHeroBanner = true,
+    this.showSellerUpgradeBanner = true,
+    this.sellerUpgradeBannerTitle = '',
+    this.sellerUpgradeBannerSubtitle = '',
     this.showCategories = true,
     this.showSpotlight = true,
     this.showSellerStories = true,
@@ -156,6 +160,10 @@ class CustomerUiControls {
   ];
 
   final bool showPromoBanners;
+  final bool showDefaultHeroBanner;
+  final bool showSellerUpgradeBanner;
+  final String sellerUpgradeBannerTitle;
+  final String sellerUpgradeBannerSubtitle;
   final bool showCategories;
   final bool showSpotlight;
   final bool showSellerStories;
@@ -181,6 +189,10 @@ class CustomerUiControls {
     switch (featureKey) {
       case 'customer.banners':
         return showPromoBanners;
+      case 'customer.hero_banner':
+        return showDefaultHeroBanner;
+      case 'customer.seller_upgrade_banner':
+        return showSellerUpgradeBanner;
       case 'customer.categories':
         return showCategories;
       case 'customer.spotlight':
@@ -234,6 +246,14 @@ class CustomerUiControls {
     }
     return CustomerUiControls(
       showPromoBanners: parseBool(map['showPromoBanners'], fallback: true),
+      showDefaultHeroBanner:
+          parseBool(map['showDefaultHeroBanner'], fallback: true),
+      showSellerUpgradeBanner:
+          parseBool(map['showSellerUpgradeBanner'], fallback: true),
+      sellerUpgradeBannerTitle:
+          (map['sellerUpgradeBannerTitle'] as String? ?? '').trim(),
+      sellerUpgradeBannerSubtitle:
+          (map['sellerUpgradeBannerSubtitle'] as String? ?? '').trim(),
       showCategories: parseBool(map['showCategories'], fallback: true),
       showSpotlight: parseBool(map['showSpotlight'], fallback: true),
       showSellerStories: parseBool(map['showSellerStories'], fallback: true),
@@ -256,6 +276,10 @@ class CustomerUiControls {
 
   Map<String, dynamic> toMap() => <String, dynamic>{
         'showPromoBanners': showPromoBanners,
+        'showDefaultHeroBanner': showDefaultHeroBanner,
+        'showSellerUpgradeBanner': showSellerUpgradeBanner,
+        'sellerUpgradeBannerTitle': sellerUpgradeBannerTitle,
+        'sellerUpgradeBannerSubtitle': sellerUpgradeBannerSubtitle,
         'showCategories': showCategories,
         'showSpotlight': showSpotlight,
         'showSellerStories': showSellerStories,
@@ -275,6 +299,10 @@ class CustomerUiControls {
 
   CustomerUiControls copyWith({
     bool? showPromoBanners,
+    bool? showDefaultHeroBanner,
+    bool? showSellerUpgradeBanner,
+    String? sellerUpgradeBannerTitle,
+    String? sellerUpgradeBannerSubtitle,
     bool? showCategories,
     bool? showSpotlight,
     bool? showSellerStories,
@@ -293,6 +321,14 @@ class CustomerUiControls {
   }) {
     return CustomerUiControls(
       showPromoBanners: showPromoBanners ?? this.showPromoBanners,
+      showDefaultHeroBanner:
+          showDefaultHeroBanner ?? this.showDefaultHeroBanner,
+      showSellerUpgradeBanner:
+          showSellerUpgradeBanner ?? this.showSellerUpgradeBanner,
+      sellerUpgradeBannerTitle:
+          sellerUpgradeBannerTitle ?? this.sellerUpgradeBannerTitle,
+      sellerUpgradeBannerSubtitle:
+          sellerUpgradeBannerSubtitle ?? this.sellerUpgradeBannerSubtitle,
       showCategories: showCategories ?? this.showCategories,
       showSpotlight: showSpotlight ?? this.showSpotlight,
       showSellerStories: showSellerStories ?? this.showSellerStories,

@@ -161,6 +161,41 @@ void main() {
               },
             ],
           });
+        case '/data/daily_spotlight.json':
+          return jsonUtf8({
+            'shopOfTheDay': {
+              'shopId': 'shop-1',
+              'shopName': 'Verma Kirana',
+              'area': 'naurangia',
+              'tagline': 'Trusted local store',
+              'imageUrl': '',
+              'isActive': true,
+            },
+            'productOfTheDay': {
+              'productId': '',
+              'shopId': '',
+              'shopName': '',
+              'productName': '',
+              'price': 0,
+              'mrp': 0,
+              'imageUrl': '',
+              'isActive': false,
+            },
+          });
+        case '/data/bazaar_feed.json':
+          return jsonUtf8({
+            'items': [
+              {
+                'feedId': 'story-1',
+                'type': 'seller_story',
+                'title': 'Verma Kirana Journey',
+                'summary': 'Serving Naurangia since 2010',
+                'area': 'naurangia',
+                'isPublished': true,
+                'priority': 1,
+              },
+            ],
+          });
         case '/data/areas_list.json':
           return jsonUtf8({
             'areas': [
@@ -338,7 +373,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 0. First launch without saved area fetches ONLY manifest, areas_list, categories & banners and prompts user to choose area.
+    // 0. First launch without saved area fetches ONLY manifest, areas_list, categories, banners, spotlight & feed and prompts user to choose area.
     expect(
       requestedPaths.toSet(),
       equals({
@@ -346,6 +381,8 @@ void main() {
         '/data/areas_list.json',
         '/data/categories.json',
         '/data/banners.json',
+        '/data/daily_spotlight.json',
+        '/data/bazaar_feed.json',
       }),
     );
     expect(find.text('Select Area / Village'), findsOneWidget);

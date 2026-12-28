@@ -18,6 +18,9 @@ class AdminCategoriesTab extends ConsumerWidget {
     'pharmacy',
     'hardware',
     'electronics',
+    'mobiles',
+    'fashion',
+    'home',
     'clothing',
     'stationery',
     'agriculture',
@@ -87,29 +90,78 @@ class AdminCategoriesTab extends ConsumerWidget {
                 itemBuilder: (context, index) {
                   final cat = categories[index];
                   return Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.primarySoft,
-                        child: Icon(
-                          categoryIconForKey(cat.iconKey),
-                          color: AppColors.primary,
-                        ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                      title: Text(
-                        '${cat.nameEn} / ${cat.nameHi}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        'Order: ${cat.sortOrder} • ${cat.isActive ? 'Active' : 'Hidden'}',
-                      ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => _openCategoryDialog(
-                          context,
-                          ref,
-                          adminUid: adminUid,
-                          existing: cat,
-                        ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: AppColors.primarySoft,
+                            child: Icon(
+                              categoryIconForKey(cat.iconKey),
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  cat.nameHi.trim().isNotEmpty
+                                      ? '${cat.nameEn} / ${cat.nameHi}'
+                                      : cat.nameEn,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Order: ${cat.sortOrder} • ${cat.isActive ? 'Active' : 'Hidden'}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: cat.isActive,
+                            activeThumbColor: AppColors.secondary,
+                            onChanged: (v) => ref
+                                .read(categoryRepositoryProvider)
+                                .saveCategory(
+                                  adminUid: adminUid,
+                                  category: cat.copyWith(isActive: v),
+                                  isNew: false,
+                                ),
+                          ),
+                          IconButton(
+                            tooltip: 'Edit Category',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _openCategoryDialog(
+                              context,
+                              ref,
+                              adminUid: adminUid,
+                              existing: cat,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete Category',
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.red,
+                            ),
+                            onPressed: () => _confirmDeleteCategory(
+                              context,
+                              ref,
+                              adminUid: adminUid,
+                              category: cat,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -253,7 +305,7 @@ class AdminCategoriesTab extends ConsumerWidget {
                               Navigator.of(dialogContext).pop();
                             }
                           } finally {
-                            if (context.mounted) {
+                            if (dialogContext.mounted) {
                               setDialogState(() => saving = false);
                             }
                           }
@@ -266,5 +318,39 @@ class AdminCategoriesTab extends ConsumerWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmDeleteCategory(
+    BuildContext context,
+    WidgetRef ref, {
+    required String adminUid,
+    required MarketCategory category,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Delete Category?'),
+        content: Text(
+          'Delete "${category.nameEn}"? Existing products using this categoryId will remain unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(categoryRepositoryProvider).deleteCategory(
+            adminUid: adminUid,
+            category: category,
+          );
+    }
   }
 }

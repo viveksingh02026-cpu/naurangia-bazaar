@@ -235,6 +235,106 @@ export function toIsoString(value) {
   return null;
 }
 
+/**
+ * Strict public-only Bazaar Feed item serializer (`seller_story`, `local_update`, `how_to_use`).
+ */
+export function serializePublicFeedItem(docId, data = {}, knownMediaIds = null) {
+  const feedId = String(data.feedId || docId || '').trim();
+  if (!isSafeId(feedId)) return null;
+  if (data.isDeleted === true || data.isPublished !== true) return null;
+
+  const inferredMediaId = `feed_${feedId}_0`;
+  const photoMediaId = isSafeId(data.photoMediaId)
+    ? data.photoMediaId
+    : (knownMediaIds?.has(inferredMediaId) ? inferredMediaId : null);
+  const httpsImg = typeof data.imageUrl === 'string' && data.imageUrl.startsWith('https://')
+    ? data.imageUrl.trim()
+    : '';
+  const type = String(data.type || 'local_update').trim();
+  const validType = ['seller_story', 'local_update', 'how_to_use'].includes(type)
+    ? type
+    : 'local_update';
+
+  return {
+    feedId,
+    type: validType,
+    title: String(data.title || '').trim(),
+    titleHi: String(data.titleHi || '').trim(),
+    summary: String(data.summary || '').trim(),
+    content: String(data.content || '').trim(),
+    imageUrl: photoMediaId ? `/images/full/${photoMediaId}.jpg` : httpsImg,
+    thumbUrl: photoMediaId ? `/images/thumb/${photoMediaId}.jpg` : httpsImg,
+    photoMediaId,
+    youtubeUrl: String(data.youtubeUrl || '').trim(),
+    linkedShopId: data.linkedShopId ? String(data.linkedShopId).trim() : '',
+    area: String(data.area || 'all').trim() || 'all',
+    isPublished: true,
+    priority: Number.isFinite(Number(data.priority)) ? Number(data.priority) : 0,
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  };
+}
+
+/**
+ * Strict public-only Daily Spotlight serializer (`settings/daily_spotlight`).
+ */
+export function serializePublicSpotlight(data = {}, knownMediaIds = null) {
+  const rawShop = data?.shopOfTheDay && typeof data.shopOfTheDay === 'object'
+    ? data.shopOfTheDay
+    : {};
+  const shopId = String(rawShop.shopId || '').trim();
+  const shopMediaId = isSafeId(shopId)
+    ? (knownMediaIds?.has(`spotlight_shop_${shopId}`)
+        ? `spotlight_shop_${shopId}`
+        : (knownMediaIds?.has(`shop_${shopId}_logo`) ? `shop_${shopId}_logo` : null))
+    : null;
+  const shopHttps = typeof rawShop.imageUrl === 'string' && rawShop.imageUrl.startsWith('https://')
+    ? rawShop.imageUrl.trim()
+    : '';
+
+  const rawProd = data?.productOfTheDay && typeof data.productOfTheDay === 'object'
+    ? data.productOfTheDay
+    : {};
+  const productId = String(rawProd.productId || '').trim();
+  const prodMediaId = isSafeId(productId)
+    ? (knownMediaIds?.has(`spotlight_product_${productId}`)
+        ? `spotlight_product_${productId}`
+        : (knownMediaIds?.has(`prod_${productId}_0`) ? `prod_${productId}_0` : null))
+    : null;
+  const prodHttps = typeof rawProd.imageUrl === 'string' && rawProd.imageUrl.startsWith('https://')
+    ? rawProd.imageUrl.trim()
+    : '';
+
+  const price = Number.isFinite(Number(rawProd.price)) ? Math.max(0, Number(rawProd.price)) : 0;
+  const mrp = Number.isFinite(Number(rawProd.mrp)) ? Math.max(price, Number(rawProd.mrp)) : price;
+
+  return {
+    shopOfTheDay: {
+      shopId,
+      shopName: String(rawShop.shopName || '').trim(),
+      area: String(rawShop.area || '').trim(),
+      tagline: String(rawShop.tagline || '').trim(),
+      taglineHi: String(rawShop.taglineHi || '').trim(),
+      imageUrl: shopMediaId ? `/images/full/${shopMediaId}.jpg` : shopHttps,
+      isActive: rawShop.isActive === true,
+      updatedAt: toIsoString(rawShop.updatedAt),
+    },
+    productOfTheDay: {
+      productId,
+      shopId: String(rawProd.shopId || '').trim(),
+      shopName: String(rawProd.shopName || '').trim(),
+      productName: String(rawProd.productName || '').trim(),
+      price,
+      mrp,
+      imageUrl: prodMediaId ? `/images/thumb/${prodMediaId}.jpg` : prodHttps,
+      area: String(rawProd.area || '').trim(),
+      isActive: rawProd.isActive === true,
+      updatedAt: toIsoString(rawProd.updatedAt),
+    },
+    updatedAt: toIsoString(data?.updatedAt),
+  };
+}
+
 export function parseJpegDataUri(uri) {
   if (typeof uri !== 'string') return null;
   const m = JPEG_DATA_URI_RE.exec(uri.trim());
@@ -280,7 +380,13 @@ function removeFileIfExists(filePath) {
   return false;
 }
 
-export function collectActiveMediaIds(shopsMap, productsMap, bannersMap = {}) {
+export function collectActiveMediaIds(
+  shopsMap,
+  productsMap,
+  bannersMap = {},
+  feedMap = {},
+  spotlight = null,
+) {
   const active = new Set();
   const extractFromUrl = (url) => {
     if (typeof url !== 'string') return;
@@ -304,6 +410,15 @@ export function collectActiveMediaIds(shopsMap, productsMap, bannersMap = {}) {
     extractFromUrl(banner.imageUrl);
     extractFromUrl(banner.thumbUrl);
   }
+  for (const item of Object.values(feedMap)) {
+    if (isSafeId(item.photoMediaId)) active.add(item.photoMediaId);
+    extractFromUrl(item.imageUrl);
+    extractFromUrl(item.thumbUrl);
+  }
+  if (spotlight) {
+    extractFromUrl(spotlight.shopOfTheDay?.imageUrl);
+    extractFromUrl(spotlight.productOfTheDay?.imageUrl);
+  }
   return active;
 }
 
@@ -321,7 +436,9 @@ export function applyDeltaAndWriteDist({
   deltaShops = [],
   deltaProducts = [],
   deltaBanners = [],
+  deltaFeed = [],
   deltaMedia = [],
+  dailySpotlight = null,
   uiControls = null,
   reconcile = false,
   mediaCursor = null,
@@ -344,6 +461,7 @@ export function applyDeltaAndWriteDist({
   const shopsMap = reconcile ? {} : { ...(prevState.shops || {}) };
   const productsMap = reconcile ? {} : { ...(prevState.products || {}) };
   const bannersMap = reconcile ? {} : { ...(prevState.banners || {}) };
+  const feedMap = reconcile ? {} : { ...(prevState.feed || {}) };
 
   let filesChanged = 0;
 
@@ -542,12 +660,61 @@ export function applyDeltaAndWriteDist({
     }
   }
 
+  // 6b. Apply bazaar_feed & daily_spotlight deltas before orphan check.
+  for (const rec of deltaFeed) {
+    const id = rec.data?.feedId || rec.id;
+    if (!isSafeId(id)) continue;
+    if (rec.data?.isDeleted !== true && rec.data?.isPublished === true) {
+      materializeInlineJpegIfMissing(
+        isSafeId(rec.data?.photoMediaId) ? rec.data.photoMediaId : `feed_${id}_0`,
+        [rec.data?.imageUrl],
+      );
+    }
+    const pub = serializePublicFeedItem(id, rec.data, knownMediaIds);
+    if (pub) {
+      feedMap[id] = pub;
+    } else {
+      delete feedMap[id];
+    }
+  }
+  for (const item of Object.values(feedMap)) {
+    const feedMediaId = item.photoMediaId || `feed_${item.feedId}_0`;
+    if (knownMediaIds.has(feedMediaId)) {
+      item.photoMediaId = feedMediaId;
+      item.imageUrl = `/images/full/${feedMediaId}.jpg`;
+      item.thumbUrl = `/images/thumb/${feedMediaId}.jpg`;
+    } else if (item.photoMediaId) {
+      item.photoMediaId = null;
+      item.imageUrl = '';
+      item.thumbUrl = '';
+    }
+  }
+
+  let nextSpotlight = prevState.dailySpotlight || serializePublicSpotlight({}, knownMediaIds);
+  if (dailySpotlight && typeof dailySpotlight === 'object') {
+    const sShopId = String(dailySpotlight?.shopOfTheDay?.shopId || '').trim();
+    if (dailySpotlight?.shopOfTheDay?.isActive === true && isSafeId(sShopId)) {
+      materializeInlineJpegIfMissing(`spotlight_shop_${sShopId}`, [dailySpotlight.shopOfTheDay.imageUrl]);
+    }
+    const sProdId = String(dailySpotlight?.productOfTheDay?.productId || '').trim();
+    if (dailySpotlight?.productOfTheDay?.isActive === true && isSafeId(sProdId)) {
+      materializeInlineJpegIfMissing(`spotlight_product_${sProdId}`, [dailySpotlight.productOfTheDay.imageUrl]);
+    }
+    nextSpotlight = serializePublicSpotlight(dailySpotlight, knownMediaIds);
+  }
+
   // 7. On weekly reconcile, delete orphaned image files ONLY when explicitly enabled
   // AND at least one active media reference exists.
   let orphanedRemoved = 0;
   const allowOrphanPrune = process.env.ENABLE_ORPHAN_PRUNE === 'true';
   if (reconcile && allowOrphanPrune) {
-    const activeMedia = collectActiveMediaIds(shopsMap, productsMap, bannersMap);
+    const activeMedia = collectActiveMediaIds(
+      shopsMap,
+      productsMap,
+      bannersMap,
+      feedMap,
+      nextSpotlight,
+    );
     if (activeMedia.size > 0) {
       for (const dir of [fullImgDir, thumbImgDir]) {
         if (!fs.existsSync(dir)) continue;
@@ -632,11 +799,23 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 10. Write banners.json.
+  // 10. Write banners.json & bazaar_feed.json & daily_spotlight.json.
   const sortedBanners = Object.values(bannersMap).sort(
     (a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title),
   );
   if (writeJsonIfChanged(path.join(dataDir, 'banners.json'), { banners: sortedBanners })) {
+    filesChanged += 1;
+  }
+
+  const sortedFeed = Object.values(feedMap).sort((a, b) => {
+    if (b.priority !== a.priority) return b.priority - a.priority;
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+  if (writeJsonIfChanged(path.join(dataDir, 'bazaar_feed.json'), { items: sortedFeed })) {
+    filesChanged += 1;
+  }
+
+  if (writeJsonIfChanged(path.join(dataDir, 'daily_spotlight.json'), nextSpotlight)) {
     filesChanged += 1;
   }
 
@@ -667,6 +846,8 @@ export function applyDeltaAndWriteDist({
       shops: Object.keys(shopsMap).sort(),
       products: Object.keys(productsMap).sort(),
       banners: sortedBanners.map((b) => b.bannerId),
+      feed: sortedFeed.map((f) => `${f.feedId}:${f.updatedAt || ''}`),
+      spotlightUpdatedAt: nextSpotlight.updatedAt || null,
       uiControlsVersion: uiControls?.configVersion ?? null,
     }))
     .update(String(filesChanged))
@@ -682,6 +863,10 @@ export function applyDeltaAndWriteDist({
       shopsCount: Object.keys(shopsMap).length,
       productsCount: Object.keys(productsMap).length,
       bannersCount: sortedBanners.length,
+      feedCount: sortedFeed.length,
+      hasSpotlight: Boolean(
+        nextSpotlight.shopOfTheDay?.isActive || nextSpotlight.productOfTheDay?.isActive,
+      ),
     });
     if (filesChanged === 0) filesChanged = 1;
   }
@@ -703,6 +888,8 @@ export function applyDeltaAndWriteDist({
     shops: shopsMap,
     products: productsMap,
     banners: bannersMap,
+    feed: feedMap,
+    dailySpotlight: nextSpotlight,
   };
   ensureDir(stateDir);
   fs.writeFileSync(
@@ -720,6 +907,7 @@ export function applyDeltaAndWriteDist({
     shopsCount: Object.keys(shopsMap).length,
     productsCount: Object.keys(productsMap).length,
     bannersCount: sortedBanners.length,
+    feedCount: sortedFeed.length,
     mediaComplete,
     nextState,
   };
@@ -894,6 +1082,8 @@ async function runCli() {
     shops: {},
     products: {},
     banners: {},
+    feed: {},
+    dailySpotlight: null,
   });
 
   // If a previous deploy failed, retry deploying the already-staged dist/ with 0 Firestore reads!
@@ -943,6 +1133,7 @@ async function runCli() {
   let shopsDocs = [];
   let productsDocs = [];
   let bannersDocs = [];
+  let feedDocs = [];
   if (!prevState.mediaCursor || reconcile) {
     const areasRes = await fetchCollectionWithBudget({
       db,
@@ -995,6 +1186,18 @@ async function runCli() {
     });
     totalReadUnits += bannersRes.readUnits;
     bannersDocs = bannersRes.docs;
+
+    const hasFeedState = prevState.feed && Object.keys(prevState.feed).length > 0;
+    const feedSince = hasFeedState ? sinceDate : null;
+    const feedRes = await fetchCollectionWithBudget({
+      db,
+      name: 'bazaar_feed',
+      sinceDate: feedSince,
+      reconcile: reconcile || !hasFeedState,
+      remainingBudget: maxReadUnits - totalReadUnits,
+    });
+    totalReadUnits += feedRes.readUnits;
+    feedDocs = feedRes.docs;
   } else {
     console.log(`Resuming batched media sync from cursor=${prevState.mediaCursor.docId} (skipping metadata re-reads).`);
   }
@@ -1019,7 +1222,7 @@ async function runCli() {
     console.log('[query] media: SKIPPED on weekly reconcile (0 read units; orphan cleanup runs locally).');
   }
 
-  // 1b. Read settings/ui_controls (1 read unit max) so CDN-mode customers pick up UI & emergency toggles at 0 Firestore reads.
+  // 1b. Read settings/ui_controls & settings/daily_spotlight (1 read unit each) for CDN-mode customers.
   let uiControlsData = null;
   let uiControlsChangedSince = false;
   if (totalReadUnits < maxReadUnits) {
@@ -1038,14 +1241,35 @@ async function runCli() {
     }
   }
 
+  let dailySpotlightData = null;
+  let spotlightChangedSince = false;
+  if (totalReadUnits < maxReadUnits) {
+    try {
+      const spotSnap = await db.collection('settings').doc('daily_spotlight').get();
+      totalReadUnits += 1;
+      if (spotSnap.exists) {
+        dailySpotlightData = spotSnap.data() || null;
+        const updatedMs = dailySpotlightData?.updatedAt?.toDate
+          ? dailySpotlightData.updatedAt.toDate().getTime()
+          : (Date.parse(String(dailySpotlightData?.updatedAt || '')) || 0);
+        spotlightChangedSince = !prevState.dailySpotlight || !sinceDate || updatedMs >= sinceDate.getTime();
+      } else if (!prevState.dailySpotlight) {
+        dailySpotlightData = {};
+        spotlightChangedSince = true;
+      }
+    } catch (err) {
+      console.warn('[warn] Could not read settings/daily_spotlight:', err.message);
+    }
+  }
+
   const totalDeltaDocs =
-    areasDocs.length + categoriesDocs.length + shopsDocs.length + productsDocs.length + bannersDocs.length + mediaDocs.length;
+    areasDocs.length + categoriesDocs.length + shopsDocs.length + productsDocs.length + bannersDocs.length + feedDocs.length + mediaDocs.length;
   console.log(
     `Total estimated read units: ${totalReadUnits} / ${maxReadUnits} ` +
-      `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete}, uiControlsChanged=${uiControlsChangedSince})`,
+      `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete}, uiControlsChanged=${uiControlsChangedSince}, spotlightChanged=${spotlightChangedSince})`,
   );
 
-  if (!reconcile && sinceDate && !prevState.mediaCursor && totalDeltaDocs === 0 && !uiControlsChangedSince) {
+  if (!reconcile && sinceDate && !prevState.mediaCursor && totalDeltaDocs === 0 && !uiControlsChangedSince && !spotlightChangedSince) {
     console.log('No changes detected since last sync. Skipping build & Cloudflare deploy.');
     writeGithubOutput('has_changes', 'false');
     writeGithubOutput('est_read_units', String(totalReadUnits));
@@ -1062,7 +1286,9 @@ async function runCli() {
     deltaShops: shopsDocs,
     deltaProducts: productsDocs,
     deltaBanners: bannersDocs,
+    deltaFeed: feedDocs,
     deltaMedia: mediaDocs,
+    dailySpotlight: dailySpotlightData,
     uiControls: uiControlsData,
     reconcile,
     mediaCursor,
@@ -1073,7 +1299,7 @@ async function runCli() {
   console.log(
     `Build summary: changed=${result.changed}, filesChanged=${result.filesChanged}, ` +
       `orphanedRemoved=${result.orphanedRemoved}, areas=${result.areasCount}, categories=${result.categoriesCount}, ` +
-      `shops=${result.shopsCount}, products=${result.productsCount}, banners=${result.bannersCount}, mediaComplete=${result.mediaComplete}`,
+      `shops=${result.shopsCount}, products=${result.productsCount}, banners=${result.bannersCount}, feed=${result.feedCount}, mediaComplete=${result.mediaComplete}`,
   );
   writeGithubOutput('has_changes', result.changed ? 'true' : 'false');
   writeGithubOutput('est_read_units', String(totalReadUnits));

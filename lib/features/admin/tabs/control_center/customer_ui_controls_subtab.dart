@@ -66,6 +66,51 @@ class CustomerUiControlsSubtab extends StatelessWidget {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
+                  title: const Text('Built-in Default Hero Banner'),
+                  subtitle: const Text(
+                    'Turn off to show only your Admin-uploaded Promo Banners',
+                  ),
+                  value: controls.showDefaultHeroBanner,
+                  onChanged: (v) =>
+                      onChanged(controls.copyWith(showDefaultHeroBanner: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('"Upgrade Your Shop / Save 20%" Banner'),
+                  value: controls.showSellerUpgradeBanner,
+                  onChanged: (v) =>
+                      onChanged(controls.copyWith(showSellerUpgradeBanner: v)),
+                ),
+                if (controls.showSellerUpgradeBanner) ...[
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    key: ValueKey(
+                        'upgrade_banner_title_${controls.sellerUpgradeBannerTitle}'),
+                    initialValue: controls.sellerUpgradeBannerTitle,
+                    decoration: const InputDecoration(
+                      labelText: 'Upgrade Banner Custom Title (Optional)',
+                      hintText: 'Leave blank for default "Upgrade Your Shop"',
+                    ),
+                    onChanged: (v) => onChanged(
+                      controls.copyWith(sellerUpgradeBannerTitle: v.trim()),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    key: ValueKey(
+                        'upgrade_banner_sub_${controls.sellerUpgradeBannerSubtitle}'),
+                    initialValue: controls.sellerUpgradeBannerSubtitle,
+                    decoration: const InputDecoration(
+                      labelText: 'Upgrade Banner Custom Subtitle (Optional)',
+                    ),
+                    onChanged: (v) => onChanged(
+                      controls.copyWith(sellerUpgradeBannerSubtitle: v.trim()),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Categories Strip / Grid'),
                   value: controls.showCategories,
                   onChanged: (v) => onChanged(controls.copyWith(showCategories: v)),

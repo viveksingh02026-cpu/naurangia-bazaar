@@ -362,59 +362,128 @@ class AdminBannersTab extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, idx) {
                   final b = banners[idx];
+                  final subtitleText =
+                      'Target: ${b.targetType.value}${b.targetId.isNotEmpty ? " (${b.targetId})" : ""}${b.endDate != null ? " • Ends ${DateFormat('dd MMM').format(b.endDate!)}" : ""} • ${b.isActive ? 'Live' : 'Hidden'}';
                   return Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(14),
-                      leading: BazaarImage(
-                        imageUrl: b.imageUrl,
-                        width: 114,
-                        height: 40,
-                        borderRadius: 8,
-                        fit: BoxFit.cover,
-                        fallbackIcon: Icons.local_offer_rounded,
-                      ),
-                      title: Text(
-                        '${b.title} (Order #${b.sortOrder})',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        'Target: ${b.targetType.value}${b.targetId.isNotEmpty ? " (${b.targetId})" : ""}${b.endDate != null ? " • Ends ${DateFormat('dd MMM').format(b.endDate!)}" : ""}',
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Switch(
-                            value: b.isActive,
-                            activeThumbColor: AppColors.secondary,
-                            onChanged: (v) => ref
-                                .read(bannerRepositoryProvider)
-                                .saveBanner(
-                                  adminUid: adminUid,
-                                  banner: b.copyWith(isActive: v),
-                                  isNew: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isNarrow = constraints.maxWidth < 520;
+                          final actionsRow = Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Switch(
+                                value: b.isActive,
+                                activeThumbColor: AppColors.secondary,
+                                onChanged: (v) => ref
+                                    .read(bannerRepositoryProvider)
+                                    .saveBanner(
+                                      adminUid: adminUid,
+                                      banner: b.copyWith(isActive: v),
+                                      isNew: false,
+                                    ),
+                              ),
+                              IconButton(
+                                tooltip: 'Edit Banner',
+                                onPressed: () => _openBannerDialog(
+                                  context,
+                                  ref,
+                                  adminUid,
+                                  existing: b,
                                 ),
-                          ),
-                          IconButton(
-                            tooltip: 'Edit Banner',
-                            onPressed: () => _openBannerDialog(
-                              context,
-                              ref,
-                              adminUid,
-                              existing: b,
-                            ),
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          IconButton(
-                            tooltip: 'Delete Banner',
-                            onPressed: () => ref
-                                .read(bannerRepositoryProvider)
-                                .deleteBanner(adminUid: adminUid, banner: b),
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              color: AppColors.red,
-                            ),
-                          ),
-                        ],
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete Banner',
+                                onPressed: () => ref
+                                    .read(bannerRepositoryProvider)
+                                    .deleteBanner(adminUid: adminUid, banner: b),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: AppColors.red,
+                                ),
+                              ),
+                            ],
+                          );
+
+                          if (isNarrow) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                AspectRatio(
+                                  aspectRatio: 2.85,
+                                  child: BazaarImage(
+                                    imageUrl: b.imageUrl,
+                                    borderRadius: 10,
+                                    fit: BoxFit.cover,
+                                    fallbackIcon: Icons.local_offer_rounded,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '${b.title} (Order #${b.sortOrder})',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  subtitleText,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [actionsRow],
+                                ),
+                              ],
+                            );
+                          }
+
+                          return Row(
+                            children: [
+                              BazaarImage(
+                                imageUrl: b.imageUrl,
+                                width: 114,
+                                height: 40,
+                                borderRadius: 8,
+                                fit: BoxFit.cover,
+                                fallbackIcon: Icons.local_offer_rounded,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${b.title} (Order #${b.sortOrder})',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      subtitleText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              actionsRow,
+                            ],
+                          );
+                        },
                       ),
                     ),
                   );

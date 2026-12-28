@@ -283,8 +283,14 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
     }
 
     final noticeText = settings?.localizedNotice(strings.languageCode) ?? '';
-    final totalBannerSlides = 1 + banners.length;
-    final visibleDotCount = banners.isEmpty ? 5 : totalBannerSlides;
+    final showHeroSlide = controls.isFeatureEnabled(
+      'customer.hero_banner',
+      areaId: selectedAreaId,
+    );
+    final totalBannerSlides = (showHeroSlide ? 1 : 0) + banners.length;
+    final visibleDotCount = totalBannerSlides == 0
+        ? 0
+        : (showHeroSlide && banners.isEmpty ? 5 : totalBannerSlides);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -392,6 +398,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
 
           // 2. Main Promotional Banner & Carousel Indicators
           if ((selectedArea?.bannerEnabled ?? true) &&
+              totalBannerSlides > 0 &&
               controls.isFeatureEnabled(
                 'customer.banners',
                 areaId: selectedAreaId,
@@ -418,13 +425,14 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                           onPageChanged: (i) =>
                               setState(() => _bannerIndex = i),
                           itemBuilder: (context, idx) {
-                            if (idx == 0) {
+                            if (showHeroSlide && idx == 0) {
                               return _HeroPromoBannerSlide(
                                 strings: strings,
                                 onShopNow: () => context.go('/shops'),
                               );
                             }
-                            final banner = banners[idx - 1];
+                            final bannerIdx = showHeroSlide ? idx - 1 : idx;
+                            final banner = banners[bannerIdx];
                             return _FirestorePromoBannerSlide(
                               banner: banner,
                               strings: strings,
@@ -432,48 +440,50 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                             );
                           },
                         ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 8,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(visibleDotCount, (i) {
-                              final active =
-                                  (_bannerIndex % visibleDotCount) == i;
-                              return GestureDetector(
-                                onTap: () {
-                                  if (i < totalBannerSlides) {
-                                    _bannerPageCtrl.animateToPage(
-                                      i,
-                                      duration:
-                                          const Duration(milliseconds: 280),
-                                      curve: Curves.easeOut,
-                                    );
-                                  }
-                                },
-                                child: Container(
-                                  width: active ? 9 : 7,
-                                  height: active ? 9 : 7,
-                                  margin:
-                                      const EdgeInsets.symmetric(horizontal: 3),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: active
-                                        ? Colors.white.withValues(alpha: 0.25)
-                                        : Colors.white.withValues(alpha: 0.88),
-                                    border: active
-                                        ? Border.all(
-                                            color: Colors.white,
-                                            width: 1.5,
-                                          )
-                                        : null,
+                        if (visibleDotCount > 1)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 8,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(visibleDotCount, (i) {
+                                final active =
+                                    (_bannerIndex % visibleDotCount) == i;
+                                return GestureDetector(
+                                  onTap: () {
+                                    if (i < totalBannerSlides) {
+                                      _bannerPageCtrl.animateToPage(
+                                        i,
+                                        duration:
+                                            const Duration(milliseconds: 280),
+                                        curve: Curves.easeOut,
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    width: active ? 9 : 7,
+                                    height: active ? 9 : 7,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: active
+                                          ? Colors.white.withValues(alpha: 0.25)
+                                          : Colors.white.withValues(alpha: 0.88),
+                                      border: active
+                                          ? Border.all(
+                                              color: Colors.white,
+                                              width: 1.5,
+                                            )
+                                          : null,
+                                    ),
                                   ),
-                                ),
-                              );
-                            }),
+                                );
+                              }),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -626,17 +636,24 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           ],
 
           // 6. Special Offer Promotional Banner
-          const SizedBox(height: 12),
-          _SpecialOfferBanner(
-            strings: strings,
-            onJoinNow: () {
-              if (profile != null && profile.isVerifiedSeller) {
-                context.go('/seller');
-              } else {
-                context.go('/login');
-              }
-            },
-          ),
+          if (controls.isFeatureEnabled(
+            'customer.seller_upgrade_banner',
+            areaId: selectedAreaId,
+          )) ...[
+            const SizedBox(height: 12),
+            _SpecialOfferBanner(
+              strings: strings,
+              customTitle: controls.customer.sellerUpgradeBannerTitle,
+              customSubtitle: controls.customer.sellerUpgradeBannerSubtitle,
+              onJoinNow: () {
+                if (profile != null && profile.isVerifiedSeller) {
+                  context.go('/seller');
+                } else {
+                  context.go('/login');
+                }
+              },
+            ),
+          ],
 
           // 7. Existing dynamic sections preserved below the fold
           if (noticeText.isNotEmpty) ...[
@@ -1343,40 +1360,63 @@ class _SixCategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final slots = List.generate(6, (idx) {
-      if (idx == 5) {
-        return (
-          label: strings.moreCategoriesLabel,
-          icon: Icons.grid_view_rounded,
-          bgColor: const Color(0xFFEFEAFE),
-          iconColor: AppColors.primary,
-          categoryId: null as String?,
-        );
-      }
+    final sortedCategories = List<MarketCategory>.from(categories)
+      ..sort((a, b) {
+        final orderCmp = a.sortOrder.compareTo(b.sortOrder);
+        return orderCmp != 0 ? orderCmp : a.nameEn.compareTo(b.nameEn);
+      });
 
-      if (idx < categories.length) {
-        final cat = categories[idx];
-        final spec = _specForCategory(cat, idx);
-        return (
-          label: cat.localizedName(strings.languageCode),
-          icon: categoryIconForKey(cat.iconKey) == Icons.category_rounded
-              ? spec.icon
-              : categoryIconForKey(cat.iconKey),
-          bgColor: spec.bgColor,
-          iconColor: spec.iconColor,
-          categoryId: cat.categoryId as String?,
-        );
-      }
-
-      final fallback = _defaultSpecs[idx];
-      return (
-        label: strings.isHindi ? fallback.labelHi : fallback.labelEn,
-        icon: fallback.icon,
-        bgColor: fallback.bgColor,
-        iconColor: fallback.iconColor,
-        categoryId: null as String?,
-      );
-    });
+    final dynamicTop5 = sortedCategories.take(5).toList(growable: false);
+    final slots = dynamicTop5.isNotEmpty
+        ? <({
+            String label,
+            IconData icon,
+            Color bgColor,
+            Color iconColor,
+            String? categoryId,
+          })>[
+            for (var idx = 0; idx < dynamicTop5.length; idx++)
+              () {
+                final cat = dynamicTop5[idx];
+                final spec = _specForCategory(cat, idx);
+                final mappedIcon = categoryIconForKey(cat.iconKey);
+                return (
+                  label: cat.localizedName(strings.languageCode),
+                  icon: mappedIcon == Icons.category_rounded
+                      ? spec.icon
+                      : mappedIcon,
+                  bgColor: spec.bgColor,
+                  iconColor: spec.iconColor,
+                  categoryId: cat.categoryId as String?,
+                );
+              }(),
+            (
+              label: strings.moreCategoriesLabel,
+              icon: Icons.grid_view_rounded,
+              bgColor: const Color(0xFFEFEAFE),
+              iconColor: AppColors.primary,
+              categoryId: null as String?,
+            ),
+          ]
+        : List.generate(6, (idx) {
+            if (idx == 5) {
+              return (
+                label: strings.moreCategoriesLabel,
+                icon: Icons.grid_view_rounded,
+                bgColor: const Color(0xFFEFEAFE),
+                iconColor: AppColors.primary,
+                categoryId: null as String?,
+              );
+            }
+            final fallback = _defaultSpecs[idx];
+            return (
+              label: strings.isHindi ? fallback.labelHi : fallback.labelEn,
+              icon: fallback.icon,
+              bgColor: fallback.bgColor,
+              iconColor: fallback.iconColor,
+              categoryId: null as String?,
+            );
+          });
 
     return Row(
       children: [
@@ -1681,10 +1721,14 @@ class _SpecialOfferBanner extends StatelessWidget {
   const _SpecialOfferBanner({
     required this.strings,
     required this.onJoinNow,
+    this.customTitle = '',
+    this.customSubtitle = '',
   });
 
   final AppStrings strings;
   final VoidCallback onJoinNow;
+  final String customTitle;
+  final String customSubtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -1833,7 +1877,9 @@ class _SpecialOfferBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        strings.upgradeYourShop,
+                        customTitle.trim().isNotEmpty
+                            ? customTitle.trim()
+                            : strings.upgradeYourShop,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1846,7 +1892,9 @@ class _SpecialOfferBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        strings.growYourBusiness,
+                        customSubtitle.trim().isNotEmpty
+                            ? customSubtitle.trim()
+                            : strings.growYourBusiness,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

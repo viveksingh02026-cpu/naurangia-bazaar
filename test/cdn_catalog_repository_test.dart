@@ -226,4 +226,79 @@ void main() {
     expect(b3.data.first.title, 'Updated Offer');
     expect(bannerCalls, 2);
   });
+
+  test('fetchDailySpotlight and fetchBazaarFeed resolve CDN image URLs cleanly', () async {
+    final client = MockClient((req) async {
+      if (req.url.path == '/data/daily_spotlight.json') {
+        return http.Response(
+          jsonEncode({
+            'shopOfTheDay': {
+              'shopId': 'shop-1',
+              'shopName': 'Verma Kirana',
+              'area': 'naurangia',
+              'tagline': 'Fresh daily',
+              'imageUrl': '/images/full/spotlight_shop_shop-1.jpg',
+              'isActive': true,
+            },
+            'productOfTheDay': {
+              'productId': 'p-1',
+              'shopId': 'shop-1',
+              'shopName': 'Verma Kirana',
+              'productName': 'Mustard Oil',
+              'price': 145,
+              'mrp': 165,
+              'imageUrl': '/images/thumb/prod_p-1_0.jpg',
+              'isActive': true,
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (req.url.path == '/data/bazaar_feed.json') {
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {
+                'feedId': 'feed-1',
+                'type': 'seller_story',
+                'title': 'Meet Rajesh',
+                'imageUrl': '/images/full/feed_feed-1_0.jpg',
+                'thumbUrl': '/images/thumb/feed_feed-1_0.jpg',
+                'area': 'naurangia',
+                'isPublished': true,
+                'priority': 5,
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('not found', 404);
+    });
+
+    final repo = CdnCatalogRepository(
+      baseUrl: 'https://naurangia-bazaar.pages.dev',
+      httpClient: client,
+    );
+
+    final spot = await repo.fetchDailySpotlight();
+    expect(spot.data.shopOfTheDay.isDisplayable, isTrue);
+    expect(
+      spot.data.shopOfTheDay.imageUrl,
+      'https://naurangia-bazaar.pages.dev/images/full/spotlight_shop_shop-1.jpg',
+    );
+    expect(
+      spot.data.productOfTheDay.imageUrl,
+      'https://naurangia-bazaar.pages.dev/images/thumb/prod_p-1_0.jpg',
+    );
+
+    final feed = await repo.fetchBazaarFeed();
+    expect(feed.data.length, 1);
+    expect(
+      feed.data.first.imageUrl,
+      'https://naurangia-bazaar.pages.dev/images/thumb/feed_feed-1_0.jpg',
+    );
+  });
 }

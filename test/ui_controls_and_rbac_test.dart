@@ -113,6 +113,10 @@ void main() {
       ),
       customer: const CustomerUiControls(
         enableCod: false,
+        showDefaultHeroBanner: false,
+        showSellerUpgradeBanner: false,
+        sellerUpgradeBannerTitle: 'Grow Online Today',
+        sellerUpgradeBannerSubtitle: 'Zero listing cost',
       ),
       overrides: const OverridesControls(
         frozenShopIds: ['shop-frozen'],
@@ -131,6 +135,13 @@ void main() {
     expect(cfg.global.requiresForceUpdate('3.0.0'), isFalse);
 
     expect(cfg.isFeatureEnabled('customer.cod'), isFalse);
+    expect(cfg.isFeatureEnabled('customer.hero_banner'), isFalse);
+    expect(cfg.isFeatureEnabled('customer.seller_upgrade_banner'), isFalse);
+    final roundTrip = UiControlsConfig.fromMap(cfg.toJsonMap());
+    expect(roundTrip.customer.showDefaultHeroBanner, isFalse);
+    expect(roundTrip.customer.showSellerUpgradeBanner, isFalse);
+    expect(roundTrip.customer.sellerUpgradeBannerTitle, 'Grow Online Today');
+    expect(roundTrip.customer.sellerUpgradeBannerSubtitle, 'Zero listing cost');
     expect(cfg.isFeatureEnabled('customer.banners', areaId: 'naurangia'), isTrue);
     expect(cfg.isFeatureEnabled('customer.banners', areaId: 'baluar'), isFalse);
     expect(cfg.isFeatureEnabled('seller.orders', shopId: 'shop-frozen'), isFalse);

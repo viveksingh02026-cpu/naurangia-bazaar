@@ -440,6 +440,8 @@ class CdnCatalogRepository {
   static const String _keyAreasList = 'nb_cdn_areas_list_v1';
   static const String _keyCategories = 'nb_cdn_categories_v1';
   static const String _keyBanners = 'nb_cdn_banners_v1';
+  static const String _keyDailySpotlight = 'nb_cdn_daily_spotlight_v1';
+  static const String _keyBazaarFeed = 'nb_cdn_bazaar_feed_v1';
   static String _keyAreaShops(String areaId) => 'nb_cdn_area_${areaId}_v1';
   static String _keyCatalog(String shopId) => 'nb_cdn_catalog_${shopId}_v1';
 
@@ -590,6 +592,107 @@ class CdnCatalogRepository {
       ttl: _catalogsTtl,
       forceRefresh: forceRefresh,
       parser: CdnProductSummary.fromJson,
+    );
+  }
+
+  Future<CdnFetchResult<DailySpotlight>> fetchDailySpotlight({
+    bool forceRefresh = false,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cachedRaw = prefs.getString(_keyDailySpotlight);
+    final cachedAtMs = prefs.getInt('${_keyDailySpotlight}_ts');
+    final cachedAt = cachedAtMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(cachedAtMs)
+        : null;
+
+    DailySpotlight? decodeSpotlight(String raw) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map<String, dynamic>) return null;
+        final spot = DailySpotlight.fromMap(decoded);
+        return spot.copyWith(
+          shopOfTheDay: spot.shopOfTheDay.copyWith(
+            imageUrl: resolveUrl(spot.shopOfTheDay.imageUrl),
+          ),
+          productOfTheDay: spot.productOfTheDay.copyWith(
+            imageUrl: resolveUrl(spot.productOfTheDay.imageUrl),
+          ),
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final cached = cachedRaw != null ? decodeSpotlight(cachedRaw) : null;
+    if (!forceRefresh && cached != null && cachedAt != null) {
+      if (_now().difference(cachedAt) < _catalogsTtl) {
+        return CdnFetchResult<DailySpotlight>(
+          data: cached,
+          isFromCache: true,
+          isStaleFallback: false,
+          cachedAt: cachedAt,
+        );
+      }
+    }
+
+    try {
+      if (_baseUrl.isEmpty) {
+        throw StateError('CDN base URL is not configured.');
+      }
+      final uri = Uri.parse('$_baseUrl/data/daily_spotlight.json');
+      final response = await _client.get(uri).timeout(_timeout);
+      if (response.statusCode != 200) {
+        throw http.ClientException('HTTP ${response.statusCode}', uri);
+      }
+      final bodyText = utf8.decode(response.bodyBytes);
+      final parsed = decodeSpotlight(bodyText);
+      if (parsed == null) {
+        throw const FormatException('Invalid daily_spotlight JSON payload.');
+      }
+      final now = _now();
+      await prefs.setString(_keyDailySpotlight, bodyText);
+      await prefs.setInt('${_keyDailySpotlight}_ts', now.millisecondsSinceEpoch);
+      return CdnFetchResult<DailySpotlight>(
+        data: parsed,
+        isFromCache: false,
+        isStaleFallback: false,
+        cachedAt: now,
+      );
+    } catch (err) {
+      if (cached != null) {
+        return CdnFetchResult<DailySpotlight>(
+          data: cached,
+          isFromCache: true,
+          isStaleFallback: true,
+          cachedAt: cachedAt,
+          errorMessage: err.toString(),
+        );
+      }
+      return CdnFetchResult<DailySpotlight>(
+        data: const DailySpotlight(),
+        isFromCache: false,
+        isStaleFallback: false,
+        errorMessage: err.toString(),
+      );
+    }
+  }
+
+  Future<CdnFetchResult<List<BazaarFeedItem>>> fetchBazaarFeed({
+    bool forceRefresh = false,
+  }) {
+    return _fetchCachedJsonList<BazaarFeedItem>(
+      cacheKey: _keyBazaarFeed,
+      path: '/data/bazaar_feed.json',
+      listKey: 'items',
+      ttl: _catalogsTtl,
+      forceRefresh: forceRefresh,
+      parser: (map) {
+        final item = BazaarFeedItem.fromMap(map);
+        final preferredImg = (map['thumbUrl'] as String? ?? '').trim().isNotEmpty
+            ? (map['thumbUrl'] as String).trim()
+            : item.imageUrl;
+        return item.copyWith(imageUrl: resolveUrl(preferredImg));
+      },
     );
   }
 
