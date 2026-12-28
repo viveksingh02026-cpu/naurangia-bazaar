@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "database": "naurangia-bazaar-db",
+    "database": "(default)",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },

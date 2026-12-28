@@ -14,7 +14,7 @@ const {
   serverTimestamp,
 } = require('firebase/firestore');
 
-const PROJECT_ID = 'gentle-seat-dlcf1';
+const PROJECT_ID = 'naurangia-bazaar-new';
 const RULES_PATH = path.resolve(__dirname, '../../firestore.rules');
 
 let testEnv;

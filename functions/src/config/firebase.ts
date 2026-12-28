@@ -4,12 +4,12 @@ import { getFirestore, Firestore } from 'firebase-admin/firestore';
 import { getStorage, Storage } from 'firebase-admin/storage';
 
 export const NAMED_DATABASE_ID =
-  process.env.FIRESTORE_DATABASE_ID || 'naurangia-bazaar-db';
+  process.env.FIRESTORE_DATABASE_ID || '(default)';
 export const DEFAULT_STORAGE_BUCKET =
-  process.env.STORAGE_BUCKET || 'gentle-seat-dlcf1.firebasestorage.app';
+  process.env.STORAGE_BUCKET || 'naurangia-bazaar-new.firebasestorage.app';
 
 export const BOOTSTRAP_SUPER_ADMIN_EMAIL = 'viveksingh02026@gmail.com';
-export const REGION = 'asia-southeast1';
+export const REGION = 'asia-south1';
 export const ENFORCE_APP_CHECK = process.env.ENFORCE_APP_CHECK === 'true';
 
 export function getFirebaseApp(): App {

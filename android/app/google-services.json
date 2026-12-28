@@ -1,49 +1,33 @@
 {
   "project_info": {
-    "project_number": "948627089034",
-    "project_id": "gentle-seat-dlcf1",
-    "storage_bucket": "gentle-seat-dlcf1.firebasestorage.app"
+    "project_number": "492841239770",
+    "project_id": "naurangia-bazaar-new",
+    "storage_bucket": "naurangia-bazaar-new.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:948627089034:android:d71a53735c7345490cef73",
+        "mobilesdk_app_id": "1:492841239770:android:0847a4607db069f41391e3",
         "android_client_info": {
           "package_name": "com.naurangiabazaar.naurangia_bazaar"
         }
       },
       "oauth_client": [
         {
-          "client_id": "948627089034-9e5itm9mhl30tblnkkrknc0hg7ck406s.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.naurangiabazaar.naurangia_bazaar",
-            "certificate_hash": "c2e98142b390ca0336a0ae77c126d026ba316166"
-          }
-        },
-        {
-          "client_id": "948627089034-i8hka9voafmqdslar9pukichbi75oqg5.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.naurangiabazaar.naurangia_bazaar",
-            "certificate_hash": "6f933552bb8b35a43b3b3418a6ebf40504c3608f"
-          }
-        },
-        {
-          "client_id": "948627089034-ph352r0f1g6h27pdml4t0ogdhhta1ihi.apps.googleusercontent.com",
+          "client_id": "492841239770-61hf0ie2j4egh4vbga5f6iuq7ft7brrj.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBayjvzPy_KCd9jwmTQ4MRUJPo-BjiuUSc"
+          "current_key": "AIzaSyCCVftz3dYReTJTlHX7YGTq6ZC1Ru-ECOw"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "948627089034-ph352r0f1g6h27pdml4t0ogdhhta1ihi.apps.googleusercontent.com",
+              "client_id": "492841239770-61hf0ie2j4egh4vbga5f6iuq7ft7brrj.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

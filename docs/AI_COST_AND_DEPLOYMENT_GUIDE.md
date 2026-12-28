@@ -1,7 +1,7 @@
 # Naurangia Bazaar AI Product Assistant — Cost, Security & Deployment Guide
 
 ## 1. Cost & Usage Control Architecture
-All AI inference, quota enforcement, and image processing run strictly server-side inside Cloud Functions v2 (`asia-southeast1`) to prevent abuse and protect budgets:
+All AI inference, quota enforcement, and image processing run strictly server-side inside Cloud Functions v2 (`asia-south1`) to prevent abuse and protect budgets:
 
 1. **Monthly Spending Cap (`settings/ai_config` + `ai_monthly_usage/{monthKey}`):**
    - `enforceAndReserveQuota()` runs an atomic Firestore transaction before every Gemini call.
@@ -18,9 +18,9 @@ All AI inference, quota enforcement, and image processing run strictly server-si
 
 ---
 
-## 2. Billing & Infrastructure Status (`gentle-seat-dlcf1`)
-Currently, project `gentle-seat-dlcf1` runs on the **free Starter Tier** (`google/system:managedBy/GCP-SaaS` — no billing account linked).
-- **Works Free Today:** Firestore (`naurangia-bazaar-db`), Firebase Auth, Cloud Run web server (`naurangia-bazaar`), Firebase Hosting, Firestore Security Rules, and local Firebase Emulator Suite (Auth, Firestore, Storage, Functions).
+## 2. Billing & Infrastructure Status (`naurangia-bazaar-new`)
+Currently, project `naurangia-bazaar-new` runs on the **free Spark Tier** (no billing account linked).
+- **Works Free Today:** Firestore (`(default)`), Firebase Auth, Cloud Run web server (`naurangia-bazaar`), Firebase Hosting, Firestore Security Rules, and local Firebase Emulator Suite (Auth, Firestore, Storage, Functions).
 - **Requires Blaze Billing Upgrade Before Live Production Deploy:**
   - `cloudfunctions.googleapis.com` (Cloud Functions v2)
   - `firebasestorage.googleapis.com` (Firebase Storage + `storage.rules`)
@@ -40,7 +40,7 @@ Currently, project `gentle-seat-dlcf1` runs on the **free Starter Tier** (`googl
    ```bash
    npm --prefix functions install
    npm --prefix functions run build
-   ./tests/firestore-rules/node_modules/.bin/firebase emulators:start --only auth,functions,firestore,storage --project gentle-seat-dlcf1
+   ./tests/firestore-rules/node_modules/.bin/firebase emulators:start --only auth,functions,firestore,storage --project naurangia-bazaar-new
    ```
 3. Launch Flutter Web/Android pointed at Emulators:
    ```bash
@@ -50,15 +50,15 @@ Currently, project `gentle-seat-dlcf1` runs on the **free Starter Tier** (`googl
 ---
 
 ## 4. Production Deployment Steps (Once Blaze Billing is Approved)
-1. **Upgrade Billing:** Link a billing account to `gentle-seat-dlcf1` (Blaze plan) and enable `cloudfunctions.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, `firebasestorage.googleapis.com`, `secretmanager.googleapis.com`, and `firebaseappcheck.googleapis.com`.
+1. **Upgrade Billing:** Link a billing account to `naurangia-bazaar-new` (Blaze plan) and enable `cloudfunctions.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, `firebasestorage.googleapis.com`, `secretmanager.googleapis.com`, and `firebaseappcheck.googleapis.com`.
 2. **Configure Server Secret (Never Plaintext Env):**
    ```bash
-   firebase functions:secrets:set GEMINI_API_KEY --project gentle-seat-dlcf1
+   firebase functions:secrets:set GEMINI_API_KEY --project naurangia-bazaar-new
    ```
 3. **Sync Admin/Seller Custom Claims:** After deploying functions, call `syncMyAuthClaims` (or re-save user profile doc so `syncUserClaimsOnProfileWrite` sets `role`, `shopId`, `sellerApproved`, `active` JWT claims required by `storage.rules`).
 4. **Deploy Security Rules, Indexes & Cloud Functions:**
    ```bash
-   firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project gentle-seat-dlcf1
+   firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project naurangia-bazaar-new
    ```
 5. **Enable App Check Enforcement:**
    - Register Android **Play Integrity** and Web **reCAPTCHA v3** in Firebase Console -> App Check.

@@ -70,7 +70,7 @@ jobs:
         id: build
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
-          FIRESTORE_DATABASE_ID: naurangia-bazaar-db
+          FIRESTORE_DATABASE_ID: '(default)'
           CDN_OUT_DIR: ${{ github.workspace }}/cdn-state/dist
           CDN_STATE_DIR: ${{ github.workspace }}/cdn-state/state
           MAX_READ_UNITS_PER_RUN: '20000'

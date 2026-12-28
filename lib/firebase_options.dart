@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart'
 
 /// Firebase project options generated from the provisioned Google Cloud / Firebase project.
 class DefaultFirebaseOptions {
-  static const String firestoreDatabaseId = 'naurangia-bazaar-db';
+  static const String firestoreDatabaseId = '(default)';
 
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
@@ -21,19 +21,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBJQcF7s9sq9Rv8nf0zirOfS2WH8_IggW0',
-    appId: '1:948627089034:web:633716e3d32c29ac0cef73',
-    messagingSenderId: '948627089034',
-    projectId: 'gentle-seat-dlcf1',
-    authDomain: 'gentle-seat-dlcf1.firebaseapp.com',
-    storageBucket: 'gentle-seat-dlcf1.firebasestorage.app',
+    apiKey: 'AIzaSyA5daKxX9IR9duiq9C-DrI3UawO26ZQfAY',
+    appId: '1:492841239770:web:8ad3cc22d199c11f1391e3',
+    messagingSenderId: '492841239770',
+    projectId: 'naurangia-bazaar-new',
+    authDomain: 'naurangia-bazaar-new.firebaseapp.com',
+    storageBucket: 'naurangia-bazaar-new.firebasestorage.app',
+    measurementId: 'G-PERCJJWJR0',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBayjvzPy_KCd9jwmTQ4MRUJPo-BjiuUSc',
-    appId: '1:948627089034:android:d71a53735c7345490cef73',
-    messagingSenderId: '948627089034',
-    projectId: 'gentle-seat-dlcf1',
-    storageBucket: 'gentle-seat-dlcf1.firebasestorage.app',
+    apiKey: 'AIzaSyCCVftz3dYReTJTlHX7YGTq6ZC1Ru-ECOw',
+    appId: '1:492841239770:android:0847a4607db069f41391e3',
+    messagingSenderId: '492841239770',
+    projectId: 'naurangia-bazaar-new',
+    storageBucket: 'naurangia-bazaar-new.firebasestorage.app',
   );
 }

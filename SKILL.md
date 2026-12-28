@@ -22,8 +22,8 @@ The **AI Product Listing Assistant** extends the existing Naurangia Bazaar v2 pl
 
 ---
 
-## 2. Database Schema (`naurangia-bazaar-db`)
-> **Critical:** Cloud Functions MUST initialize Firestore using `getFirestore(app, 'naurangia-bazaar-db')` (see `functions/src/config/firebase.ts`), never the default `(default)` database.
+## 2. Database Schema (`(default)`)
+> **Critical:** Cloud Functions initialize Firestore using `getFirestore(app, '(default)')` (see `functions/src/config/firebase.ts`).
 
 - `product_import_jobs/{jobId}` — Job metadata, sanitized file manifests (`sha256`, `detectedMimeType`), item status counters, `retryCount`/`maxRetries`, AI token & cost estimates.
 - `product_import_jobs/{jobId}/items/{itemId}` — Draft items with extracted/edited product fields matching `Product`, `originalImagePaths`/`originalImageUrls` (immutable), `enhancedImagePath`/`enhancedImageUrl`, `selectedImageMode` (`original` | `enhanced`), `missingFields`, `validationErrors`, `duplicateCandidates`, `sellerConfirmed`, `adminApproved`, `publishedProductId`.
@@ -45,7 +45,7 @@ Additional recovery/moderation states: `NEEDS_CORRECTION`, `REJECTED`, `FAILED`,
 ### Strict Security Invariants
 1. **AI cannot approve or publish products** (`assertValidStateTransition` forbids `actorRole: 'ai'` on `APPROVED` / `PUBLISHED`).
 2. **Sellers cannot approve or publish products** (`firestore.rules` blocks Seller writes to `PENDING_ADMIN_REVIEW`, `APPROVED`, `PUBLISHED`, `REJECTED`, `adminApproved`, `publishedProductId`, or `originalImageUrls`).
-3. **Only authorized Admin triggers approval** (`assertAuthorizedAdmin` verifies `users/{uid}` in `naurangia-bazaar-db`).
+3. **Only authorized Admin triggers approval** (`assertAuthorizedAdmin` verifies `users/{uid}` in `(default)`).
 4. **Only trusted backend writes `PUBLISHED` & public `products/{productId}`** (atomic Firestore transaction inside `adminModerateAndPublishItems`).
 5. **Firebase Storage rules (`storage.rules`) use Auth custom claims** (`role`, `shopId`, `sellerApproved`, `active` synced via `syncUserClaimsOnProfileWrite` / `syncMyAuthClaims`) because Storage Rules do not support reading named Firestore databases. Original images and raw uploads are write-once (`allow update, delete: if false`).
 
@@ -74,5 +74,5 @@ npm --prefix functions test
 
 # Firebase Emulator Suite (Firestore + Storage security rules)
 cd tests/firestore-rules
-./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore,storage --project gentle-seat-dlcf1 "npm test"
+./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore,storage --project naurangia-bazaar-new "npm test"
 ```

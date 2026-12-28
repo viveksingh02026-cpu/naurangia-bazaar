@@ -13,7 +13,7 @@ const {
   listAll,
 } = require('firebase/storage');
 
-const PROJECT_ID = 'gentle-seat-dlcf1';
+const PROJECT_ID = 'naurangia-bazaar-new';
 const ADMIN_EMAIL = 'viveksingh02026@gmail.com';
 const STORAGE_RULES_PATH = path.resolve(__dirname, '../../storage.rules');
 const HAS_STORAGE_EMULATOR = Boolean(process.env.FIREBASE_STORAGE_EMULATOR_HOST);

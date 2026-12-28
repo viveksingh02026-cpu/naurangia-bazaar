@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 
-export const DEFAULT_DATABASE_ID = 'naurangia-bazaar-db';
+export const DEFAULT_DATABASE_ID = '(default)';
 export const DEFAULT_OVERLAP_MS = 5 * 60 * 1000; // 5 minutes
 export const DEFAULT_MAX_READ_UNITS = 20000;
 export const DEFAULT_MEDIA_BATCH_SIZE = 200;

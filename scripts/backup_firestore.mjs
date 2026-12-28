@@ -24,7 +24,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const DEFAULT_DATABASE_ID = 'naurangia-bazaar-db';
+const DEFAULT_DATABASE_ID = '(default)';
 
 function parseArgs(argv) {
   const args = { dryRun: false, outDir: null, allowRepoOut: false };

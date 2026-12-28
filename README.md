@@ -38,7 +38,7 @@ Naurangia Bazaar is a hyperlocal product discovery and price-comparison catalog 
 
 ## Architecture & Database Schema
 
-- **Stack:** Flutter (`3.50.0` stable, Android & Web), Dart (`3.14.0`), Riverpod (`flutter_riverpod`), GoRouter (`go_router`), Firebase Auth, Cloud Firestore (`naurangia-bazaar-db`), and `url_launcher`.
+- **Stack:** Flutter (`3.50.0` stable, Android & Web), Dart (`3.14.0`), Riverpod (`flutter_riverpod`), GoRouter (`go_router`), Firebase Auth, Cloud Firestore (`(default)`), and `url_launcher`.
 - **Free-Tier Billing Design:** Designed strictly for no-cost Firebase/Google Cloud tiers. Cloud Storage for Firebase and Cloud Functions require the paid Blaze plan, so V1 uses validated HTTPS `imageUrl` links with vector fallbacks and secondary-app seller provisioning.
 - **Firestore Collections** (documented in `firebase-blueprint.json`):
   - `users/{uid}` — Role (`admin` | `seller`), verified `shopId`, `isActive` (never stores passwords).
@@ -63,7 +63,7 @@ flutter test
 ```bash
 cd tests/firestore-rules
 npm install
-./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore --project gentle-seat-dlcf1 "npm test"
+./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore --project naurangia-bazaar-new "npm test"
 ```
 
 ### 3. Run Flutter App Against Local Firebase Emulators
@@ -94,7 +94,7 @@ flutter build web --release
 
 ### Deploy Security Rules (`gcloud`)
 ```bash
-gcloud alpha firebase security-rules release "cloud.firestore/naurangia-bazaar-db" \
+gcloud alpha firebase security-rules release "cloud.firestore/(default)" \
   --source=firestore.rules \
   --project=<PROJECT_ID> \
   --quiet

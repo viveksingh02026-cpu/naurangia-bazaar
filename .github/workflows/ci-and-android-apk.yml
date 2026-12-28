@@ -55,7 +55,7 @@ jobs:
 
       - name: Run Firestore & Storage Security Rules Emulator tests
         working-directory: tests/firestore-rules
-        run: ./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore,storage --project gentle-seat-dlcf1 "npm test"
+        run: ./node_modules/.bin/firebase emulators:exec --config ../../firebase.json --only firestore,storage --project naurangia-bazaar-new "npm test"
 
   build-artifacts:
     name: Build Android Release APK & Web Bundle

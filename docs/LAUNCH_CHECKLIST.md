@@ -4,12 +4,12 @@
 - [x] `flutter analyze` passes with 0 issues.
 - [x] All unit & widget tests (`flutter test`) pass across mobile (`390x844`) and desktop (`1280x800`) viewports.
 - [x] All Firestore Security Rules tests pass in the Firebase Emulator Suite (`tests/firestore-rules`).
-- [x] Firestore Security Rules independently audited (score >= 4/5) and released to `naurangia-bazaar-db`.
+- [ ] Firestore Security Rules independently audited (score >= 4/5) and released to `(default)` (`naurangia-bazaar-new`).
 - [x] Zero hardcoded secrets, zero plaintext passwords in Firestore, zero fake shop/product seed data in production UI.
 - [x] Production Web bundle (`flutter build web --release`) built and deployed to Cloud Run.
 - [x] Production Android APK (`flutter build apk --release` + split-ABI) built in GitHub Actions with registered release SHA-1/SHA-256 fingerprints; install and smoke-test updated APK on physical Android phone.
 - [ ] Email/Password sign-in provider enabled in Firebase Console → Authentication → Sign-in method (for Seller credentials).
-- [x] Composite Firestore indexes issued on `naurangia-bazaar-db`.
+- [ ] Composite Firestore indexes issued on `(default)` (`naurangia-bazaar-new`).
 
 ## Market Onboarding Steps (Go-Live in Naurangia Chauraha)
 1. Sign in to `/admin` using the verified Market Admin Google account (`viveksingh02026@gmail.com`).

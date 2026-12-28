@@ -18,7 +18,7 @@ const {
   serverTimestamp,
 } = require('firebase/firestore');
 
-const PROJECT_ID = 'gentle-seat-dlcf1';
+const PROJECT_ID = 'naurangia-bazaar-new';
 const ADMIN_EMAIL = 'viveksingh02026@gmail.com';
 const RULES_PATH = path.resolve(__dirname, '../../firestore.rules');
 

@@ -22,7 +22,7 @@ const MAX_FULL_BYTES = 100 * 1024;
 const MAX_THUMB_BYTES = 10 * 1024;
 const MAX_FULL_DATA_URI_LEN = 136600;
 const MAX_THUMB_DATA_URI_LEN = 13700;
-const DATABASE_ID = process.env.FIRESTORE_DATABASE_ID || 'naurangia-bazaar-db';
+const DATABASE_ID = process.env.FIRESTORE_DATABASE_ID || '(default)';
 const APPLY = process.argv.includes('--apply');
 
 const DATA_URI_RE = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/;

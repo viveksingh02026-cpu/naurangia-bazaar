@@ -2,8 +2,7 @@ rules_version = '2';
 
 // Storage Security Rules for Naurangia Bazaar AI Product Listing Assistant.
 // Uses Firebase Auth custom claims (role, shopId, sellerApproved, active) synced by
-// Cloud Functions from `naurangia-bazaar-db` (Storage rules do not support reading
-// non-default named Firestore databases via firestore.get()).
+// Cloud Functions from `(default)` (Storage rules only read `(default)` or custom claims).
 
 service firebase.storage {
   match /b/{bucket}/o {
