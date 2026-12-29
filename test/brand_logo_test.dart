@@ -10,7 +10,7 @@ void main() {
         home: Scaffold(
           appBar: AppBar(
             title: NaurangiaHeaderLogo(
-              strings: AppStrings.of('en'),
+              strings: const AppStrings('en'),
             ),
           ),
           body: const Center(
@@ -34,7 +34,7 @@ void main() {
         home: Scaffold(
           body: Center(
             child: NaurangiaHeaderLogo(
-              strings: AppStrings.of('hi'),
+              strings: const AppStrings('hi'),
             ),
           ),
         ),
