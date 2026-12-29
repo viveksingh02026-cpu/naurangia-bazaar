@@ -15,6 +15,7 @@ const {
   collectionGroup,
   query,
   where,
+  writeBatch,
   serverTimestamp,
 } = require('firebase/firestore');
 
@@ -514,7 +515,211 @@ describe('Naurangia Bazaar AI Assistant Firestore Security Rules', () => {
       updateDoc(doc(dbA, 'ai_usage_quotas/shopA'), { jobsToday: 0 }),
     );
     await assertFails(getDoc(doc(dbA, 'ai_monthly_usage/2026-12')));
-    await assertSucceeds(getDoc(doc(dbAdmin, 'ai_monthly_usage/2026-12')));
+    await assertFails(getDoc(doc(dbAdmin, 'ai_monthly_usage/2026-12')));
     await assertFails(getDoc(doc(dbAdmin, 'ai_extraction_cache/hash1')));
+  });
+
+  test('Spark-mode draft creation, seller submit for review, and admin approve & publish', async () => {
+    const dbA = sellerCtx('seller-a-uid', 'sellera@shop.in').firestore();
+    const dbB = sellerCtx('seller-b-uid', 'sellerb@shop.in').firestore();
+    const dbAdmin = adminCtx().firestore();
+
+    // 1. Seller A creates Spark-mode DRAFT job + extracted DRAFT item + ai_extracted audit log in a batch
+    const batchCreate = writeBatch(dbA);
+    batchCreate.set(doc(dbA, 'product_import_jobs/jobSpark'), {
+      ...validJobPayload('jobSpark', 'shopA', 'seller-a-uid'),
+      status: 'DRAFT',
+      sourceType: 'chat',
+      files: [],
+      totalItems: 1,
+      draftCount: 1,
+      aiModelUsed: 'gemini-2.5-flash',
+      estimatedTokens: 320,
+      estimatedCostUsd: 0.001,
+      errorMessage: '',
+      adminReviewNote: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batchCreate.set(
+      doc(dbA, 'product_import_jobs/jobSpark/items/itemSpark1'),
+      seededItemPayload('itemSpark1', 'jobSpark', 'shopA', 'DRAFT'),
+    );
+    batchCreate.set(doc(dbA, 'product_audit_logs/logSparkExtract'), {
+      logId: 'logSparkExtract',
+      jobId: 'jobSpark',
+      shopId: 'shopA',
+      actorUid: 'seller-a-uid',
+      actorRole: 'seller',
+      action: 'ai_extracted',
+      fromStatus: '',
+      toStatus: 'DRAFT',
+      details: 'Worker extracted 1 draft product',
+      timestamp: serverTimestamp(),
+    });
+    await assertSucceeds(batchCreate.commit());
+
+    // Negative: Seller cannot create DRAFT job with approvedCount > 0 or forged adminReviewNote
+    await assertFails(
+      setDoc(doc(dbA, 'product_import_jobs/jobSparkEvil'), {
+        ...validJobPayload('jobSparkEvil', 'shopA', 'seller-a-uid'),
+        status: 'DRAFT',
+        approvedCount: 1,
+        adminReviewNote: 'Pre-approved',
+      }),
+    );
+
+    // Negative: Seller B cannot create item inside Seller A's job
+    await assertFails(
+      setDoc(
+        doc(dbB, 'product_import_jobs/jobSpark/items/evilItemB'),
+        seededItemPayload('evilItemB', 'jobSpark', 'shopB', 'DRAFT'),
+      ),
+    );
+
+    // 2. Seller A confirms and submits item + job + audit log + admin approval notification
+    const batchSubmit = writeBatch(dbA);
+    batchSubmit.update(
+      doc(dbA, 'product_import_jobs/jobSpark/items/itemSpark1'),
+      {
+        price: 250,
+        sellerConfirmed: true,
+        status: 'PENDING_ADMIN_REVIEW',
+        validationErrors: [],
+        confirmedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+    );
+    batchSubmit.update(doc(dbA, 'product_import_jobs/jobSpark'), {
+      status: 'PENDING_ADMIN_REVIEW',
+      draftCount: 0,
+      confirmedCount: 1,
+      confirmedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batchSubmit.set(doc(dbA, 'product_audit_logs/logSparkSubmit'), {
+      logId: 'logSparkSubmit',
+      jobId: 'jobSpark',
+      shopId: 'shopA',
+      actorUid: 'seller-a-uid',
+      actorRole: 'seller',
+      action: 'submitted_for_review',
+      fromStatus: 'DRAFT',
+      toStatus: 'PENDING_ADMIN_REVIEW',
+      details: 'Seller submitted 1 confirmed item for admin review',
+      timestamp: serverTimestamp(),
+    });
+    batchSubmit.set(doc(dbA, 'notifications/notifSparkReview'), {
+      notificationId: 'notifSparkReview',
+      recipientUid: null,
+      recipientRole: 'admin',
+      shopId: 'shopA',
+      title: 'AI Import Ready for Review',
+      body: '1 product submitted from Shop A',
+      type: 'approval',
+      relatedId: 'jobSpark',
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+    await assertSucceeds(batchSubmit.commit());
+
+    // Negative: Seller cannot transition job to APPROVED or PUBLISHED or alter approvedCount
+    await assertFails(
+      updateDoc(doc(dbA, 'product_import_jobs/jobSpark'), {
+        status: 'PUBLISHED',
+        approvedCount: 1,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // 3. Admin approves and publishes item + updates job + writes admin audit log
+    const batchAdmin = writeBatch(dbAdmin);
+    batchAdmin.set(doc(dbAdmin, 'products/prodSpark1'), {
+      productId: 'prodSpark1',
+      shopId: 'shopA',
+      name: 'Sharbati Atta',
+      nameHi: 'शरबती आटा',
+      brand: 'Aashirvaad',
+      categoryId: 'cat-1',
+      price: 250,
+      mrp: 280,
+      discountPercent: 11,
+      quantity: 5,
+      unit: 'kg',
+      availableStockCount: 25,
+      stockStatus: 'in_stock',
+      imageUrl: 'https://example.com/clean.webp',
+      originalImageUrl: 'https://example.com/orig.jpg',
+      enhancedImageUrl: 'https://example.com/clean.webp',
+      aiSourceJobId: 'jobSpark',
+      aiSourceItemId: 'itemSpark1',
+      isActive: true,
+      isModeratedBlocked: false,
+      shopPublic: true,
+      approvalStatus: 'approved',
+      approvalNote: 'Verified',
+      isFeatured: false,
+      orderCount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batchAdmin.update(
+      doc(dbAdmin, 'product_import_jobs/jobSpark/items/itemSpark1'),
+      {
+        status: 'PUBLISHED',
+        adminApproved: true,
+        adminNote: 'Verified',
+        publishedProductId: 'prodSpark1',
+        approvedAt: serverTimestamp(),
+        publishedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+    );
+    batchAdmin.update(doc(dbAdmin, 'product_import_jobs/jobSpark'), {
+      status: 'PUBLISHED',
+      confirmedCount: 0,
+      approvedCount: 1,
+      publishedCount: 1,
+      adminReviewNote: 'All items published',
+      reviewedAt: serverTimestamp(),
+      publishedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batchAdmin.set(doc(dbAdmin, 'product_audit_logs/logSparkPublish'), {
+      logId: 'logSparkPublish',
+      jobId: 'jobSpark',
+      itemId: 'itemSpark1',
+      productId: 'prodSpark1',
+      shopId: 'shopA',
+      actorUid: 'admin-uid',
+      actorRole: 'admin',
+      action: 'admin_approve_and_publish',
+      fromStatus: 'PENDING_ADMIN_REVIEW',
+      toStatus: 'PUBLISHED',
+      details: 'Approved and published prodSpark1',
+      timestamp: serverTimestamp(),
+    });
+    await assertSucceeds(batchAdmin.commit());
+
+    // Negative: Admin cannot publish item without publishedProductId
+    await assertFails(
+      updateDoc(doc(dbAdmin, 'product_import_jobs/job1/items/itemPending'), {
+        status: 'PUBLISHED',
+        adminApproved: true,
+        publishedProductId: '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Admin can request corrections on pending item
+    await assertSucceeds(
+      updateDoc(doc(dbAdmin, 'product_import_jobs/job1/items/itemPending'), {
+        status: 'NEEDS_CORRECTION',
+        adminApproved: false,
+        sellerConfirmed: false,
+        adminNote: 'Please verify MRP',
+        updatedAt: serverTimestamp(),
+      }),
+    );
   });
 });

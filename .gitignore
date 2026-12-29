@@ -56,6 +56,10 @@ node_modules/
 tests/firestore-rules/node_modules/
 functions/node_modules/
 functions/lib/
+workers/*/node_modules/
+workers/*/dist/
+.dev.vars*
+!workers/**/.dev.vars.example
 .env*
 !functions/.env.example
 

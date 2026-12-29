@@ -990,6 +990,11 @@ service cloud.firestore {
         && pAfter.approvalStatus == 'pending';
     }
 
+    function matchesPendingImportJobNotif(d, jobAfter) {
+      return jobAfter.shopId == d.shopId
+        && jobAfter.status == 'PENDING_ADMIN_REVIEW';
+    }
+
     function matchesNewOrderSellerNotif(d, ordAfter, shop) {
       return ordAfter.customerUid == request.auth.uid
         && ordAfter.shopId == d.shopId
@@ -1081,8 +1086,18 @@ service cloud.firestore {
               )
               || (
                 isAssignedShopSeller(d.shopId)
-                && existsAfter(/databases/$(database)/documents/products/$(d.relatedId))
-                && matchesPendingProdNotif(d, getAfter(/databases/$(database)/documents/products/$(d.relatedId)).data)
+                && (
+                  (
+                    existsAfter(/databases/$(database)/documents/products/$(d.relatedId))
+                    && matchesPendingProdNotif(d, getAfter(/databases/$(database)/documents/products/$(d.relatedId)).data)
+                  )
+                  || (
+                    !(d.relatedId in ['.', '..'])
+                    && !d.relatedId.matches('(?s).*[/].*')
+                    && existsAfter(/databases/$(database)/documents/product_import_jobs/$(d.relatedId))
+                    && matchesPendingImportJobNotif(d, getAfter(/databases/$(database)/documents/product_import_jobs/$(d.relatedId)).data)
+                  )
+                )
               )
             )
           )
@@ -1273,11 +1288,27 @@ service cloud.firestore {
     function importJobExists(jobId) {
       return jobId is string
         && jobId.size() > 0
+        && jobId.size() <= 128
+        && !(jobId in ['.', '..'])
+        && !jobId.matches('(?s).*[/].*')
         && exists(/databases/$(database)/documents/product_import_jobs/$(jobId));
     }
 
     function importJobData(jobId) {
       return get(/databases/$(database)/documents/product_import_jobs/$(jobId)).data;
+    }
+
+    function importJobAfterExists(jobId) {
+      return jobId is string
+        && jobId.size() > 0
+        && jobId.size() <= 128
+        && !(jobId in ['.', '..'])
+        && !jobId.matches('(?s).*[/].*')
+        && existsAfter(/databases/$(database)/documents/product_import_jobs/$(jobId));
+    }
+
+    function importJobAfterData(jobId) {
+      return getAfter(/databases/$(database)/documents/product_import_jobs/$(jobId)).data;
     }
 
     function isValidImportFileManifest(f) {
@@ -1293,6 +1324,20 @@ service cloud.firestore {
         && f.kind is string && f.kind.size() >= 1 && f.kind.size() <= 40;
     }
 
+    function isValidImportJobCount(v) {
+      return v is int && v >= 0 && v <= 200;
+    }
+
+    function isValidImportJobSummaryCounts(data) {
+      return isValidImportJobCount(data.totalItems)
+        && isValidImportJobCount(data.draftCount)
+        && isValidImportJobCount(data.confirmedCount)
+        && isValidImportJobCount(data.rejectedCount)
+        && isValidImportJobCount(data.needsCorrectionCount)
+        && isValidImportJobCount(data.missingInfoCount)
+        && isValidImportJobCount(data.duplicateAlertCount);
+    }
+
     function isValidImportJobCreate(data, jobId) {
       return isAuthenticated()
         && data.keys().hasAll([
@@ -1305,13 +1350,13 @@ service cloud.firestore {
           'jobId', 'sellerUid', 'shopId', 'status', 'sourceType', 'files',
           'totalItems', 'draftCount', 'confirmedCount', 'approvedCount', 'publishedCount',
           'rejectedCount', 'needsCorrectionCount', 'missingInfoCount', 'duplicateAlertCount',
-          'retryCount', 'maxRetries', 'sellerNotes', 'createdAt', 'updatedAt'
+          'retryCount', 'maxRetries', 'errorMessage', 'aiModelUsed', 'estimatedTokens',
+          'estimatedCostUsd', 'sellerNotes', 'adminReviewNote', 'createdAt', 'updatedAt'
         ])
         && data.jobId is string && data.jobId.size() >= 1 && data.jobId.size() <= 128
         && data.jobId == jobId
         && data.sellerUid == request.auth.uid
         && data.shopId is string && isAssignedShopSeller(data.shopId)
-        && data.status == 'UPLOADED'
         && data.sourceType in ['xlsx', 'csv', 'pdf', 'txt', 'zip', 'images', 'chat', 'mixed']
         && data.files is list && data.files.size() <= 5
         && (data.files.size() == 0 || isValidImportFileManifest(data.files[0]))
@@ -1319,41 +1364,183 @@ service cloud.firestore {
         && (data.files.size() <= 2 || isValidImportFileManifest(data.files[2]))
         && (data.files.size() <= 3 || isValidImportFileManifest(data.files[3]))
         && (data.files.size() <= 4 || isValidImportFileManifest(data.files[4]))
-        && data.totalItems == 0
-        && data.draftCount == 0
-        && data.confirmedCount == 0
         && data.approvedCount == 0
         && data.publishedCount == 0
-        && data.rejectedCount == 0
-        && data.needsCorrectionCount == 0
-        && data.missingInfoCount == 0
-        && data.duplicateAlertCount == 0
         && data.retryCount == 0
         && data.maxRetries is int && data.maxRetries >= 1 && data.maxRetries <= 5
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 500))
+        && (!('aiModelUsed' in data) || (data.aiModelUsed is string && data.aiModelUsed.size() <= 100))
+        && (!('estimatedTokens' in data) || (data.estimatedTokens is int && data.estimatedTokens >= 0 && data.estimatedTokens <= 10000000))
+        && (!('estimatedCostUsd' in data) || (data.estimatedCostUsd is number && data.estimatedCostUsd >= 0 && data.estimatedCostUsd <= 500))
         && (!('sellerNotes' in data) || (data.sellerNotes is string && data.sellerNotes.size() <= 500))
+        && (!('adminReviewNote' in data) || (data.adminReviewNote is string && data.adminReviewNote == ''))
+        && (
+          (
+            data.status == 'UPLOADED'
+            && data.totalItems == 0
+            && data.draftCount == 0
+            && data.confirmedCount == 0
+            && data.rejectedCount == 0
+            && data.needsCorrectionCount == 0
+            && data.missingInfoCount == 0
+            && data.duplicateAlertCount == 0
+          )
+          || (
+            data.status == 'DRAFT'
+            && isValidImportJobSummaryCounts(data)
+            && data.rejectedCount == 0
+            && data.needsCorrectionCount == 0
+          )
+        )
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSellerImportJobUpdate(data, prev) {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return (!('sellerNotes' in data) || (data.sellerNotes is string && data.sellerNotes.size() <= 500))
+        && data.updatedAt == request.time
+        && (
+          (
+            areImmutableFieldsUnchanged([
+              'jobId', 'sellerUid', 'shopId', 'sourceType', 'files',
+              'totalItems', 'draftCount', 'confirmedCount', 'approvedCount', 'publishedCount',
+              'rejectedCount', 'needsCorrectionCount', 'missingInfoCount', 'duplicateAlertCount',
+              'retryCount', 'maxRetries', 'errorMessage', 'aiModelUsed', 'estimatedTokens',
+              'estimatedCostUsd', 'adminReviewNote', 'createdAt', 'confirmedAt', 'reviewedAt', 'publishedAt'
+            ])
+            && affected.hasOnly(['sellerNotes', 'status', 'updatedAt'])
+            && (
+              data.status == prev.status
+              || (
+                prev.status in ['DRAFT', 'NEEDS_CORRECTION', 'FAILED', 'REJECTED']
+                && data.status == 'ARCHIVED'
+              )
+            )
+          )
+          || (
+            prev.get('approvedCount', 0) == 0
+            && prev.get('publishedCount', 0) == 0
+            && data.get('approvedCount', 0) == 0
+            && data.get('publishedCount', 0) == 0
+            && prev.status in ['DRAFT', 'SELLER_CONFIRMED', 'PENDING_ADMIN_REVIEW', 'NEEDS_CORRECTION']
+            && data.status in ['DRAFT', 'SELLER_CONFIRMED', 'PENDING_ADMIN_REVIEW', 'NEEDS_CORRECTION', 'ARCHIVED']
+            && areImmutableFieldsUnchanged([
+              'jobId', 'sellerUid', 'shopId', 'sourceType', 'files',
+              'approvedCount', 'publishedCount', 'retryCount', 'maxRetries',
+              'errorMessage', 'aiModelUsed', 'estimatedTokens', 'estimatedCostUsd',
+              'adminReviewNote', 'createdAt', 'reviewedAt', 'publishedAt'
+            ])
+            && affected.hasOnly([
+              'sellerNotes', 'status', 'totalItems', 'draftCount', 'confirmedCount',
+              'rejectedCount', 'needsCorrectionCount', 'missingInfoCount', 'duplicateAlertCount',
+              'confirmedAt', 'updatedAt'
+            ])
+            && isValidImportJobSummaryCounts(data)
+            && (!('confirmedAt' in affected) || !('confirmedAt' in data) || data.confirmedAt == request.time)
+          )
+        );
+    }
+
+    function isValidAdminImportJobUpdate(data) {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return areImmutableFieldsUnchanged(['jobId', 'sellerUid', 'shopId', 'createdAt'])
+        && affected.hasOnly([
+          'status', 'totalItems', 'draftCount', 'confirmedCount',
+          'approvedCount', 'publishedCount', 'rejectedCount', 'needsCorrectionCount',
+          'missingInfoCount', 'duplicateAlertCount', 'adminReviewNote',
+          'reviewedAt', 'publishedAt', 'updatedAt'
+        ])
+        && data.status in ['PENDING_ADMIN_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED', 'NEEDS_CORRECTION']
+        && isValidImportJobSummaryCounts(data)
+        && isValidImportJobCount(data.approvedCount)
+        && isValidImportJobCount(data.publishedCount)
+        && (!('adminReviewNote' in data) || (data.adminReviewNote is string && data.adminReviewNote.size() <= 500))
+        && (!('reviewedAt' in affected) || !('reviewedAt' in data) || data.reviewedAt == request.time)
+        && (!('publishedAt' in affected) || !('publishedAt' in data) || data.publishedAt == request.time)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSellerImportItemCreate(data, jobId, itemId) {
+      return data.keys().hasAll([
+          'itemId', 'jobId', 'sellerUid', 'shopId', 'status', 'name', 'brand',
+          'categoryId', 'price', 'quantity', 'unit', 'stockStatus',
+          'sellerConfirmed', 'adminApproved', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemId', 'jobId', 'sellerUid', 'shopId', 'status', 'name', 'nameHi',
+          'brand', 'categoryId', 'suggestedCategoryName', 'categoryConfidence',
+          'price', 'mrp', 'discountPercent', 'quantity', 'unit',
+          'availableStockCount', 'stockStatus', 'description', 'comparisonKey',
+          'originalImagePaths', 'originalImageUrls', 'enhancedImagePath',
+          'enhancedImageUrl', 'selectedImageMode', 'imageEnhancementStatus',
+          'imageMatchConfidence', 'imageWidth', 'imageHeight', 'imageSizeBytes',
+          'aiExtraction', 'missingFields', 'validationErrors', 'duplicateCandidates',
+          'sellerConfirmed', 'adminApproved', 'adminNote', 'publishedProductId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128
+        && data.itemId == itemId
+        && data.jobId == jobId
+        && data.sellerUid == request.auth.uid
+        && data.status == 'DRAFT'
+        && data.sellerConfirmed == false
+        && data.adminApproved == false
+        && data.get('publishedProductId', '') == ''
+        && data.get('adminNote', '') == ''
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && (!('nameHi' in data) || (data.nameHi is string && data.nameHi.size() <= 140))
+        && data.brand is string && data.brand.size() <= 80
+        && data.categoryId is string && data.categoryId.size() <= 128
+        && (!('suggestedCategoryName' in data) || (data.suggestedCategoryName is string && data.suggestedCategoryName.size() <= 120))
+        && (!('categoryConfidence' in data) || (data.categoryConfidence is number && data.categoryConfidence >= 0 && data.categoryConfidence <= 1))
+        && data.price is number && data.price >= 0 && data.price <= 10000000
+        && (!('mrp' in data) || data.mrp == null || (data.mrp is number && data.mrp >= 0 && data.mrp <= 10000000))
+        && (!('discountPercent' in data) || (data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 95))
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 100000
+        && isValidUnit(data.unit)
+        && (!('availableStockCount' in data) || (data.availableStockCount is int && data.availableStockCount >= 0 && data.availableStockCount <= 1000000))
+        && isValidStockStatus(data.stockStatus)
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && (!('comparisonKey' in data) || (data.comparisonKey is string && data.comparisonKey.size() <= 240))
+        && (!('originalImagePaths' in data) || (data.originalImagePaths is list && data.originalImagePaths.size() <= 2))
+        && (!('originalImageUrls' in data) || isValidImageList2(data.originalImageUrls, 140000))
+        && (!('enhancedImagePath' in data) || (data.enhancedImagePath is string && data.enhancedImagePath.size() <= 400))
+        && (!('enhancedImageUrl' in data) || isValidImageValue(data.enhancedImageUrl, 140000))
+        && (!('selectedImageMode' in data) || data.selectedImageMode in ['original', 'enhanced'])
+        && (!('imageEnhancementStatus' in data) || data.imageEnhancementStatus in ['none', 'done', 'failed'])
+        && (!('imageMatchConfidence' in data) || (data.imageMatchConfidence is number && data.imageMatchConfidence >= 0 && data.imageMatchConfidence <= 1))
+        && (!('imageWidth' in data) || (data.imageWidth is int && data.imageWidth >= 0 && data.imageWidth <= 20000))
+        && (!('imageHeight' in data) || (data.imageHeight is int && data.imageHeight >= 0 && data.imageHeight <= 20000))
+        && (!('imageSizeBytes' in data) || (data.imageSizeBytes is int && data.imageSizeBytes >= 0 && data.imageSizeBytes <= 52428800))
+        && (!('aiExtraction' in data) || (data.aiExtraction is map && data.aiExtraction.size() <= 10))
+        && (!('missingFields' in data) || (data.missingFields is list && data.missingFields.size() <= 20))
+        && (!('validationErrors' in data) || (data.validationErrors is list && data.validationErrors.size() <= 20))
+        && (!('duplicateCandidates' in data) || (data.duplicateCandidates is list && data.duplicateCandidates.size() <= 10))
         && data.createdAt == request.time
         && data.updatedAt == request.time;
     }
 
     function isValidSellerImportItemDraftUpdate(data, prev, jobId, itemId) {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
       return prev.jobId == jobId
         && prev.itemId == itemId
         && prev.status in ['DRAFT', 'NEEDS_CORRECTION', 'SELLER_CONFIRMED']
-        && data.status in ['DRAFT', 'SELLER_CONFIRMED']
+        && data.status in ['DRAFT', 'SELLER_CONFIRMED', 'PENDING_ADMIN_REVIEW']
         && data.adminApproved == false
         && areImmutableFieldsUnchanged([
           'itemId', 'jobId', 'sellerUid', 'shopId',
           'originalImagePaths', 'originalImageUrls',
           'enhancedImagePath', 'enhancedImageUrl', 'imageEnhancementStatus',
           'aiExtraction', 'adminApproved', 'adminNote', 'publishedProductId',
-          'duplicateCandidates', 'missingFields', 'validationErrors',
+          'duplicateCandidates', 'missingFields',
           'createdAt', 'approvedAt', 'publishedAt'
         ])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        && affected.hasOnly([
           'name', 'nameHi', 'brand', 'categoryId', 'price', 'mrp', 'discountPercent',
           'quantity', 'unit', 'availableStockCount', 'stockStatus', 'description',
-          'comparisonKey', 'selectedImageMode', 'sellerConfirmed', 'status',
-          'updatedAt', 'confirmedAt'
+          'comparisonKey', 'selectedImageMode', 'sellerConfirmed', 'validationErrors',
+          'status', 'updatedAt', 'confirmedAt'
         ])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
         && (!('nameHi' in data) || (data.nameHi is string && data.nameHi.size() <= 140))
@@ -1369,13 +1556,66 @@ service cloud.firestore {
         && (!('description' in data) || (data.description is string && data.description.size() <= 500))
         && (!('comparisonKey' in data) || (data.comparisonKey is string && data.comparisonKey.size() <= 240))
         && (!('selectedImageMode' in data) || data.selectedImageMode in ['original', 'enhanced'])
-        && (
-          !('confirmedAt' in request.resource.data.diff(resource.data).affectedKeys())
-          || !('confirmedAt' in data)
-          || (data.sellerConfirmed == true && data.confirmedAt == request.time)
-        )
+        && (!('validationErrors' in data) || (data.validationErrors is list && data.validationErrors.size() <= 20))
         && data.sellerConfirmed is bool
-        && (data.status == 'SELLER_CONFIRMED') == (data.sellerConfirmed == true)
+        && (
+          (
+            data.status == 'DRAFT'
+            && data.sellerConfirmed == false
+            && (!('confirmedAt' in affected) || !('confirmedAt' in data))
+          )
+          || (
+            data.status == 'SELLER_CONFIRMED'
+            && data.sellerConfirmed == true
+            && (!('confirmedAt' in affected) || !('confirmedAt' in data) || data.confirmedAt == request.time)
+          )
+          || (
+            data.status == 'PENDING_ADMIN_REVIEW'
+            && data.sellerConfirmed == true
+            && ('confirmedAt' in data)
+            && data.confirmedAt == request.time
+            && (!('validationErrors' in data) || data.validationErrors == [])
+          )
+        )
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminImportItemUpdate(data, prev, jobId, itemId) {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return prev.jobId == jobId
+        && prev.itemId == itemId
+        && prev.status in ['PENDING_ADMIN_REVIEW', 'APPROVED']
+        && data.status in ['APPROVED', 'PUBLISHED', 'REJECTED', 'NEEDS_CORRECTION']
+        && areImmutableFieldsUnchanged([
+          'itemId', 'jobId', 'sellerUid', 'shopId', 'createdAt'
+        ])
+        && affected.hasOnly([
+          'status', 'adminApproved', 'adminNote', 'publishedProductId',
+          'sellerConfirmed', 'approvedAt', 'publishedAt', 'updatedAt'
+        ])
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300))
+        && (!('sellerConfirmed' in data) || data.sellerConfirmed is bool)
+        && data.adminApproved is bool
+        && (
+          (
+            data.status in ['APPROVED', 'PUBLISHED']
+            && data.adminApproved == true
+            && (
+              data.status != 'PUBLISHED'
+              || (
+                data.get('publishedProductId', '') is string
+                && data.get('publishedProductId', '').size() >= 1
+                && data.get('publishedProductId', '').size() <= 128
+              )
+            )
+          )
+          || (
+            data.status in ['REJECTED', 'NEEDS_CORRECTION']
+            && data.adminApproved == false
+          )
+        )
+        && (!('approvedAt' in affected) || !('approvedAt' in data) || data.approvedAt == request.time)
+        && (!('publishedAt' in affected) || !('publishedAt' in data) || data.publishedAt == request.time)
         && data.updatedAt == request.time;
     }
 
@@ -1393,6 +1633,7 @@ service cloud.firestore {
         && data.logId == logId
         && data.jobId is string && data.jobId.size() >= 1 && data.jobId.size() <= 128 && !(data.jobId in ['.', '..']) && !data.jobId.matches('(?s).*[/].*')
         && (!('itemId' in data) || (data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 && !(data.itemId in ['.', '..']) && !data.itemId.matches('(?s).*[/].*')))
+        && (!('productId' in data) || data.productId == null || (data.productId is string && data.productId.size() <= 128))
         && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128
         && data.actorUid == request.auth.uid
         && data.actorRole in ['seller', 'admin', 'system', 'ai']
@@ -1400,6 +1641,9 @@ service cloud.firestore {
         && data.fromStatus is string && data.fromStatus.size() <= 40
         && data.toStatus is string && data.toStatus.size() <= 40
         && data.details is string && data.details.size() >= 1 && data.details.size() <= 500
+        && (!('model' in data) || (data.model is string && data.model.size() <= 80))
+        && (!('tokensUsed' in data) || (data.tokensUsed is int && data.tokensUsed >= 0 && data.tokensUsed <= 10000000))
+        && (!('estimatedCostUsd' in data) || (data.estimatedCostUsd is number && data.estimatedCostUsd >= 0 && data.estimatedCostUsd <= 500))
         && data.timestamp == request.time;
     }
 
@@ -2186,26 +2430,16 @@ service cloud.firestore {
         );
       allow create: if isValidImportJobCreate(request.resource.data, jobId);
       allow update: if resource != null
-        && isAssignedShopSeller(resource.data.get('shopId', ''))
-        && areImmutableFieldsUnchanged([
-          'jobId', 'sellerUid', 'shopId', 'sourceType', 'files',
-          'totalItems', 'draftCount', 'confirmedCount', 'approvedCount', 'publishedCount',
-          'rejectedCount', 'needsCorrectionCount', 'missingInfoCount', 'duplicateAlertCount',
-          'retryCount', 'maxRetries', 'errorMessage', 'aiModelUsed', 'estimatedTokens',
-          'estimatedCostUsd', 'adminReviewNote', 'createdAt', 'confirmedAt', 'reviewedAt', 'publishedAt'
-        ])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'sellerNotes', 'status', 'updatedAt'
-        ])
         && (
-          request.resource.data.status == resource.data.status
-          || (
-            resource.data.status in ['DRAFT', 'NEEDS_CORRECTION', 'FAILED', 'REJECTED']
-            && request.resource.data.status == 'ARCHIVED'
+          (
+            isAssignedShopSeller(resource.data.get('shopId', ''))
+            && isValidSellerImportJobUpdate(request.resource.data, resource.data)
           )
-        )
-        && (!('sellerNotes' in request.resource.data) || (request.resource.data.sellerNotes is string && request.resource.data.sellerNotes.size() <= 500))
-        && request.resource.data.updatedAt == request.time;
+          || (
+            hasSubAdminPermission('canApproveProducts')
+            && isValidAdminImportJobUpdate(request.resource.data)
+          )
+        );
       allow delete: if false;
 
       match /items/{itemId} {
@@ -2213,13 +2447,27 @@ service cloud.firestore {
           || (importJobExists(jobId) && isAssignedShopSeller(importJobData(jobId).get('shopId', '')));
         allow list: if isAdmin()
           || (importJobExists(jobId) && isAssignedShopSeller(importJobData(jobId).get('shopId', '')));
-        allow create, delete: if false;
+        allow create: if importJobAfterExists(jobId)
+          && importJobAfterData(jobId).get('status', '') != 'ARCHIVED'
+          && importJobAfterData(jobId).get('shopId', '') == request.resource.data.get('shopId', '')
+          && isAssignedShopSeller(request.resource.data.get('shopId', ''))
+          && isValidSellerImportItemCreate(request.resource.data, jobId, itemId);
         allow update: if resource != null
-          && importJobExists(jobId)
-          && importJobData(jobId).get('shopId', '') == resource.data.get('shopId', '')
-          && importJobData(jobId).get('status', '') != 'ARCHIVED'
-          && isAssignedShopSeller(resource.data.get('shopId', ''))
-          && isValidSellerImportItemDraftUpdate(request.resource.data, resource.data, jobId, itemId);
+          && (
+            (
+              importJobExists(jobId)
+              && importJobData(jobId).get('shopId', '') == resource.data.get('shopId', '')
+              && importJobData(jobId).get('status', '') != 'ARCHIVED'
+              && isAssignedShopSeller(resource.data.get('shopId', ''))
+              && isValidSellerImportItemDraftUpdate(request.resource.data, resource.data, jobId, itemId)
+            )
+            || (
+              importJobExists(jobId)
+              && hasSubAdminPermission('canApproveProducts')
+              && isValidAdminImportItemUpdate(request.resource.data, resource.data, jobId, itemId)
+            )
+          );
+        allow delete: if false;
       }
     }
 
@@ -2242,18 +2490,49 @@ service cloud.firestore {
         );
       allow create: if isAuthenticated()
         && isValidProductAuditLog(request.resource.data, logId)
-        && request.resource.data.actorRole == 'seller'
-        && isAssignedShopSeller(request.resource.data.shopId)
-        && request.resource.data.action == 'item_edited'
-        && ('itemId' in request.resource.data)
-        && request.resource.data.fromStatus in ['DRAFT', 'NEEDS_CORRECTION', 'SELLER_CONFIRMED']
-        && request.resource.data.toStatus in ['DRAFT', 'SELLER_CONFIRMED']
-        && !('productId' in request.resource.data)
-        && !('model' in request.resource.data)
-        && !('tokensUsed' in request.resource.data)
-        && !('estimatedCostUsd' in request.resource.data)
-        && exists(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId)/items/$(request.resource.data.itemId))
-        && get(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId)/items/$(request.resource.data.itemId)).data.shopId == request.resource.data.shopId;
+        && (
+          (
+            request.resource.data.actorRole == 'seller'
+            && isAssignedShopSeller(request.resource.data.shopId)
+            && request.resource.data.action in ['item_edited', 'ai_extracted', 'submitted_for_review']
+            && request.resource.data.toStatus in ['DRAFT', 'SELLER_CONFIRMED', 'PENDING_ADMIN_REVIEW']
+            && !('productId' in request.resource.data)
+            && !('model' in request.resource.data)
+            && !('tokensUsed' in request.resource.data)
+            && !('estimatedCostUsd' in request.resource.data)
+            && (
+              (
+                request.resource.data.action == 'item_edited'
+                && request.resource.data.fromStatus in ['DRAFT', 'NEEDS_CORRECTION', 'SELLER_CONFIRMED']
+              )
+              || (
+                request.resource.data.action in ['ai_extracted', 'submitted_for_review']
+                && request.resource.data.fromStatus in ['', 'UPLOADED', 'PROCESSING', 'DRAFT', 'NEEDS_CORRECTION', 'SELLER_CONFIRMED']
+              )
+            )
+            && (
+              (
+                ('itemId' in request.resource.data)
+                && existsAfter(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId)/items/$(request.resource.data.itemId))
+                && getAfter(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId)/items/$(request.resource.data.itemId)).data.shopId == request.resource.data.shopId
+              )
+              || (
+                !('itemId' in request.resource.data)
+                && request.resource.data.action in ['ai_extracted', 'submitted_for_review']
+                && existsAfter(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId))
+                && getAfter(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId)).data.shopId == request.resource.data.shopId
+              )
+            )
+          )
+          || (
+            request.resource.data.actorRole == 'admin'
+            && hasSubAdminPermission('canApproveProducts')
+            && request.resource.data.action in ['admin_approve_and_publish', 'admin_approve_only', 'admin_reject', 'admin_request_corrections']
+            && request.resource.data.toStatus in ['APPROVED', 'PUBLISHED', 'REJECTED', 'NEEDS_CORRECTION']
+            && existsAfter(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId))
+            && getAfter(/databases/$(database)/documents/product_import_jobs/$(request.resource.data.jobId)).data.shopId == request.resource.data.shopId
+          )
+        );
       allow update, delete: if false;
     }
 

@@ -54,20 +54,52 @@ class _SellerAiAssistantScreenState
     final sellerUid = widget.overrideSellerUid ?? profile?.uid ?? '';
     final shopId = widget.overrideShopId ?? profile?.shopId ?? '';
     final strings = ref.watch(appStringsProvider);
+    final controls =
+        ref.watch(uiControlsProvider).value ?? UiControlsConfig.defaults();
 
-    if (sellerUid.isEmpty || shopId.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(
+    AppBar buildAssistantAppBar() => AppBar(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          iconTheme: const IconThemeData(color: Colors.white),
+          titleTextStyle: const TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+          ),
           title: Text(
             strings.isHindi
                 ? 'नौरंगिया AI उत्पाद सहायक'
                 : 'Naurangia AI Product Assistant',
           ),
-        ),
+        );
+
+    if (sellerUid.isEmpty || shopId.isEmpty) {
+      return Scaffold(
+        appBar: buildAssistantAppBar(),
         body: const AppEmptyState(
           icon: Icons.verified_user_outlined,
           title: 'Verified seller shop required',
         ),
+      );
+    }
+
+    if (!controls.isFeatureEnabled('seller.ai_assist', shopId: shopId)) {
+      final disabledView = AppEmptyState(
+        icon: Icons.auto_awesome_outlined,
+        title: strings.isHindi
+            ? 'AI उत्पाद सहायक अभी बंद है'
+            : 'AI Product Assistant Disabled',
+        subtitle: controls.noticeFor(
+          'seller.ai_assist',
+          fallback:
+              'Super Admin has temporarily disabled AI Assist for sellers.',
+        ),
+      );
+      if (widget.embedded) return disabledView;
+      return Scaffold(
+        appBar: buildAssistantAppBar(),
+        body: disabledView,
       );
     }
 
@@ -208,15 +240,7 @@ class _SellerAiAssistantScreenState
     if (widget.embedded) return content;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        title: Text(
-          strings.isHindi
-              ? 'नौरंगिया AI उत्पाद सहायक'
-              : 'Naurangia AI Product Assistant',
-        ),
-      ),
+      appBar: buildAssistantAppBar(),
       body: content,
     );
   }

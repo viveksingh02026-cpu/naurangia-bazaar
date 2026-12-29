@@ -106,18 +106,22 @@ class _SellerProductsTabState extends ConsumerState<SellerProductsTab> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => SellerAiAssistantScreen(
-                              overrideSellerUid: widget.sellerUid,
-                              overrideShopId: widget.shopId,
+                      FeatureGate(
+                        featureKey: 'seller.ai_assist',
+                        shopId: widget.shopId,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => SellerAiAssistantScreen(
+                                overrideSellerUid: widget.sellerUid,
+                                overrideShopId: widget.shopId,
+                              ),
                             ),
                           ),
-                        ),
-                        icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                        label: Text(
-                          strings.isHindi ? 'AI अपलोड' : 'AI Assist',
+                          icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                          label: Text(
+                            strings.isHindi ? 'AI अपलोड' : 'AI Assist',
+                          ),
                         ),
                       ),
                       FeatureGate(

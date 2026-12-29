@@ -45,6 +45,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Run Cloudflare Worker unit tests
+        working-directory: workers/ai-assistant
+        run: node --test test/worker.test.mjs
+
       - name: Install Cloud Functions dependencies & run tests
         working-directory: functions
         run: npm ci && npm run build && npm test
@@ -100,11 +104,13 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+          AI_WORKER_URL: ${{ vars.AI_WORKER_URL }}
         run: |
           CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
           flutter build apk --release \
             --dart-define=USE_CDN_CATALOG=true \
-            --dart-define=CDN_BASE_URL="$CDN_URL"
+            --dart-define=CDN_BASE_URL="$CDN_URL" \
+            --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
 
       - name: Build Android Split-ABI APKs (low-end device optimized)
         env:
@@ -112,11 +118,13 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+          AI_WORKER_URL: ${{ vars.AI_WORKER_URL }}
         run: |
           CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
           flutter build apk --release --split-per-abi \
             --dart-define=USE_CDN_CATALOG=true \
-            --dart-define=CDN_BASE_URL="$CDN_URL"
+            --dart-define=CDN_BASE_URL="$CDN_URL" \
+            --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
 
       - name: Verify APK signing certificate
         run: |
@@ -129,11 +137,13 @@ jobs:
       - name: Build Responsive Web Bundle
         env:
           CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+          AI_WORKER_URL: ${{ vars.AI_WORKER_URL }}
         run: |
           CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
           flutter build web --release \
             --dart-define=USE_CDN_CATALOG=true \
-            --dart-define=CDN_BASE_URL="$CDN_URL"
+            --dart-define=CDN_BASE_URL="$CDN_URL" \
+            --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
 
       - name: Upload Android Release APKs
         uses: actions/upload-artifact@v4

@@ -361,6 +361,7 @@ class SellerUiControls {
     this.allowPriceStockEdit = true,
     this.allowNewSellerRegistrations = true,
     this.autoApproveProducts = false,
+    this.showAiAssist = true,
     this.disabledNotices = const <String, String>{},
   });
 
@@ -374,6 +375,7 @@ class SellerUiControls {
   final bool allowPriceStockEdit;
   final bool allowNewSellerRegistrations;
   final bool autoApproveProducts;
+  final bool showAiAssist;
   final Map<String, String> disabledNotices;
 
   String noticeFor(String featureKey, String fallback) {
@@ -403,6 +405,8 @@ class SellerUiControls {
         return allowNewSellerRegistrations;
       case 'seller.auto_approve_products':
         return autoApproveProducts;
+      case 'seller.ai_assist':
+        return showAiAssist;
       default:
         return true;
     }
@@ -431,6 +435,7 @@ class SellerUiControls {
           parseBool(map['allowNewSellerRegistrations'], fallback: true),
       autoApproveProducts:
           parseBool(map['autoApproveProducts'], fallback: false),
+      showAiAssist: parseBool(map['showAiAssist'], fallback: true),
       disabledNotices: notices,
     );
   }
@@ -446,6 +451,7 @@ class SellerUiControls {
         'allowPriceStockEdit': allowPriceStockEdit,
         'allowNewSellerRegistrations': allowNewSellerRegistrations,
         'autoApproveProducts': autoApproveProducts,
+        'showAiAssist': showAiAssist,
         'disabledNotices': disabledNotices,
       };
 
@@ -460,6 +466,7 @@ class SellerUiControls {
     bool? allowPriceStockEdit,
     bool? allowNewSellerRegistrations,
     bool? autoApproveProducts,
+    bool? showAiAssist,
     Map<String, String>? disabledNotices,
   }) {
     return SellerUiControls(
@@ -475,6 +482,7 @@ class SellerUiControls {
       allowNewSellerRegistrations:
           allowNewSellerRegistrations ?? this.allowNewSellerRegistrations,
       autoApproveProducts: autoApproveProducts ?? this.autoApproveProducts,
+      showAiAssist: showAiAssist ?? this.showAiAssist,
       disabledNotices: disabledNotices ?? this.disabledNotices,
     );
   }

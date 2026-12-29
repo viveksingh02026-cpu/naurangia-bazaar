@@ -8,6 +8,11 @@ class AiBackendConfig {
   const AiBackendConfig._();
 
   static const String functionsRegion = 'asia-southeast1';
+  static const String aiWorkerUrl = String.fromEnvironment(
+    'AI_WORKER_URL',
+    defaultValue: '',
+  );
+  static bool get useWorkerAiBackend => aiWorkerUrl.trim().isNotEmpty;
   static const bool enableAppCheck =
       bool.fromEnvironment('ENABLE_APP_CHECK', defaultValue: false);
   static const String recaptchaSiteKey =

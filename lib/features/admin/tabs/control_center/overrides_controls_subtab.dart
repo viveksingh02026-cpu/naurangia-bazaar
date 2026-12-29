@@ -32,6 +32,7 @@ class _OverridesControlsSubtabState
     (key: 'seller.orders', label: 'Manage Orders'),
     (key: 'seller.upi_qr', label: 'UPI / QR Settings'),
     (key: 'seller.review_replies', label: 'Reply to Reviews'),
+    (key: 'seller.ai_assist', label: 'AI Product Assistant'),
   ];
 
   bool get _canManageAreas =>

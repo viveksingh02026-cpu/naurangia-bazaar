@@ -93,6 +93,16 @@ class SellerUiControlsSubtab extends StatelessWidget {
                   onChanged: (v) =>
                       onChanged(controls.copyWith(allowReviewReplies: v)),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Naurangia AI Product Assistant'),
+                  subtitle: const Text(
+                    'Allow sellers to use AI Chat & Bulk Upload to create draft products.',
+                  ),
+                  value: controls.showAiAssist,
+                  onChanged: (v) =>
+                      onChanged(controls.copyWith(showAiAssist: v)),
+                ),
               ],
             ),
           ),

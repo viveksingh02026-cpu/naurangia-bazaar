@@ -260,66 +260,70 @@ class SellerDashboardTab extends ConsumerWidget {
 
         const SizedBox(height: 14),
         // Naurangia AI Product Assistant Entry Card
-        Card(
-          color: AppColors.primarySoft,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.primary,
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        strings.isHindi
-                            ? 'नौरंगिया AI उत्पाद सहायक'
-                            : 'Naurangia AI Product Assistant',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14.5,
-                          color: AppColors.primaryDark,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        strings.isHindi
-                            ? 'Excel, CSV, PDF, ZIP या फ़ोटो से मिनटों में उत्पाद जोड़ें।'
-                            : 'Bulk list products from Excel, CSV, PDF, ZIP or photos with AI.',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SellerAiAssistantScreen(
-                        overrideSellerUid: sellerUid,
-                        overrideShopId: shopId,
-                      ),
+        FeatureGate(
+          featureKey: 'seller.ai_assist',
+          shopId: shopId,
+          child: Card(
+            color: AppColors.primarySoft,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppColors.primary,
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: Colors.white,
+                      size: 22,
                     ),
                   ),
-                  child: Text(strings.isHindi ? 'खोलें' : 'Launch AI'),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          strings.isHindi
+                              ? 'नौरंगिया AI उत्पाद सहायक'
+                              : 'Naurangia AI Product Assistant',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          strings.isHindi
+                              ? 'Excel, CSV, PDF, ZIP या फ़ोटो से मिनटों में उत्पाद जोड़ें।'
+                              : 'Bulk list products from Excel, CSV, PDF, ZIP or photos with AI.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SellerAiAssistantScreen(
+                          overrideSellerUid: sellerUid,
+                          overrideShopId: shopId,
+                        ),
+                      ),
+                    ),
+                    child: Text(strings.isHindi ? 'खोलें' : 'Launch AI'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

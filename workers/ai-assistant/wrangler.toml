@@ -1,0 +1,9 @@
+name = "naurangia-bazaar-ai-assistant"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "naurangia-bazaar-new"
+GEMINI_MODEL = "gemini-2.5-flash"
+ALLOWED_ORIGIN = "*"
+MAX_PAYLOAD_BYTES = "8388608"
