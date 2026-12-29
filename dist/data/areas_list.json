@@ -2,7 +2,7 @@
   "areas": [
     {
       "areaId": "naurangia",
-      "nameEn": "Naurangia",
+      "nameEn": "NAURANGIA",
       "nameHi": "नौरंगिया",
       "pinCode": "",
       "sortOrder": 0,
@@ -46,7 +46,7 @@
     },
     {
       "areaId": "goite",
-      "nameEn": "Goite",
+      "nameEn": "GOITI",
       "nameHi": "गोइती",
       "pinCode": "",
       "sortOrder": 3,
