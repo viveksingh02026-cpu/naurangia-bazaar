@@ -39,7 +39,8 @@ jobs:
           MODEL="${{ inputs.gemini_model }}"
           npx --yes wrangler@latest deploy --var "GEMINI_MODEL:${MODEL:-gemini-2.5-flash}"
           if [ -n "$GEMINI_API_KEY" ]; then
-            printf '%s' "$GEMINI_API_KEY" | npx --yes wrangler@latest secret put GEMINI_API_KEY
+            CLEAN_GEMINI_KEY="$(printf '%s' "$GEMINI_API_KEY" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+            printf '%s' "$CLEAN_GEMINI_KEY" | npx --yes wrangler@latest secret put GEMINI_API_KEY
             echo "Synced GEMINI_API_KEY secret to Cloudflare Worker."
           else
             echo "::warning::GEMINI_API_KEY GitHub Secret is not set. Run 'npx wrangler secret put GEMINI_API_KEY' locally or add GEMINI_API_KEY to GitHub Secrets."
