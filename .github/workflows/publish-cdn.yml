@@ -1,13 +1,12 @@
 name: Publish Static CDN (Cloudflare Pages)
 
 on:
-  # Schedule temporarily disabled until CDN testing is complete (manual dispatch only).
-  # schedule:
-  #   # Incremental sync every 3 hours (updatedAt with 5-minute overlap).
-  #   - cron: '0 */3 * * *'
-  #   # Lightweight weekly reconcile every Sunday 02:30 UTC (08:00 IST).
-  #   # NEVER downloads media full/thumb base64 blobs.
-  #   - cron: '30 2 * * 0'
+  schedule:
+    # Smart hourly daytime auto-sync: 8:00 AM to 10:00 PM IST (02:30 to 16:30 UTC).
+    - cron: '30 2-16 * * *'
+    # Lightweight weekly reconcile every Sunday 07:45 IST (02:15 UTC).
+    # NEVER downloads media full/thumb base64 blobs.
+    - cron: '15 2 * * 0'
   workflow_dispatch:
     inputs:
       reconcile:
@@ -28,22 +27,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout code (main)
+      - name: Checkout code (feat/spark-new-project for schedule, selected ref on dispatch)
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'feat/spark-new-project' }}
           path: app
 
       - name: Checkout cdn-state branch (create orphan if missing)
         run: |
           git config --global user.name "naurangia-cdn-bot"
           git config --global user.email "bot@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin cdn-state >/dev/null 2>&1; then
-            git clone --depth=1 --branch cdn-state "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" cdn-state
+          REPO_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$REPO_URL" cdn-state >/dev/null 2>&1; then
+            git clone --depth=1 --branch cdn-state "$REPO_URL" cdn-state
           else
             mkdir -p cdn-state
             cd cdn-state
             git init -b cdn-state
-            git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git remote add origin "$REPO_URL"
             mkdir -p dist state
             echo '{}' > state/.keep
             git add .
@@ -78,7 +79,7 @@ jobs:
           SYNC_OVERLAP_MS: '300000'
         run: |
           MODE=""
-          if [[ "${{ github.event.schedule }}" == "30 2 * * 0" || "${{ inputs.reconcile }}" == "true" ]]; then
+          if [[ "${{ github.event.schedule }}" == "15 2 * * 0" || "${{ inputs.reconcile }}" == "true" ]]; then
             MODE="--reconcile"
           fi
           node app/scripts/publish_cdn.mjs $MODE
@@ -87,12 +88,15 @@ jobs:
         id: deploy
         if: steps.build.outputs.has_changes == 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
+          RAW_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RAW_CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RAW_CF_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
         run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW_CF_TOKEN" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/^Bearer[[:space:]]+//i')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$RAW_CF_ACCOUNT" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+          CF_PROJECT="$(printf '%s' "$RAW_CF_PROJECT" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
           npx --yes wrangler@latest pages deploy cdn-state/dist \
-            --project-name="$CLOUDFLARE_PAGES_PROJECT" \
+            --project-name="$CF_PROJECT" \
             --branch=main \
             --commit-dirty=true
 
@@ -108,7 +112,7 @@ jobs:
           fi
 
       - name: Save downloaded files & cursor on deploy failure (no re-download next run)
-        if: steps.build.outputs.has_changes == 'true' && steps.deploy.outcome == 'failure'
+        if: failure() && steps.build.outputs.has_changes == 'true' && steps.deploy.outcome == 'failure'
         run: |
           CDN_STATE_DIR="${{ github.workspace }}/cdn-state/state" node app/scripts/publish_cdn.mjs --save-progress-on-fail
           cd cdn-state
