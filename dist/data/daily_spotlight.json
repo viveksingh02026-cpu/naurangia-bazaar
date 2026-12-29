@@ -6,8 +6,8 @@
     "tagline": "",
     "taglineHi": "",
     "imageUrl": "/images/full/spotlight_shop_Cc4pR8W9NEXoJAp5rOuw.jpg",
-    "isActive": true,
-    "updatedAt": "2026-12-29T02:20:03.399Z"
+    "isActive": false,
+    "updatedAt": "2026-12-29T10:46:28.018Z"
   },
   "productOfTheDay": {
     "productId": "zdew2QFdYFlN67BQn6rU",
@@ -18,8 +18,8 @@
     "mrp": 258,
     "imageUrl": "/images/thumb/spotlight_product_zdew2QFdYFlN67BQn6rU.jpg",
     "area": "Naurangia",
-    "isActive": true,
-    "updatedAt": "2026-12-29T02:20:03.399Z"
+    "isActive": false,
+    "updatedAt": "2026-12-29T10:46:28.018Z"
   },
-  "updatedAt": "2026-12-29T02:20:03.399Z"
+  "updatedAt": "2026-12-29T10:46:28.018Z"
 }
