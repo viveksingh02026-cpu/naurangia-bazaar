@@ -15,6 +15,16 @@ import 'package:naurangia_bazaar/features/seller/tabs/seller_products_tab.dart';
 
 import 'helpers/fake_repositories.dart';
 
+http.Response _utf8JsonResponse(Map<String, dynamic> body, [int status = 200]) {
+  return http.Response.bytes(
+    utf8.encode(jsonEncode(body)),
+    status,
+    headers: const <String, String>{
+      'content-type': 'application/json; charset=utf-8',
+    },
+  );
+}
+
 void main() {
   test('AiWorkerClient sends Firebase Bearer token and parses /chat & /extract responses', () async {
     String? seenAuthHeader;
@@ -25,74 +35,68 @@ void main() {
       seenPath = req.url.path;
 
       if (req.url.path.endsWith('/chat')) {
-        return http.Response(
-          jsonEncode(<String, dynamic>{
-            'ok': true,
-            'replyEn': 'Extracted 1 Hinglish item.',
-            'replyHi': '1 उत्पाद तैयार किया गया।',
-            'model': 'gemini-2.5-flash',
-            'tokensUsed': 185,
-            'extractedProducts': <Map<String, dynamic>>[
-              <String, dynamic>{
-                'name': 'Sharbati Atta',
-                'nameHi': 'शरबती आटा',
-                'brand': 'Aashirvaad',
-                'suggestedCategoryId': 'cat-grocery',
-                'suggestedCategoryName': 'Grocery',
-                'categoryConfidence': 0.94,
-                'price': 245,
-                'mrp': 280,
-                'quantity': 5,
-                'unit': 'kg',
-                'availableStockCount': 15,
-                'stockStatus': 'in_stock',
-                'description': '5kg chakki atta pack',
-                'matchedImageFileName': '',
-                'confidence': 0.92,
-                'missingFields': <String>['image'],
-              },
-            ],
-            'warnings': <String>[],
-          }),
-          200,
-        );
+        return _utf8JsonResponse(<String, dynamic>{
+          'ok': true,
+          'replyEn': 'Extracted 1 Hinglish item.',
+          'replyHi': '1 उत्पाद तैयार किया गया।',
+          'model': 'gemini-2.5-flash',
+          'tokensUsed': 185,
+          'extractedProducts': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'name': 'Sharbati Atta',
+              'nameHi': 'शरबती आटा',
+              'brand': 'Aashirvaad',
+              'suggestedCategoryId': 'cat-grocery',
+              'suggestedCategoryName': 'Grocery',
+              'categoryConfidence': 0.94,
+              'price': 245,
+              'mrp': 280,
+              'quantity': 5,
+              'unit': 'kg',
+              'availableStockCount': 15,
+              'stockStatus': 'in_stock',
+              'description': '5kg chakki atta pack',
+              'matchedImageFileName': '',
+              'confidence': 0.92,
+              'missingFields': <String>['image'],
+            },
+          ],
+          'warnings': <String>[],
+        });
       }
 
       if (req.url.path.endsWith('/extract')) {
-        return http.Response(
-          jsonEncode(<String, dynamic>{
-            'ok': true,
-            'sourceType': 'csv',
-            'model': 'gemini-2.5-flash',
-            'tokensUsed': 220,
-            'extractedProducts': <Map<String, dynamic>>[
-              <String, dynamic>{
-                'name': 'Tata Salt',
-                'nameHi': 'टाटा नमक',
-                'brand': 'Tata',
-                'suggestedCategoryId': 'cat-grocery',
-                'suggestedCategoryName': 'Grocery',
-                'price': 28,
-                'mrp': 30,
-                'quantity': 1,
-                'unit': 'kg',
-                'description': 'Iodized salt 1kg',
-                'matchedImageFileName': '',
-                'confidence': 0.96,
-              },
-            ],
-            'warnings': <String>['Row 2 had empty MRP'],
-          }),
-          200,
-        );
+        return _utf8JsonResponse(<String, dynamic>{
+          'ok': true,
+          'sourceType': 'csv',
+          'model': 'gemini-2.5-flash',
+          'tokensUsed': 220,
+          'extractedProducts': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'name': 'Tata Salt',
+              'nameHi': 'टाटा नमक',
+              'brand': 'Tata',
+              'suggestedCategoryId': 'cat-grocery',
+              'suggestedCategoryName': 'Grocery',
+              'price': 28,
+              'mrp': 30,
+              'quantity': 1,
+              'unit': 'kg',
+              'description': 'Iodized salt 1kg',
+              'matchedImageFileName': '',
+              'confidence': 0.96,
+            },
+          ],
+          'warnings': <String>['Row 2 had empty MRP'],
+        });
       }
 
-      return http.Response(
-        jsonEncode(<String, dynamic>{
+      return _utf8JsonResponse(
+        <String, dynamic>{
           'ok': false,
           'code': 'not-found',
           'error': 'Unknown route',
-        }),
+        },
         404,
       );
     });
@@ -113,6 +117,7 @@ void main() {
     expect(chatRes.replyEn, 'Extracted 1 Hinglish item.');
     expect(chatRes.extractedProducts.length, 1);
     expect(chatRes.extractedProducts.first.brand, 'Aashirvaad');
+    expect(chatRes.extractedProducts.first.nameHi, 'शरबती आटा');
     expect(chatRes.extractedProducts.first.price, 245);
     expect(chatRes.extractedProducts.first.unit, 'kg');
 
@@ -133,7 +138,7 @@ void main() {
   test('AiWorkerClient rejects unauthenticated callers and maps 401/403 errors', () async {
     final noAuthClient = AiWorkerClient(
       baseUrl: 'https://naurangia-ai.workers.dev',
-      httpClient: MockClient((_) async => http.Response('{}', 200)),
+      httpClient: MockClient((_) async => _utf8JsonResponse(<String, dynamic>{})),
       idTokenProvider: () async => null,
     );
 
@@ -151,12 +156,12 @@ void main() {
     final forbiddenClient = AiWorkerClient(
       baseUrl: 'https://naurangia-ai.workers.dev',
       httpClient: MockClient(
-        (_) async => http.Response(
-          jsonEncode(<String, dynamic>{
+        (_) async => _utf8JsonResponse(
+          <String, dynamic>{
             'ok': false,
             'code': 'ai-disabled',
             'error': 'AI Product Assistant is currently disabled by Admin.',
-          }),
+          },
           403,
         ),
       ),
@@ -181,7 +186,40 @@ void main() {
     );
   });
 
-  testWidgets('SellerUiControls.showAiAssist gates AI Assist and AppBar uses white contrast', (tester) async {
+  testWidgets('SellerAiAssistantScreen AppBar renders crisp white title & back arrow on Deep Purple', (tester) async {
+    const sellerUser = AppUser(
+      uid: 'seller-1',
+      email: 'seller1@naurangiabazaar.in',
+      displayName: 'Ramesh',
+      phone: '9876543210',
+      role: UserRole.seller,
+      shopId: 'shop-1',
+      isActive: true,
+      verificationStatus: VerificationStatus.approved,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          aiListingRepositoryProvider.overrideWithValue(FakeAiListingRepository()),
+          uiControlsRepositoryProvider.overrideWithValue(
+            FakeUiControlsRepository(UiControlsConfig.defaults()),
+          ),
+          firebaseAuthStateProvider.overrideWith((ref) => Stream<User?>.value(null)),
+          currentUserProfileProvider.overrideWith((ref) => Stream<AppUser?>.value(sellerUser)),
+        ],
+        child: const MaterialApp(home: SellerAiAssistantScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.foregroundColor, Colors.white);
+    expect(appBar.iconTheme?.color, Colors.white);
+    expect(appBar.titleTextStyle?.color, Colors.white);
+  });
+
+  testWidgets('SellerUiControls.showAiAssist hides AI Assist entry points when disabled by Super Admin', (tester) async {
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -218,28 +256,6 @@ void main() {
     final roundTrip = UiControlsConfig.fromMap(controlsDisabled.toJsonMap());
     expect(roundTrip.seller.showAiAssist, isFalse);
 
-    // 1. SellerAiAssistantScreen white AppBar foreground/iconTheme/titleTextStyle
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          aiListingRepositoryProvider.overrideWithValue(FakeAiListingRepository()),
-          uiControlsRepositoryProvider.overrideWithValue(
-            FakeUiControlsRepository(UiControlsConfig.defaults()),
-          ),
-          firebaseAuthStateProvider.overrideWith((ref) => Stream<User?>.value(null)),
-          currentUserProfileProvider.overrideWith((ref) => Stream<AppUser?>.value(sellerUser)),
-        ],
-        child: const MaterialApp(home: SellerAiAssistantScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.foregroundColor, Colors.white);
-    expect(appBar.iconTheme?.color, Colors.white);
-    expect(appBar.titleTextStyle?.color, Colors.white);
-
-    // 2. When showAiAssist=false, SellerDashboardTab & SellerProductsTab hide AI entry points
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
