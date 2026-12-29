@@ -2300,10 +2300,9 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertSucceeds(deleteDoc(doc(adminDb, 'bazaar_feed/draft-1')));
   });
 
-  test('Google Play In-App Account Deletion: customer and seller can delete their own users/{uid} document and basket items', async () => {
+  test('Google Play In-App Account Deletion: active customer and seller can delete their own users/{uid} document and basket items', async () => {
     const activeCustDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
     const sellerADb = sellerContext('seller-a-uid', 'sellera@shop.in').firestore();
-    const suspendedSellerDb = sellerContext('seller-suspended-uid', 'suspended@shop.in').firestore();
 
     await assertSucceeds(
       setDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodA1'), {
@@ -2328,9 +2327,15 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertSucceeds(deleteDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodA1')));
     await assertSucceeds(deleteDoc(doc(activeCustDb, 'users/active-cust-uid')));
 
-    // Owner can still clean up orphaned basket item after users/{uid} deletion.
+    // Active seller deletes own users/{uid} document.
+    await assertSucceeds(deleteDoc(doc(sellerADb, 'users/seller-a-uid')));
+  });
+
+  test('Google Play In-App Account Deletion: orphaned customer basket and inactive seller cleanup succeed for owner', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'users/active-cust-uid/basket/prodB1'), {
+      const db = ctx.firestore();
+      await deleteDoc(doc(db, 'users/active-cust-uid'));
+      await setDoc(doc(db, 'users/active-cust-uid/basket/prodB1'), {
         productId: 'prodB1',
         shopId: 'shopB',
         quantityCount: 1,
@@ -2346,7 +2351,7 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      await setDoc(doc(ctx.firestore(), 'users/seller-suspended-uid/basket/prodA1'), {
+      await setDoc(doc(db, 'users/seller-suspended-uid/basket/prodA1'), {
         productId: 'prodA1',
         shopId: 'shopA',
         quantityCount: 1,
@@ -2363,10 +2368,12 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         updatedAt: serverTimestamp(),
       });
     });
-    await assertSucceeds(deleteDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodB1')));
 
-    // Active seller and inactive seller can list/clean up own basket and delete their own users/{uid} document.
-    await assertSucceeds(deleteDoc(doc(sellerADb, 'users/seller-a-uid')));
+    const activeCustDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+    const suspendedSellerDb = sellerContext('seller-suspended-uid', 'suspended@shop.in').firestore();
+
+    await assertSucceeds(getDocs(collection(activeCustDb, 'users/active-cust-uid/basket')));
+    await assertSucceeds(deleteDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodB1')));
     await assertSucceeds(getDocs(collection(suspendedSellerDb, 'users/seller-suspended-uid/basket')));
     await assertSucceeds(deleteDoc(doc(suspendedSellerDb, 'users/seller-suspended-uid/basket/prodA1')));
     await assertSucceeds(deleteDoc(doc(suspendedSellerDb, 'users/seller-suspended-uid')));
