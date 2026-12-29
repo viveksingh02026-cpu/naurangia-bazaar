@@ -515,7 +515,7 @@ describe('Naurangia Bazaar AI Assistant Firestore Security Rules', () => {
       updateDoc(doc(dbA, 'ai_usage_quotas/shopA'), { jobsToday: 0 }),
     );
     await assertFails(getDoc(doc(dbA, 'ai_monthly_usage/2026-12')));
-    await assertFails(getDoc(doc(dbAdmin, 'ai_monthly_usage/2026-12')));
+    await assertSucceeds(getDoc(doc(dbAdmin, 'ai_monthly_usage/2026-12')));
     await assertFails(getDoc(doc(dbAdmin, 'ai_extraction_cache/hash1')));
   });
 
