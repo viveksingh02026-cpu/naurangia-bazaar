@@ -103,6 +103,29 @@ class FirebaseAuthRepository implements AuthRepository {
     return null;
   }
 
+  Future<AppUser?> _createApprovedCustomerProfileIfAllowed(User user) async {
+    final normalizedEmail = (user.email ?? '').trim().toLowerCase();
+    if (normalizedEmail.isEmpty ||
+        normalizedEmail == AppConfig.superAdminEmail ||
+        normalizedEmail.endsWith('@user.naurangiabazaar.in')) {
+      return null;
+    }
+    final cleanName = (user.displayName ?? '').trim();
+    final customerUser = AppUser(
+      uid: user.uid,
+      email: normalizedEmail,
+      displayName:
+          cleanName.isNotEmpty ? cleanName : normalizedEmail.split('@').first,
+      phone: (user.phoneNumber ?? '').trim(),
+      role: UserRole.customer,
+      shopId: null,
+      isActive: true,
+      verificationStatus: VerificationStatus.approved,
+    );
+    await _users.doc(user.uid).set(customerUser.toCreateFirestoreMap());
+    return customerUser;
+  }
+
   @override
   Future<AppUser?> signInWithEmailAndPassword({
     required String email,
@@ -114,9 +137,11 @@ class FirebaseAuthRepository implements AuthRepository {
         email: resolvedEmail,
         password: password,
       );
-      final uid = credential.user?.uid;
-      if (uid == null) return null;
-      return await ensureBootstrapAdminProfile();
+      final user = credential.user;
+      if (user == null) return null;
+      final existing = await ensureBootstrapAdminProfile();
+      if (existing != null) return existing;
+      return await _createApprovedCustomerProfileIfAllowed(user);
     } on FirebaseAuthException catch (e) {
       throw AuthActionException(e.code, _friendlyAuthError(e));
     }
@@ -454,26 +479,7 @@ class FirebaseAuthRepository implements AuthRepository {
         return existing;
       }
 
-      final normalizedEmail = (user.email ?? '').trim().toLowerCase();
-      if (normalizedEmail.isEmpty ||
-          normalizedEmail == AppConfig.superAdminEmail) {
-        return null;
-      }
-
-      final cleanName = (user.displayName ?? '').trim();
-      final customerUser = AppUser(
-        uid: user.uid,
-        email: normalizedEmail,
-        displayName:
-            cleanName.isNotEmpty ? cleanName : normalizedEmail.split('@').first,
-        phone: (user.phoneNumber ?? '').trim(),
-        role: UserRole.customer,
-        shopId: null,
-        isActive: true,
-        verificationStatus: VerificationStatus.approved,
-      );
-      await _users.doc(user.uid).set(customerUser.toCreateFirestoreMap());
-      return customerUser;
+      return await _createApprovedCustomerProfileIfAllowed(user);
     } on FirebaseAuthException catch (e) {
       throw AuthActionException(e.code, _friendlyAuthError(e));
     }
