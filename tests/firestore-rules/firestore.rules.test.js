@@ -2299,5 +2299,184 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertFails(deleteDoc(doc(custDb, 'bazaar_feed/story-1')));
     await assertSucceeds(deleteDoc(doc(adminDb, 'bazaar_feed/draft-1')));
   });
+
+  test('Google Play In-App Account Deletion: customer and seller can delete their own users/{uid} document and basket items', async () => {
+    const activeCustDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+    const sellerADb = sellerContext('seller-a-uid', 'sellera@shop.in').firestore();
+    const suspendedSellerDb = sellerContext('seller-suspended-uid', 'suspended@shop.in').firestore();
+
+    await assertSucceeds(
+      setDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodA1'), {
+        productId: 'prodA1',
+        shopId: 'shopA',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Mustard Oil',
+        productNameHi: 'सरसों का तेल',
+        brand: 'Fortune',
+        shopName: 'Sharma Kirana Store',
+        shopNameHi: 'शर्मा किराना स्टोर',
+        unitLabel: '1 Litre',
+        savedPrice: 145,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Active customer deletes own basket item and own users/{uid} document.
+    await assertSucceeds(deleteDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodA1')));
+    await assertSucceeds(deleteDoc(doc(activeCustDb, 'users/active-cust-uid')));
+
+    // Owner can still clean up orphaned basket item after users/{uid} deletion.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/active-cust-uid/basket/prodB1'), {
+        productId: 'prodB1',
+        shopId: 'shopB',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Mustard Oil',
+        productNameHi: '',
+        brand: 'Fortune',
+        shopName: 'Verma General Store',
+        shopNameHi: '',
+        unitLabel: '1 Litre',
+        savedPrice: 142,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(ctx.firestore(), 'users/seller-suspended-uid/basket/prodA1'), {
+        productId: 'prodA1',
+        shopId: 'shopA',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Mustard Oil',
+        productNameHi: '',
+        brand: 'Fortune',
+        shopName: 'Sharma Kirana Store',
+        shopNameHi: '',
+        unitLabel: '1 Litre',
+        savedPrice: 145,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+    await assertSucceeds(deleteDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodB1')));
+
+    // Active seller and inactive seller can list/clean up own basket and delete their own users/{uid} document.
+    await assertSucceeds(deleteDoc(doc(sellerADb, 'users/seller-a-uid')));
+    await assertSucceeds(getDocs(collection(suspendedSellerDb, 'users/seller-suspended-uid/basket')));
+    await assertSucceeds(deleteDoc(doc(suspendedSellerDb, 'users/seller-suspended-uid/basket/prodA1')));
+    await assertSucceeds(deleteDoc(doc(suspendedSellerDb, 'users/seller-suspended-uid')));
+  });
+
+  test('Google Play In-App Account Deletion: customer cannot delete another user document or basket', async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const otherCustDb = customerContext('cust-2-uid', 'other@gmail.com').firestore();
+    const activeCustDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+
+    await assertSucceeds(
+      setDoc(doc(activeCustDb, 'users/active-cust-uid/basket/prodA1'), {
+        productId: 'prodA1',
+        shopId: 'shopA',
+        quantityCount: 1,
+        isChecked: false,
+        note: '',
+        productName: 'Mustard Oil',
+        productNameHi: '',
+        brand: 'Fortune',
+        shopName: 'Sharma Kirana Store',
+        shopNameHi: '',
+        unitLabel: '1 Litre',
+        savedPrice: 145,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    await assertFails(deleteDoc(doc(anonDb, 'users/active-cust-uid')));
+    await assertFails(deleteDoc(doc(otherCustDb, 'users/active-cust-uid')));
+    await assertFails(deleteDoc(doc(otherCustDb, 'users/seller-a-uid')));
+    await assertFails(deleteDoc(doc(otherCustDb, 'users/active-cust-uid/basket/prodA1')));
+    // Deleting a non-existent own user doc is also denied (resource != null).
+    await assertFails(deleteDoc(doc(otherCustDb, 'users/cust-2-uid')));
+  });
+
+  test('Google Play In-App Account Deletion: admin, super_admin, and staff with adminStatus cannot self-delete via client rule', async () => {
+    const adminDb = adminContext().firestore();
+    const subAdmDb = subAdminContext().firestore();
+    const subStaffDb = testEnv
+      .authenticatedContext('sub-staff-uid', {
+        email: 'substaff@naurangiabazaar.in',
+        email_verified: true,
+      })
+      .firestore();
+    const adminStatusCustDb = testEnv
+      .authenticatedContext('admin-status-cust-uid', {
+        email: 'staffcust@naurangiabazaar.in',
+        email_verified: true,
+      })
+      .firestore();
+    const superEmailCustDb = testEnv
+      .authenticatedContext('super-email-cust-uid', {
+        email: ADMIN_EMAIL,
+        email_verified: true,
+      })
+      .firestore();
+
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'users/sub-staff-uid'), {
+        uid: 'sub-staff-uid',
+        email: 'substaff@naurangiabazaar.in',
+        displayName: 'Sub Admin Staff',
+        phone: '9876500010',
+        role: 'sub_admin',
+        shopId: null,
+        isActive: true,
+        adminStatus: 'active',
+        verificationStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'users/admin-status-cust-uid'), {
+        uid: 'admin-status-cust-uid',
+        email: 'staffcust@naurangiabazaar.in',
+        displayName: 'Staff With AdminStatus',
+        phone: '9876500011',
+        role: 'customer',
+        shopId: null,
+        isActive: true,
+        adminStatus: 'active',
+        verificationStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'users/super-email-cust-uid'), {
+        uid: 'super-email-cust-uid',
+        email: ADMIN_EMAIL,
+        displayName: 'Bootstrap Email Guard',
+        phone: '9876500012',
+        role: 'customer',
+        shopId: null,
+        isActive: true,
+        verificationStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    // Super admin and role == 'admin' cannot delete their own user doc or another user's doc.
+    await assertFails(deleteDoc(doc(adminDb, 'users/admin-uid')));
+    await assertFails(deleteDoc(doc(adminDb, 'users/active-cust-uid')));
+    await assertFails(deleteDoc(doc(subAdmDb, 'users/subadmin-uid')));
+
+    // Sub-admin with adminStatus and any doc carrying adminStatus or bootstrap super-admin email are blocked.
+    await assertFails(deleteDoc(doc(subStaffDb, 'users/sub-staff-uid')));
+    await assertFails(deleteDoc(doc(adminStatusCustDb, 'users/admin-status-cust-uid')));
+    await assertFails(deleteDoc(doc(superEmailCustDb, 'users/super-email-cust-uid')));
+  });
 });
 

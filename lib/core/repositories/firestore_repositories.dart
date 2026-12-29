@@ -532,6 +532,104 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteOwnAccount({String? currentPassword}) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthActionException(
+        'not-authenticated',
+        'Please sign in before deleting your account.',
+      );
+    }
+
+    final userDocRef = _users.doc(user.uid);
+    final userSnap = await userDocRef.get();
+    final data = userSnap.data();
+    final role = (data?['role'] as String?)?.trim() ?? 'customer';
+    final email = (data?['email'] as String?)?.trim().toLowerCase() ??
+        (user.email ?? '').trim().toLowerCase();
+    final hasAdminStatus = data != null && data.containsKey('adminStatus');
+
+    if (role == 'admin' ||
+        role == 'super_admin' ||
+        hasAdminStatus ||
+        email == AppConfig.bootstrapSuperAdminEmail.toLowerCase()) {
+      throw const AuthActionException(
+        'admin-protected',
+        'Admin and Staff accounts cannot be self-deleted inside the app. Please contact the Super Admin.',
+      );
+    }
+
+    final hasPasswordProvider = user.providerData.any(
+      (p) => p.providerId == 'password',
+    );
+    if (hasPasswordProvider) {
+      if (currentPassword == null || currentPassword.isEmpty) {
+        throw const AuthActionException(
+          'password-required',
+          'Please enter your current password to confirm permanent account deletion.',
+        );
+      }
+      final authEmail = user.email?.trim() ?? '';
+      if (authEmail.isEmpty) {
+        throw const AuthActionException(
+          'requires-recent-login',
+          'Please sign out and sign in again before deleting your account.',
+        );
+      }
+      try {
+        final cred = EmailAuthProvider.credential(
+          email: authEmail,
+          password: currentPassword,
+        );
+        await user.reauthenticateWithCredential(cred);
+      } on FirebaseAuthException catch (e) {
+        throw AuthActionException(e.code, _friendlyAuthError(e));
+      }
+    } else {
+      final lastSignIn = user.metadata.lastSignInTime;
+      final isRecent = lastSignIn != null &&
+          DateTime.now().toUtc().difference(lastSignIn.toUtc()) <=
+              const Duration(minutes: 4);
+      if (!isRecent) {
+        throw const AuthActionException(
+          'requires-recent-login',
+          'For your security, please Sign Out and Sign In again, then immediately tap Delete Account.',
+        );
+      }
+    }
+
+    try {
+      final basketSnap = await userDocRef.collection('basket').get();
+      if (basketSnap.docs.isNotEmpty) {
+        final batch = _firestore.batch();
+        for (final doc in basketSnap.docs) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+      if (userSnap.exists) {
+        await userDocRef.delete();
+      }
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        throw const AuthActionException(
+          'requires-recent-login',
+          'For your security, please Sign Out and Sign In again, then immediately tap Delete Account.',
+        );
+      }
+      throw AuthActionException(e.code, _friendlyAuthError(e));
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'users/${user.uid}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
   Future<void> signOut() => _auth.signOut();
 
   @override

@@ -430,10 +430,20 @@ function collectFilesRecursively(rootDir, baseDir = rootDir) {
  */
 export function computeOutputContentHash(outDir) {
   const hash = crypto.createHash('sha256');
+  const legalFiles = [
+    'privacy-policy.html',
+    'account-deletion.html',
+    path.join('privacy-policy', 'index.html'),
+    path.join('account-deletion', 'index.html'),
+  ]
+    .map((rel) => ({ rel: rel.split(path.sep).join('/'), fullPath: path.join(outDir, rel) }))
+    .filter((f) => fs.existsSync(f.fullPath));
+
   const files = [
     ...collectFilesRecursively(path.join(outDir, 'data'), outDir)
       .filter((f) => f.rel !== 'data/manifest.json'),
     ...collectFilesRecursively(path.join(outDir, 'images'), outDir),
+    ...legalFiles,
   ].sort((a, b) => a.rel.localeCompare(b.rel));
 
   for (const file of files) {
@@ -932,6 +942,25 @@ export function applyDeltaAndWriteDist({
       overrides: uiControls.overrides || {},
     };
     if (writeJsonIfChanged(path.join(dataDir, 'ui_controls.json'), serializedControls)) {
+      filesChanged += 1;
+    }
+  }
+
+  // 10c. Copy static legal pages (privacy-policy & account-deletion) for Play Console URLs.
+  const repoWebDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
+  for (const page of [
+    { file: 'privacy-policy.html', slug: 'privacy-policy' },
+    { file: 'account-deletion.html', slug: 'account-deletion' },
+  ]) {
+    const srcPath = path.join(repoWebDir, page.file);
+    if (!fs.existsSync(srcPath)) continue;
+    const htmlBuf = fs.readFileSync(srcPath);
+    if (writeFileIfChanged(path.join(outDir, page.file), htmlBuf)) {
+      filesChanged += 1;
+    }
+    const cleanDir = path.join(outDir, page.slug);
+    ensureDir(cleanDir);
+    if (writeFileIfChanged(path.join(cleanDir, 'index.html'), htmlBuf)) {
       filesChanged += 1;
     }
   }

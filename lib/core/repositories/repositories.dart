@@ -84,6 +84,8 @@ abstract class AuthRepository {
     required String newPassword,
   });
 
+  Future<void> deleteOwnAccount({String? currentPassword});
+
   Future<void> signOut();
 
   /// Admin-only: provisions a Seller Firebase Auth account via secondary app

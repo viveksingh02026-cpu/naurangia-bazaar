@@ -552,6 +552,20 @@ test('publishes daily_spotlight.json and bazaar_feed.json with inline JPEG mater
     assert.match(manifest.contentHash, /^[a-f0-9]{64}$/);
     assert.equal(manifest.version, manifest.contentHash.slice(0, 12));
 
+    // Static legal pages copied cleanly for Play Console URLs
+    assert.equal(fs.existsSync(path.join(outDir, 'privacy-policy.html')), true);
+    assert.equal(fs.existsSync(path.join(outDir, 'privacy-policy/index.html')), true);
+    assert.equal(fs.existsSync(path.join(outDir, 'account-deletion.html')), true);
+    assert.equal(fs.existsSync(path.join(outDir, 'account-deletion/index.html')), true);
+    assert.match(
+      fs.readFileSync(path.join(outDir, 'privacy-policy.html'), 'utf8'),
+      /Naurangiabazaar@gmail\.com/,
+    );
+    assert.match(
+      fs.readFileSync(path.join(outDir, 'account-deletion.html'), 'utf8'),
+      /Delete Account Permanently|Request Account/,
+    );
+
     // Timestamp-only fields (generatedAt / publishedAt) do not alter contentHash
     const hashBeforeTimestamp = computeOutputContentHash(outDir);
     const categoriesPath = path.join(outDir, 'data/categories.json');

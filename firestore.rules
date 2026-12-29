@@ -1756,10 +1756,24 @@ service cloud.firestore {
           )
         )
         && isValidUser(request.resource.data, userId);
-      allow delete: if false;
+      allow delete: if isOwner(userId)
+        && resource != null
+        && resource.data.get('role', '') in ['customer', 'seller']
+        && resource.data.get('email', '') is string
+        && resource.data.get('email', '').lower() != 'viveksingh02026@gmail.com'
+        && !(request.auth.token.get('email', '') is string && request.auth.token.get('email', '').lower() == 'viveksingh02026@gmail.com')
+        && !('adminStatus' in resource.data);
 
       match /basket/{productId} {
-        allow get, list: if isOwner(userId) && isActiveAccountUser();
+        allow get, list: if isOwner(userId)
+          && (
+            isActiveAccountUser()
+            || !userExists()
+            || (
+              userData().get('role', '') in ['customer', 'seller']
+              && !('adminStatus' in userData())
+            )
+          );
         allow create: if isOwner(userId)
           && isActiveAccountUser()
           && request.resource.data.createdAt == request.time
@@ -1776,7 +1790,15 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time
           && areImmutableFieldsUnchanged(['productId', 'shopId', 'createdAt'])
           && isValidBasketItem(request.resource.data, productId);
-        allow delete: if isOwner(userId) && isActiveAccountUser();
+        allow delete: if isOwner(userId)
+          && (
+            isActiveAccountUser()
+            || !userExists()
+            || (
+              userData().get('role', '') in ['customer', 'seller']
+              && !('adminStatus' in userData())
+            )
+          );
       }
     }
 

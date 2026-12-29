@@ -257,6 +257,26 @@ class FakeAuthRepository implements AuthRepository {
   }) async {}
 
   @override
+  Future<void> deleteOwnAccount({String? currentPassword}) async {
+    final current = _currentProfile;
+    if (current == null) {
+      throw const AuthActionException(
+        'not-authenticated',
+        'Please sign in before deleting your account.',
+      );
+    }
+    if (current.isAdmin) {
+      throw const AuthActionException(
+        'admin-protected',
+        'Admin accounts cannot be self-deleted inside the app.',
+      );
+    }
+    _users.removeWhere((u) => u.uid == current.uid);
+    _usersController.add(List<AppUser>.from(_users));
+    setProfile(null);
+  }
+
+  @override
   Future<void> signOut() async {
     setProfile(null);
   }

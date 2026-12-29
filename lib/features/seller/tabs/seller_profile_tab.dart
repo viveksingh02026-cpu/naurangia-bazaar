@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
@@ -11,9 +12,11 @@ import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
+import 'package:naurangia_bazaar/core/widgets/delete_account_dialog.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 import 'package:naurangia_bazaar/features/seller/seller_providers.dart';
 import 'package:naurangia_bazaar/features/seller/tabs/seller_history_tab.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SellerProfileTab extends ConsumerStatefulWidget {
   const SellerProfileTab({
@@ -575,9 +578,39 @@ class _SellerProfileTabState extends ConsumerState<SellerProfileTab> {
               ],
               const Divider(height: 1),
               ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.textSecondary),
+                title: Text(strings.privacyPolicy),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: () => launchUrl(
+                  Uri.parse(AppConfig.privacyPolicyUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
                 leading: const Icon(Icons.password_rounded, color: AppColors.primary),
                 title: Text(strings.changePassword),
                 onTap: () => context.push('/change-password'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.red),
+                title: Text(
+                  strings.deleteAccount,
+                  style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w600),
+                ),
+                onTap: () {
+                  final authUser = ref.read(firebaseAuthStateProvider).value;
+                  final hasPasswordProvider = authUser?.providerData.any(
+                        (p) => p.providerId == 'password',
+                      ) ??
+                      false;
+                  showDeleteAccountDialog(
+                    context: context,
+                    ref: ref,
+                    requiresPassword: hasPasswordProvider,
+                  );
+                },
               ),
               const Divider(height: 1),
               ListTile(

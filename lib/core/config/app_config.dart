@@ -55,6 +55,18 @@ class AppConfig {
     defaultValue: false,
   );
 
+  static const String defaultPublicSiteUrl = 'https://naurangia-bazaar.pages.dev';
+  static const String publicSupportEmail = 'Naurangiabazaar@gmail.com';
+  static const String publicSupportWhatsapp = '917237042303';
+
+  static String get resolvedPublicBaseUrl {
+    final trimmed = cdnBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    return trimmed.isEmpty ? defaultPublicSiteUrl : trimmed;
+  }
+
+  static String get privacyPolicyUrl => '$resolvedPublicBaseUrl/privacy-policy';
+  static String get accountDeletionUrl => '$resolvedPublicBaseUrl/account-deletion';
+
   static const List<String> supportedUnits = <String>[
     'kg',
     'g',

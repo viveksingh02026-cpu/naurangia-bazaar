@@ -60,6 +60,8 @@ class AppStrings {
   String get customerAccount => isHindi ? 'ग्राहक खाता' : 'Customer Account';
   String get signOut => isHindi ? 'लॉगआउट' : 'Sign Out';
   String get changePassword => isHindi ? 'पासवर्ड बदलें' : 'Change Password';
+  String get deleteAccount => isHindi ? 'खाता हटाएँ (Delete Account)' : 'Delete Account';
+  String get privacyPolicy => isHindi ? 'गोपनीयता नीति (Privacy Policy)' : 'Privacy Policy';
 
   // Home Sections
   String get deliveryIn => isHindi ? 'डिलीवरी' : 'Delivery In';

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/config/auth_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
@@ -9,6 +10,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
+import 'package:naurangia_bazaar/core/widgets/delete_account_dialog.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -540,17 +542,17 @@ class CustomerAccountScreen extends ConsumerWidget {
                     mode: LaunchMode.externalApplication,
                   ),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.textSecondary),
-                  title: Text(strings.isHindi ? 'गोपनीयता नीति (Privacy Policy)' : 'Privacy Policy'),
-                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                  onTap: () => launchUrl(
-                    Uri.parse('/privacy-policy'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
               ],
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.textSecondary),
+                title: Text(strings.privacyPolicy),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: () => launchUrl(
+                  Uri.parse(AppConfig.privacyPolicyUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
               if (profile != null && hasPasswordProvider) ...[
                 const Divider(height: 1),
                 ListTile(
@@ -558,6 +560,25 @@ class CustomerAccountScreen extends ConsumerWidget {
                   title: Text(strings.changePassword),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/change-password'),
+                ),
+              ],
+              if (profile != null && !profile.isAdmin) ...[
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.delete_outline_rounded, color: AppColors.red),
+                  title: Text(
+                    strings.deleteAccount,
+                    style: const TextStyle(
+                      color: AppColors.red,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.red),
+                  onTap: () => showDeleteAccountDialog(
+                    context: context,
+                    ref: ref,
+                    requiresPassword: hasPasswordProvider,
+                  ),
                 ),
               ],
               if (profile != null) ...[

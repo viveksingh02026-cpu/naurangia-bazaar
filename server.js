@@ -389,7 +389,7 @@ function renderPrivacyPolicyHtml() {
 
     <h2>5. Data Security, Retention &amp; Account Deletion</h2>
     <p>
-      All network communication is encrypted via HTTPS/TLS. Passwords and OTP sessions are managed by Firebase Authentication and are never stored in plaintext in Firestore. You can update your delivery area or clear your Cart inside the app anytime. To request deletion or correction of your account, order, or shop data, email <a href="mailto:viveksingh02026@gmail.com">viveksingh02026@gmail.com</a>.
+      All network communication is encrypted via HTTPS/TLS. Passwords and OTP sessions are managed by Firebase Authentication and are never stored in plaintext in Firestore. You can delete your account anytime inside the app (<strong>Account → Delete Account</strong>) or request deletion at <a href="https://naurangia-bazaar.pages.dev/account-deletion">https://naurangia-bazaar.pages.dev/account-deletion</a> or via email at <a href="mailto:Naurangiabazaar@gmail.com">Naurangiabazaar@gmail.com</a>.
     </p>
 
     <h2>6. Children's Privacy</h2>
@@ -402,7 +402,8 @@ function renderPrivacyPolicyHtml() {
       Updates to this Privacy Policy will appear on this page with an updated effective date. For privacy questions or marketplace support:
       <br />
       <strong>Operator:</strong> Naurangia Bazaar Marketplace Support<br />
-      <strong>Email:</strong> <a href="mailto:viveksingh02026@gmail.com">viveksingh02026@gmail.com</a>
+      <strong>Email:</strong> <a href="mailto:Naurangiabazaar@gmail.com">Naurangiabazaar@gmail.com</a><br />
+      <strong>WhatsApp:</strong> <a href="https://wa.me/917237042303">+91 7237042303</a>
     </p>
 
     <section class="hi-box" lang="hi">
@@ -415,7 +416,7 @@ function renderPrivacyPolicyHtml() {
         <li>ऑर्डर करने और <em>Cart</em> उपयोग करने के लिए लॉगिन करने पर आपका नाम, मोबाइल/ईमेल, चुना हुआ क्षेत्र, डिलीवरी पता और ऑर्डर विवरण सुरक्षित रखा जाता है।</li>
         <li>ऑनलाइन कार्ड पासवर्ड नहीं लिए जाते — भुगतान केवल <strong>Cash on Delivery</strong> या दुकानदार के <strong>UPI QR</strong> (वैकल्पिक UTR/स्क्रीनशॉट के साथ) द्वारा होता है।</li>
         <li>दुकानदार पंजीकरण के समय दुकान की फोटो और सत्यापन दस्तावेज़ एडमिन जांच के लिए सुरक्षित रखे जाते हैं।</li>
-        <li>हम आपका बैकग्राउंड GPS लोकेशन ट्रैक नहीं करते और न ही किसी को डेटा बेचते हैं। सहायता या खाता हटाने हेतु ईमेल करें: <strong>viveksingh02026@gmail.com</strong></li>
+        <li>हम आपका बैकग्राउंड GPS लोकेशन ट्रैक नहीं करते और न ही किसी को डेटा बेचते हैं। सहायता या खाता हटाने हेतु ईमेल करें: <strong>Naurangiabazaar@gmail.com</strong> (WhatsApp: <strong>+91 7237042303</strong>)</li>
       </ul>
     </section>
 
