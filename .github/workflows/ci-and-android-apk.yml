@@ -126,13 +126,37 @@ jobs:
             --dart-define=CDN_BASE_URL="$CDN_URL" \
             --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
 
-      - name: Verify APK signing certificate
+      - name: Build Android Release App Bundle (.aab for Play Store)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+          AI_WORKER_URL: ${{ vars.AI_WORKER_URL }}
         run: |
+          if [ -z "${ANDROID_KEYSTORE_PATH:-}" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret missing; refusing to build debug-signed .aab"
+            exit 1
+          fi
+          CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
+          flutter build appbundle --release \
+            --dart-define=USE_CDN_CATALOG=true \
+            --dart-define=CDN_BASE_URL="$CDN_URL" \
+            --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
+
+      - name: Verify APK & AAB signing certificates and targetSdk 36
+        run: |
+          grep -Eq 'compileSdk\s*=\s*36' android/app/build.gradle.kts
+          grep -Eq 'targetSdk\s*=\s*36' android/app/build.gradle.kts
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
           if [ -n "${ANDROID_KEYSTORE_PATH:-}" ]; then
             "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -qi "c2e98142b390ca0336a0ae77c126d026ba316166"
           fi
+          jarsigner -verify -certs build/app/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | tr -d ':' | grep -qi "c2e98142b390ca0336a0ae77c126d026ba316166"
+          ls -lh build/app/outputs/bundle/release/app-release.aab
 
       - name: Build Responsive Web Bundle
         env:
@@ -150,6 +174,13 @@ jobs:
         with:
           name: naurangia-bazaar-android-apks
           path: build/app/outputs/flutter-apk/*.apk
+          retention-days: 30
+
+      - name: Upload Android Release AAB (Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: naurangia-bazaar-android-aab
+          path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
 
       - name: Publish Public APK to GitHub Releases
