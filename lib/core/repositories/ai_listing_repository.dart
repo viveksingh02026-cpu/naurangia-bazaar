@@ -257,7 +257,7 @@ class AiWorkerClient {
       warnings: (decoded['warnings'] as List<dynamic>? ?? const [])
           .whereType<String>()
           .toList(),
-      model: (decoded['model'] as String? ?? 'gemini-2.5-flash').trim(),
+      model: (decoded['model'] as String? ?? 'gemini-3.5-flash-lite').trim(),
       tokensUsed: parseInt(decoded['tokensUsed']),
     );
   }
@@ -289,7 +289,7 @@ class AiWorkerClient {
       warnings: (decoded['warnings'] as List<dynamic>? ?? const [])
           .whereType<String>()
           .toList(),
-      model: (decoded['model'] as String? ?? 'gemini-2.5-flash').trim(),
+      model: (decoded['model'] as String? ?? 'gemini-3.5-flash-lite').trim(),
       tokensUsed: parseInt(decoded['tokensUsed']),
     );
   }

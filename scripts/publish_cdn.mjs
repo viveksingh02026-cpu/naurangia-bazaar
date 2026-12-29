@@ -391,6 +391,69 @@ function removeFileIfExists(filePath) {
   return false;
 }
 
+export function stripVolatileTimestamps(value) {
+  if (Array.isArray(value)) {
+    return value.map(stripVolatileTimestamps);
+  }
+  if (value && typeof value === 'object') {
+    const sorted = {};
+    for (const key of Object.keys(value).sort()) {
+      if (key === 'generatedAt' || key === 'publishedAt') continue;
+      sorted[key] = stripVolatileTimestamps(value[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function collectFilesRecursively(rootDir, baseDir = rootDir) {
+  if (!fs.existsSync(rootDir)) return [];
+  const entries = fs.readdirSync(rootDir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const fullPath = path.join(rootDir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...collectFilesRecursively(fullPath, baseDir));
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, fullPath).split(path.sep).join('/');
+      files.push({ rel, fullPath });
+    }
+  }
+  return files;
+}
+
+/**
+ * Computes a deterministic SHA-256 hash over all CDN output artifacts
+ * (`data/` JSONs excluding `data/manifest.json`, plus `images/`),
+ * stripping volatile `generatedAt`/`publishedAt` fields so timestamp-only
+ * reruns never trigger unnecessary Cloudflare Pages deployments.
+ */
+export function computeOutputContentHash(outDir) {
+  const hash = crypto.createHash('sha256');
+  const files = [
+    ...collectFilesRecursively(path.join(outDir, 'data'), outDir)
+      .filter((f) => f.rel !== 'data/manifest.json'),
+    ...collectFilesRecursively(path.join(outDir, 'images'), outDir),
+  ].sort((a, b) => a.rel.localeCompare(b.rel));
+
+  for (const file of files) {
+    hash.update(file.rel);
+    hash.update('\0');
+    if (file.rel.endsWith('.json')) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(file.fullPath, 'utf8'));
+        hash.update(JSON.stringify(stripVolatileTimestamps(parsed)));
+      } catch {
+        hash.update(fs.readFileSync(file.fullPath));
+      }
+    } else {
+      hash.update(fs.readFileSync(file.fullPath));
+    }
+    hash.update('\n');
+  }
+  return hash.digest('hex');
+}
+
 export function collectActiveMediaIds(
   shopsMap,
   productsMap,
@@ -873,26 +936,20 @@ export function applyDeltaAndWriteDist({
     }
   }
 
-  // 11. Write manifest.json ONLY if content files changed.
-  const contentHash = crypto
-    .createHash('sha256')
-    .update(JSON.stringify({
-      areas: sortedAreas,
-      categories: sortedCategories,
-      shops: Object.keys(shopsMap).sort(),
-      products: Object.keys(productsMap).sort(),
-      banners: sortedBanners.map((b) => b.bannerId),
-      feed: sortedFeed.map((f) => `${f.feedId}:${f.updatedAt || ''}`),
-      spotlightUpdatedAt: nextSpotlight.updatedAt || null,
-      uiControlsVersion: uiControls?.configVersion ?? null,
-    }))
-    .update(String(filesChanged))
-    .digest('hex')
-    .slice(0, 12);
+  // 11. Compute deterministic contentHash across all output JSONs (ignoring timestamps) & images,
+  //     and write manifest.json when content changed or manifest lacks/mismatches contentHash.
+  const contentHash = computeOutputContentHash(outDir);
+  const manifestPath = path.join(dataDir, 'manifest.json');
+  const existingManifest = readJsonIfExists(manifestPath, null);
+  const needsManifestWrite =
+    filesChanged > 0 ||
+    !existingManifest ||
+    existingManifest.contentHash !== contentHash;
 
-  if (filesChanged > 0 || !fs.existsSync(path.join(dataDir, 'manifest.json'))) {
-    writeJsonIfChanged(path.join(dataDir, 'manifest.json'), {
-      version: contentHash,
+  if (needsManifestWrite) {
+    writeJsonIfChanged(manifestPath, {
+      version: contentHash.slice(0, 12),
+      contentHash,
       publishedAt: runStartedAtIso,
       areasCount: sortedAreas.length,
       categoriesCount: sortedCategories.length,
@@ -938,6 +995,7 @@ export function applyDeltaAndWriteDist({
     changed: filesChanged > 0,
     filesChanged,
     orphanedRemoved,
+    contentHash,
     areasCount: sortedAreas.length,
     categoriesCount: sortedCategories.length,
     shopsCount: Object.keys(shopsMap).length,
@@ -1305,9 +1363,23 @@ async function runCli() {
       `(deltaDocs=${totalDeltaDocs}, mediaComplete=${mediaComplete}, uiControlsChanged=${uiControlsChangedSince}, spotlightChanged=${spotlightChangedSince})`,
   );
 
-  if (!reconcile && sinceDate && !prevState.mediaCursor && totalDeltaDocs === 0 && !uiControlsChangedSince && !spotlightChangedSince) {
+  const existingManifestOnNoDelta = readJsonIfExists(
+    path.join(outDir, 'data', 'manifest.json'),
+    null,
+  );
+  const currentContentHashOnNoDelta = computeOutputContentHash(outDir);
+  if (
+    !reconcile &&
+    sinceDate &&
+    !prevState.mediaCursor &&
+    totalDeltaDocs === 0 &&
+    !uiControlsChangedSince &&
+    !spotlightChangedSince &&
+    existingManifestOnNoDelta?.contentHash === currentContentHashOnNoDelta
+  ) {
     console.log('No changes detected since last sync. Skipping build & Cloudflare deploy.');
     writeGithubOutput('has_changes', 'false');
+    writeGithubOutput('content_hash', currentContentHashOnNoDelta);
     writeGithubOutput('est_read_units', String(totalReadUnits));
     writeGithubOutput('media_has_more', 'false');
     return;
@@ -1338,6 +1410,7 @@ async function runCli() {
       `shops=${result.shopsCount}, products=${result.productsCount}, banners=${result.bannersCount}, feed=${result.feedCount}, mediaComplete=${result.mediaComplete}`,
   );
   writeGithubOutput('has_changes', result.changed ? 'true' : 'false');
+  writeGithubOutput('content_hash', result.contentHash);
   writeGithubOutput('est_read_units', String(totalReadUnits));
   writeGithubOutput('media_has_more', result.mediaComplete ? 'false' : 'true');
 }

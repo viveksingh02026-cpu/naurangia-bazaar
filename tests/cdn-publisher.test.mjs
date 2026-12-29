@@ -6,10 +6,12 @@ import test from 'node:test';
 
 import {
   applyDeltaAndWriteDist,
+  computeOutputContentHash,
   estimateDocReadUnits,
   fetchMediaBatchWithCursor,
   serializePublicProduct,
   serializePublicShop,
+  stripVolatileTimestamps,
 } from '../scripts/publish_cdn.mjs';
 
 test('estimateDocReadUnits bills in 4 KiB Enterprise tranches (150 KB media doc ~= 38 units)', () => {
@@ -547,6 +549,17 @@ test('publishes daily_spotlight.json and bazaar_feed.json with inline JPEG mater
     const manifest = JSON.parse(fs.readFileSync(path.join(outDir, 'data/manifest.json'), 'utf8'));
     assert.equal(manifest.feedCount, 2);
     assert.equal(manifest.hasSpotlight, true);
+    assert.match(manifest.contentHash, /^[a-f0-9]{64}$/);
+    assert.equal(manifest.version, manifest.contentHash.slice(0, 12));
+
+    // Timestamp-only fields (generatedAt / publishedAt) do not alter contentHash
+    const hashBeforeTimestamp = computeOutputContentHash(outDir);
+    const categoriesPath = path.join(outDir, 'data/categories.json');
+    const categoriesJson = JSON.parse(fs.readFileSync(categoriesPath, 'utf8'));
+    categoriesJson.generatedAt = '2099-01-01T00:00:00Z';
+    fs.writeFileSync(categoriesPath, JSON.stringify(categoriesJson, null, 2));
+    assert.equal(computeOutputContentHash(outDir), hashBeforeTimestamp);
+    assert.deepEqual(stripVolatileTimestamps({ a: 1, publishedAt: 'x', generatedAt: 'y' }), { a: 1 });
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

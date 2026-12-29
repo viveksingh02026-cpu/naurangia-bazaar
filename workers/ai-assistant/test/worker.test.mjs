@@ -238,7 +238,7 @@ test('handleWorkerRequest handles CORS, health, 401 unauth, 413 oversized, chat,
   const env = {
     GEMINI_API_KEY: 'secret-test-key',
     FIREBASE_PROJECT_ID: 'naurangia-bazaar-new',
-    GEMINI_MODEL: 'gemini-2.5-flash',
+    GEMINI_MODEL: 'gemini-3.5-flash-lite',
     ALLOWED_ORIGIN: '*',
     MAX_PAYLOAD_BYTES: '1048576',
   };
@@ -260,7 +260,7 @@ test('handleWorkerRequest handles CORS, health, 401 unauth, 413 oversized, chat,
   const healthJson = await healthRes.json();
   assert.equal(healthJson.ok, true);
   assert.equal(healthJson.projectId, 'naurangia-bazaar-new');
-  assert.equal(healthJson.model, 'gemini-2.5-flash');
+  assert.equal(healthJson.model, 'gemini-3.5-flash-lite');
   assert.equal(healthJson.GEMINI_API_KEY, undefined);
 
   // 3. Unauthenticated request -> 401

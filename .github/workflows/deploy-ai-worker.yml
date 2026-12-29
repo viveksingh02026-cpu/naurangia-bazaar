@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       gemini_model:
-        description: 'Gemini model ID (default: gemini-2.5-flash)'
+        description: 'Gemini model ID (default: gemini-3.5-flash-lite)'
         required: false
         type: string
-        default: 'gemini-2.5-flash'
+        default: 'gemini-3.5-flash-lite'
 
 jobs:
   deploy:
@@ -37,7 +37,7 @@ jobs:
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW_CF_TOKEN" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/^Bearer[[:space:]]+//i')"
           export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$RAW_CF_ACCOUNT" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
           MODEL="${{ inputs.gemini_model }}"
-          npx --yes wrangler@latest deploy --var "GEMINI_MODEL:${MODEL:-gemini-2.5-flash}"
+          npx --yes wrangler@latest deploy --var "GEMINI_MODEL:${MODEL:-gemini-3.5-flash-lite}"
           if [ -n "$GEMINI_API_KEY" ]; then
             CLEAN_GEMINI_KEY="$(printf '%s' "$GEMINI_API_KEY" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
             printf '%s' "$CLEAN_GEMINI_KEY" | npx --yes wrangler@latest secret put GEMINI_API_KEY

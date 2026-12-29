@@ -39,7 +39,7 @@ void main() {
           'ok': true,
           'replyEn': 'Extracted 1 Hinglish item.',
           'replyHi': '1 उत्पाद तैयार किया गया।',
-          'model': 'gemini-2.5-flash',
+          'model': 'gemini-3.5-flash-lite',
           'tokensUsed': 185,
           'extractedProducts': <Map<String, dynamic>>[
             <String, dynamic>{
@@ -69,7 +69,7 @@ void main() {
         return _utf8JsonResponse(<String, dynamic>{
           'ok': true,
           'sourceType': 'csv',
-          'model': 'gemini-2.5-flash',
+          'model': 'gemini-3.5-flash-lite',
           'tokensUsed': 220,
           'extractedProducts': <Map<String, dynamic>>[
             <String, dynamic>{

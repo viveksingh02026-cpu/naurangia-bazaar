@@ -28,7 +28,7 @@ import type {
 } from './types.ts';
 
 const DEFAULT_PROJECT_ID = 'naurangia-bazaar-new';
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
 const MAX_CHAT_IMAGES = 6;
 const MAX_EXTRACT_FILES = 25;
