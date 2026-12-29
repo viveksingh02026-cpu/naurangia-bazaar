@@ -1,17 +1,17 @@
 {
-  "configVersion": 6,
+  "configVersion": 7,
   "updatedByUid": "WdafDFQwm3eg1edWeXpNvZznXCV2",
-  "updatedAt": "2026-12-28T22:37:08.931Z",
+  "updatedAt": "2026-12-29T00:26:29.816Z",
   "global": {
     "maintenanceModeTarget": "none",
     "forceUpdateMessage": "A newer version of Naurangia Bazaar is available. Please update the app to continue.",
     "forceUpdateEnabled": false,
     "maintenanceMessage": "Naurangia Bazaar is undergoing scheduled maintenance. Please check back shortly.",
-    "announcementEnabled": false,
+    "announcementEnabled": true,
     "googleSignInEnabled": true,
     "minAppVersion": "1.0.0",
     "phoneOtpEnabled": false,
-    "announcementText": ""
+    "announcementText": "Kaho "
   },
   "customer": {
     "enableAreaSwitcher": true,

@@ -1,3 +1,22 @@
 {
-  "items": []
+  "items": [
+    {
+      "feedId": "n1jjZPr9NKJp7vf6BzLw",
+      "type": "seller_story",
+      "title": "vvh",
+      "titleHi": "hh",
+      "summary": "bh",
+      "content": "jh",
+      "imageUrl": "/images/full/feed_n1jjZPr9NKJp7vf6BzLw_0.jpg",
+      "thumbUrl": "/images/thumb/feed_n1jjZPr9NKJp7vf6BzLw_0.jpg",
+      "photoMediaId": "feed_n1jjZPr9NKJp7vf6BzLw_0",
+      "youtubeUrl": "",
+      "linkedShopId": "",
+      "area": "all",
+      "isPublished": true,
+      "priority": 0,
+      "createdAt": "2026-12-29T00:01:29.123Z",
+      "updatedAt": "2026-12-29T00:01:29.123Z"
+    }
+  ]
 }

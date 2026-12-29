@@ -1,5 +1,5 @@
 {
-  "lastSyncAt": "2026-12-28T22:58:48.395Z",
+  "lastSyncAt": "2026-12-29T03:16:52.819Z",
   "lastReconcileAt": "2026-12-28T22:58:48.395Z",
   "mediaCursor": null,
   "mediaCursorSinceAt": null,
@@ -133,7 +133,7 @@
       "posterUrl": "/images/full/shop_Cc4pR8W9NEXoJAp5rOuw_poster.jpg",
       "photoMediaId": "shop_Cc4pR8W9NEXoJAp5rOuw_logo",
       "posterMediaId": "shop_Cc4pR8W9NEXoJAp5rOuw_poster",
-      "updatedAt": "2026-12-28T21:05:23.123Z"
+      "updatedAt": "2026-12-29T02:39:12.919Z"
     }
   },
   "products": {
@@ -260,7 +260,26 @@
       "updatedAt": "2026-12-28T22:15:08.012Z"
     }
   },
-  "feed": {},
+  "feed": {
+    "n1jjZPr9NKJp7vf6BzLw": {
+      "feedId": "n1jjZPr9NKJp7vf6BzLw",
+      "type": "seller_story",
+      "title": "vvh",
+      "titleHi": "hh",
+      "summary": "bh",
+      "content": "jh",
+      "imageUrl": "/images/full/feed_n1jjZPr9NKJp7vf6BzLw_0.jpg",
+      "thumbUrl": "/images/thumb/feed_n1jjZPr9NKJp7vf6BzLw_0.jpg",
+      "photoMediaId": "feed_n1jjZPr9NKJp7vf6BzLw_0",
+      "youtubeUrl": "",
+      "linkedShopId": "",
+      "area": "all",
+      "isPublished": true,
+      "priority": 0,
+      "createdAt": "2026-12-29T00:01:29.123Z",
+      "updatedAt": "2026-12-29T00:01:29.123Z"
+    }
+  },
   "dailySpotlight": {
     "shopOfTheDay": {
       "shopId": "Cc4pR8W9NEXoJAp5rOuw",
@@ -268,22 +287,22 @@
       "area": "Naurangia",
       "tagline": "",
       "taglineHi": "",
-      "imageUrl": "/images/full/shop_Cc4pR8W9NEXoJAp5rOuw_logo.jpg",
-      "isActive": false,
-      "updatedAt": "2026-12-28T21:51:32.653Z"
+      "imageUrl": "/images/full/spotlight_shop_Cc4pR8W9NEXoJAp5rOuw.jpg",
+      "isActive": true,
+      "updatedAt": "2026-12-29T02:20:03.399Z"
     },
     "productOfTheDay": {
-      "productId": "",
-      "shopId": "",
-      "shopName": "",
-      "productName": "",
-      "price": 0,
-      "mrp": 0,
-      "imageUrl": "",
-      "area": "",
-      "isActive": false,
-      "updatedAt": "2026-12-28T21:51:32.653Z"
+      "productId": "zdew2QFdYFlN67BQn6rU",
+      "shopId": "Cc4pR8W9NEXoJAp5rOuw",
+      "shopName": "JAISWAL BUILDING MATERIALS",
+      "productName": "fgu nnhc",
+      "price": 258,
+      "mrp": 258,
+      "imageUrl": "/images/thumb/spotlight_product_zdew2QFdYFlN67BQn6rU.jpg",
+      "area": "Naurangia",
+      "isActive": true,
+      "updatedAt": "2026-12-29T02:20:03.399Z"
     },
-    "updatedAt": "2026-12-28T21:51:32.653Z"
+    "updatedAt": "2026-12-29T02:20:03.399Z"
   }
 }
