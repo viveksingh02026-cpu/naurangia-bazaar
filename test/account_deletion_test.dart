@@ -36,7 +36,7 @@ void main() {
           userNotificationsProvider.overrideWith((ref) => Stream.value(const <AppNotification>[])),
         ],
         child: MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: AppTheme.light(),
           home: const Scaffold(
             body: CustomerAccountScreen(),
           ),
@@ -64,6 +64,8 @@ void main() {
       displayName: 'Cust',
       phone: '9876543210',
       role: UserRole.customer,
+      shopId: null,
+      isActive: true,
     );
     final repo = FakeAuthRepository(
       initialProfile: customer,
@@ -78,6 +80,8 @@ void main() {
       displayName: 'Admin',
       phone: '9999999999',
       role: UserRole.admin,
+      shopId: null,
+      isActive: true,
     );
     final adminRepo = FakeAuthRepository(initialProfile: admin);
     await expectLater(

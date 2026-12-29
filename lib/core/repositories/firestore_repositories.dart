@@ -552,7 +552,7 @@ class FirebaseAuthRepository implements AuthRepository {
     if (role == 'admin' ||
         role == 'super_admin' ||
         hasAdminStatus ||
-        email == AppConfig.bootstrapSuperAdminEmail.toLowerCase()) {
+        email == AppConfig.superAdminEmail.toLowerCase()) {
       throw const AuthActionException(
         'admin-protected',
         'Admin and Staff accounts cannot be self-deleted inside the app. Please contact the Super Admin.',
