@@ -1,0 +1,47 @@
+name: Deploy Cloudflare Worker (AI Assistant)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gemini_model:
+        description: 'Gemini model ID (default: gemini-2.5-flash)'
+        required: false
+        type: string
+        default: 'gemini-2.5-flash'
+
+jobs:
+  deploy:
+    name: Test & Deploy AI Assistant Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Worker Unit Tests
+        working-directory: workers/ai-assistant
+        run: node --test test/worker.test.mjs
+
+      - name: Deploy Worker & Sync GEMINI_API_KEY Secret
+        working-directory: workers/ai-assistant
+        env:
+          RAW_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RAW_CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW_CF_TOKEN" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/^Bearer[[:space:]]+//i')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$RAW_CF_ACCOUNT" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+          MODEL="${{ inputs.gemini_model }}"
+          npx --yes wrangler@latest deploy --var "GEMINI_MODEL:${MODEL:-gemini-2.5-flash}"
+          if [ -n "$GEMINI_API_KEY" ]; then
+            CLEAN_GEMINI_KEY="$(printf '%s' "$GEMINI_API_KEY" | tr -d '\r\n"' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+            printf '%s' "$CLEAN_GEMINI_KEY" | npx --yes wrangler@latest secret put GEMINI_API_KEY
+            echo "Synced GEMINI_API_KEY secret to Cloudflare Worker."
+          else
+            echo "::warning::GEMINI_API_KEY GitHub Secret is not set. Run 'npx wrangler secret put GEMINI_API_KEY' locally or add GEMINI_API_KEY to GitHub Secrets."
+          fi
