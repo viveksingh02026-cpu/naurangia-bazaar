@@ -149,14 +149,13 @@ class AiWorkerClient {
   AiWorkerClient({
     required String baseUrl,
     http.Client? httpClient,
-    Future<String?> Function()? idTokenProvider,
+    this.idTokenProvider,
   })  : _baseUrl = baseUrl.trim().replaceAll(RegExp(r'/+$'), ''),
-        _httpClient = httpClient ?? http.Client(),
-        _idTokenProvider = idTokenProvider;
+        _httpClient = httpClient ?? http.Client();
 
   final String _baseUrl;
   final http.Client _httpClient;
-  final Future<String?> Function()? _idTokenProvider;
+  final Future<String?> Function()? idTokenProvider;
 
   bool get isConfigured => _baseUrl.isNotEmpty;
 
@@ -170,7 +169,7 @@ class AiWorkerClient {
         'AI Worker URL is not configured.',
       );
     }
-    final token = (await _idTokenProvider?.call())?.trim() ?? '';
+    final token = (await idTokenProvider?.call())?.trim() ?? '';
     if (token.isEmpty) {
       throw const AiAssistantException(
         'unauthenticated',
@@ -594,9 +593,9 @@ class FirebaseAiListingRepository implements AiListingRepository {
 
   Future<String?> _tryCompressProductDataUri(AiUploadFileInput file) async {
     try {
-      final compressed = await _imageService.processBytesForSlot(
+      final compressed = await _imageService.compressImageBytes(
         file.bytes,
-        BazaarImageSlot.productPhoto,
+        slot: BazaarImageSlot.productPhoto,
       );
       return compressed.dataUri;
     } catch (_) {
@@ -1367,7 +1366,7 @@ class FirebaseAiListingRepository implements AiListingRepository {
 
           if (errors.isNotEmpty) {
             rejectedSummaries.add('${doc.id}: ${errors.join(', ')}');
-            batch.update(doc.ref, <String, dynamic>{
+            batch.update(doc.reference, <String, dynamic>{
               'validationErrors': errors,
               'updatedAt': FieldValue.serverTimestamp(),
             });
@@ -1375,7 +1374,7 @@ class FirebaseAiListingRepository implements AiListingRepository {
           }
 
           overriddenStatuses[doc.id] = ImportJobStatus.pendingAdminReview.value;
-          batch.update(doc.ref, <String, dynamic>{
+          batch.update(doc.reference, <String, dynamic>{
             'status': ImportJobStatus.pendingAdminReview.value,
             'sellerConfirmed': true,
             'validationErrors': const <String>[],
