@@ -535,13 +535,9 @@ class _CustomerMenuDrawer extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const NaurangiaBagIcon(size: 32),
+                      const NaurangiaAppLogo(
+                        size: 44,
+                        borderRadius: 12,
                       ),
                       const SizedBox(width: 10),
                       Expanded(

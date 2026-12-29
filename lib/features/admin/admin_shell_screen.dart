@@ -7,6 +7,7 @@ import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
+import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_ai_review_tab.dart';
@@ -281,17 +282,9 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.shopping_bag_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
+                    const NaurangiaAppLogo(
+                      size: 38,
+                      borderRadius: 10,
                     ),
                     const SizedBox(width: 10),
                     const Expanded(

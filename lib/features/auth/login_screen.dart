@@ -13,6 +13,7 @@ import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 import 'package:naurangia_bazaar/core/services/bazaar_image_service.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
+import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -557,41 +558,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Column(
                         children: [
                           Container(
-                            width: 64,
-                            height: 64,
                             decoration: BoxDecoration(
-                              gradient: AppColors.purpleGradient,
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(22),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withValues(alpha: 0.25),
+                                  color: AppColors.primary.withValues(alpha: 0.20),
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),
                               ],
                             ),
-                            child: const Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Icon(
-                                  Icons.shopping_bag_rounded,
-                                  color: Colors.white,
-                                  size: 32,
-                                ),
-                                Positioned(
-                                  right: 10,
-                                  bottom: 10,
-                                  child: CircleAvatar(
-                                    radius: 7,
-                                    backgroundColor: AppColors.secondary,
-                                    child: Icon(
-                                      Icons.check,
-                                      size: 10,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            child: const NaurangiaAppLogo(
+                              size: 88,
+                              borderRadius: 22,
                             ),
                           ),
                           const SizedBox(height: 12),

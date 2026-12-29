@@ -1,13 +1,12 @@
 name: Publish Static CDN (Cloudflare Pages)
 
 on:
-  # Schedule temporarily disabled until CDN testing is complete (manual dispatch only).
-  # schedule:
-  #   # Incremental sync every 3 hours (updatedAt with 5-minute overlap).
-  #   - cron: '0 */3 * * *'
-  #   # Lightweight weekly reconcile every Sunday 02:30 UTC (08:00 IST).
-  #   # NEVER downloads media full/thumb base64 blobs.
-  #   - cron: '30 2 * * 0'
+  schedule:
+    # Smart hourly daytime auto-sync: 8:00 AM to 10:00 PM IST (02:30 to 16:30 UTC).
+    - cron: '30 2-16 * * *'
+    # Lightweight weekly reconcile every Sunday 07:45 IST (02:15 UTC).
+    # NEVER downloads media full/thumb base64 blobs.
+    - cron: '15 2 * * 0'
   workflow_dispatch:
     inputs:
       reconcile:
@@ -28,9 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout code (main)
+      - name: Checkout code (feat/spark-new-project for schedule, selected ref on dispatch)
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'feat/spark-new-project' }}
           path: app
 
       - name: Checkout cdn-state branch (create orphan if missing)
@@ -79,7 +79,7 @@ jobs:
           SYNC_OVERLAP_MS: '300000'
         run: |
           MODE=""
-          if [[ "${{ github.event.schedule }}" == "30 2 * * 0" || "${{ inputs.reconcile }}" == "true" ]]; then
+          if [[ "${{ github.event.schedule }}" == "15 2 * * 0" || "${{ inputs.reconcile }}" == "true" ]]; then
             MODE="--reconcile"
           fi
           node app/scripts/publish_cdn.mjs $MODE

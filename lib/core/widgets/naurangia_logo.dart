@@ -2,6 +2,47 @@ import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 
+/// Official Naurangia Bazaar raster brand logo backed by
+/// `assets/images/app_logo.png`, with crisp vector fallback.
+class NaurangiaAppLogo extends StatelessWidget {
+  const NaurangiaAppLogo({
+    super.key,
+    this.size = 44,
+    this.borderRadius = 12,
+    this.fit = BoxFit.contain,
+    this.backgroundColor = Colors.white,
+  });
+
+  final double size;
+  final double borderRadius;
+  final BoxFit fit;
+  final Color backgroundColor;
+
+  static const String assetPath = 'assets/images/app_logo.png';
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        assetPath,
+        width: size,
+        height: size,
+        fit: fit,
+        errorBuilder: (_, _, _) => Center(
+          child: NaurangiaBagIcon(size: size * 0.78),
+        ),
+      ),
+    );
+  }
+}
+
 /// Custom-painted Naurangia Bazaar shopping bag icon with bold italic 'N'
 /// and green curved swoosh, matching the reference brand mark.
 class NaurangiaBagIcon extends StatelessWidget {
@@ -175,8 +216,11 @@ class NaurangiaHeaderLogo extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              NaurangiaBagIcon(size: iconSize),
-              SizedBox(width: compact ? 5 : 7),
+              NaurangiaAppLogo(
+                size: iconSize,
+                borderRadius: compact ? 8 : 10,
+              ),
+              SizedBox(width: compact ? 6 : 8),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
