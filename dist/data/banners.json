@@ -1,3 +1,46 @@
 {
-  "banners": []
+  "banners": [
+    {
+      "bannerId": "8A85pfn5T7DxlQQB5Eu1",
+      "title": "Ab Aap Ka Bazaar, App Ke Mobile Me",
+      "titleHi": "अब आपका अपना बाजार, आपके मोबाइल में",
+      "subtitle": "Aap Ka Bazaar",
+      "subtitleHi": "",
+      "badgeText": "Happy New Year",
+      "imageUrl": "/images/full/banner_8A85pfn5T7DxlQQB5Eu1_0.jpg",
+      "thumbUrl": "/images/thumb/banner_8A85pfn5T7DxlQQB5Eu1_0.jpg",
+      "photoMediaId": "banner_8A85pfn5T7DxlQQB5Eu1_0",
+      "placement": "home_hero",
+      "targetType": "none",
+      "targetId": "",
+      "targetLabel": "",
+      "areaId": "",
+      "sortOrder": 0,
+      "isActive": true,
+      "startDate": null,
+      "endDate": null,
+      "updatedAt": "2026-12-30T17:00:46.158Z"
+    },
+    {
+      "bannerId": "Ugf1ZjTfDgejECYJ9cOT",
+      "title": "Coming soon",
+      "titleHi": "जल्द आ रहा है",
+      "subtitle": "आपका आप बाजार",
+      "subtitleHi": "",
+      "badgeText": "Happy New Year",
+      "imageUrl": "/images/full/banner_Ugf1ZjTfDgejECYJ9cOT_0.jpg",
+      "thumbUrl": "/images/thumb/banner_Ugf1ZjTfDgejECYJ9cOT_0.jpg",
+      "photoMediaId": "banner_Ugf1ZjTfDgejECYJ9cOT_0",
+      "placement": "home_hero",
+      "targetType": "none",
+      "targetId": "",
+      "targetLabel": "",
+      "areaId": "",
+      "sortOrder": 0,
+      "isActive": true,
+      "startDate": null,
+      "endDate": null,
+      "updatedAt": "2026-12-30T16:54:29.296Z"
+    }
+  ]
 }

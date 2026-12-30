@@ -330,10 +330,10 @@
       "isOpen": true,
       "ratingAvg": 0,
       "ratingCount": 0,
-      "photoUrl": "/images/full/shop_0FkishpcsLWVy7NnP0No_logo.jpg",
-      "thumbUrl": "/images/thumb/shop_0FkishpcsLWVy7NnP0No_logo.jpg",
+      "photoUrl": "",
+      "thumbUrl": "",
       "posterUrl": "",
-      "photoMediaId": "shop_0FkishpcsLWVy7NnP0No_logo",
+      "photoMediaId": null,
       "posterMediaId": null,
       "updatedAt": "2026-12-29T04:21:56.419Z"
     },

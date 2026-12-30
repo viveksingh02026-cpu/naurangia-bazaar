@@ -1,12 +1,12 @@
 {
-  "version": "efdb4c907503",
-  "contentHash": "efdb4c90750396362ddc1cd28aaff462bcfe10ee1ddc54b0b5c044db33047d02",
-  "publishedAt": "2026-12-30T14:32:22.112Z",
+  "version": "d9cccb42bb18",
+  "contentHash": "d9cccb42bb18daf08a0f383ba492f90a792cf96bccc08d9c56c46d6037737886",
+  "publishedAt": "2026-12-30T17:52:30.224Z",
   "areasCount": 6,
   "categoriesCount": 8,
   "shopsCount": 33,
-  "productsCount": 1,
-  "bannersCount": 0,
+  "productsCount": 16,
+  "bannersCount": 2,
   "feedCount": 0,
   "hasSpotlight": false
 }
