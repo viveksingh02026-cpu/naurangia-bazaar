@@ -1,4 +1,29 @@
 {
   "areaId": "baluaar",
-  "shops": []
+  "shops": [
+    {
+      "shopId": "QluIku2WZUS7ykChEQNj",
+      "areaId": "baluaar",
+      "areaName": "BALUAAR",
+      "categoryId": "918iAdmykMTR2fyrYpwh",
+      "categoryName": "Kirana & General Store",
+      "name": "Sachin DJ Light And tent House",
+      "nameHi": "",
+      "address": "Baluaar, Naurangia, district Kushinagar",
+      "landmark": "",
+      "phone": "7318297155",
+      "whatsapp": "7318297155",
+      "openingHours": "08:00 AM - 09:00 PM",
+      "description": "",
+      "isOpen": true,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "photoUrl": "/images/full/shop_QluIku2WZUS7ykChEQNj_logo.jpg",
+      "thumbUrl": "/images/thumb/shop_QluIku2WZUS7ykChEQNj_logo.jpg",
+      "posterUrl": "/images/full/shop_QluIku2WZUS7ykChEQNj_poster.jpg",
+      "photoMediaId": "shop_QluIku2WZUS7ykChEQNj_logo",
+      "posterMediaId": "shop_QluIku2WZUS7ykChEQNj_poster",
+      "updatedAt": "2026-12-30T03:54:28.943Z"
+    }
+  ]
 }
