@@ -23,17 +23,6 @@
       "customNotice": ""
     },
     {
-      "areaId": "baluar",
-      "nameEn": "Baluar",
-      "nameHi": "बलुआर",
-      "pinCode": "",
-      "sortOrder": 1,
-      "bannerEnabled": true,
-      "deliveryEnabled": true,
-      "ordersEnabled": true,
-      "customNotice": ""
-    },
-    {
       "areaId": "kotwa",
       "nameEn": "KOTWA",
       "nameHi": "KOTWA",
