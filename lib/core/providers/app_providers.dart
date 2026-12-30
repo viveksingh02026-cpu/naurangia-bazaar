@@ -258,7 +258,9 @@ final uiControlsProvider = FutureProvider<UiControlsConfig>((ref) async {
 });
 
 final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) async* {
-  if (ref.watch(useCdnCatalogProvider)) {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
     await cdn.syncWithManifest();
     final res = await cdn.fetchAreas();
@@ -269,7 +271,9 @@ final activeAreasProvider = StreamProvider<List<MarketArea>>((ref) async* {
 });
 
 final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) async* {
-  if (ref.watch(useCdnCatalogProvider)) {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
     await cdn.syncWithManifest();
     final res = await cdn.fetchBanners();
@@ -283,7 +287,9 @@ final activeBannersProvider = StreamProvider<List<AdBanner>>((ref) async* {
 });
 
 final publicShopsProvider = StreamProvider<List<Shop>>((ref) async* {
-  if (ref.watch(useCdnCatalogProvider)) {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
     await cdn.syncWithManifest();
     final selectedAreaId = ref.watch(selectedAreaIdProvider).trim();
@@ -308,7 +314,9 @@ final publicShopsByIdProvider = Provider<Map<String, Shop>>((ref) {
 });
 
 final activeCategoriesProvider = StreamProvider<List<MarketCategory>>((ref) async* {
-  if (ref.watch(useCdnCatalogProvider)) {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
     await cdn.syncWithManifest();
     final catRes = await cdn.fetchCategories();
@@ -358,7 +366,9 @@ final activeCategoriesProvider = StreamProvider<List<MarketCategory>>((ref) asyn
 });
 
 final publicProductsProvider = StreamProvider<List<Product>>((ref) async* {
-  if (ref.watch(useCdnCatalogProvider)) {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final useCdn = ref.watch(useCdnCatalogProvider) && !(user != null && user.isAdmin);
+  if (useCdn) {
     final cdn = ref.watch(cdnCatalogRepositoryProvider);
     final shops = await ref.watch(publicShopsProvider.future);
     if (shops.isEmpty) {

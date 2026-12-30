@@ -226,6 +226,7 @@ export function serializePublicBanner(docId, data = {}, knownMediaIds = null) {
     imageUrl: photoMediaId ? `/images/full/${photoMediaId}.jpg` : imageUrl,
     thumbUrl: photoMediaId ? `/images/thumb/${photoMediaId}.jpg` : imageUrl,
     photoMediaId,
+    placement: String(data.placement || 'home_hero').trim(),
     targetType: String(data.targetType || 'none').trim(),
     targetId: String(data.targetId || '').trim(),
     targetLabel: String(data.targetLabel || '').trim(),

@@ -21,7 +21,8 @@ rules_version = '2';
 //     approvalNote, isFeatured, orderCount, createdAt, updatedAt
 // - categories/{categoryId}: categoryId, nameEn, nameHi, iconKey, imageUrl, bgColorHex, sortOrder, isActive, createdAt, updatedAt
 // - banners/{bannerId}: bannerId, title, titleHi, subtitle, subtitleHi, badgeText, imageUrl, targetType,
-//     targetId, targetLabel, areaId, sortOrder, isActive, startDate, endDate, createdAt, updatedAt
+//     targetId, targetLabel, areaId, placement ('home_hero' | 'home_promo' | 'tutorials_top', optional),
+//     sortOrder, isActive, startDate, endDate, createdAt, updatedAt
 // - orders/{orderId}: orderId, customerUid, customerName, customerPhone, shopId, shopName, deliveryAreaId,
 //     deliveryAreaName, deliveryAddress, deliveryNote, items (<= 2; client checkout splits >2-item shop baskets), subtotalAmount, totalSavings, deliveryFee,
 //     totalAmount, status, paymentMethod, paymentStatus, upiTransactionRef, estimatedDeliveryMinutes,
@@ -673,7 +674,7 @@ service cloud.firestore {
       return data.keys().hasAll(['bannerId', 'title', 'targetType', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
           'bannerId', 'title', 'titleHi', 'subtitle', 'subtitleHi', 'badgeText',
-          'imageUrl', 'targetType', 'targetId', 'targetLabel', 'areaId', 'sortOrder',
+          'imageUrl', 'targetType', 'targetId', 'targetLabel', 'areaId', 'placement', 'sortOrder',
           'isActive', 'startDate', 'endDate', 'createdAt', 'updatedAt'
         ])
         && data.bannerId == bannerId
@@ -687,6 +688,7 @@ service cloud.firestore {
         && (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128))
         && (!('targetLabel' in data) || (data.targetLabel is string && data.targetLabel.size() <= 80))
         && (!('areaId' in data) || (data.areaId is string && data.areaId.size() <= 64))
+        && (!('placement' in data) || data.placement in ['home_hero', 'home_promo', 'tutorials_top'])
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
         && data.isActive is bool
         && (!('startDate' in data) || data.startDate == null || (data.startDate is string && data.startDate.size() <= 40))

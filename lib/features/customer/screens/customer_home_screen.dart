@@ -11,7 +11,6 @@ import 'package:naurangia_bazaar/core/utils/price_comparison.dart';
 import 'package:naurangia_bazaar/core/widgets/access_gates.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
-import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/community_discovery_widgets.dart';
@@ -178,7 +177,6 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
     final useCdnCatalog = ref.watch(useCdnCatalogProvider);
-    final profile = ref.watch(currentUserProfileProvider).value;
     final settings = ref.watch(publicSettingsProvider).value;
     final areasAsync = ref.watch(activeAreasProvider);
     final areas = areasAsync.value ?? const <MarketArea>[];
@@ -195,6 +193,12 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
             b.areaId == 'all' ||
             selectedAreaId == 'all' ||
             b.areaId == selectedAreaId)
+        .toList(growable: false);
+    final heroBanners = banners
+        .where((b) => b.placement == BannerPlacement.homeHero)
+        .toList(growable: false);
+    final promoBanners = banners
+        .where((b) => b.placement == BannerPlacement.homePromo)
         .toList(growable: false);
     final needsAreaSelection =
         useCdnCatalog && (selectedAreaId.isEmpty || selectedAreaId == 'all');
@@ -283,14 +287,8 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
     }
 
     final noticeText = settings?.localizedNotice(strings.languageCode) ?? '';
-    final showHeroSlide = controls.isFeatureEnabled(
-      'customer.hero_banner',
-      areaId: selectedAreaId,
-    );
-    final totalBannerSlides = (showHeroSlide ? 1 : 0) + banners.length;
-    final visibleDotCount = totalBannerSlides == 0
-        ? 0
-        : (showHeroSlide && banners.isEmpty ? 5 : totalBannerSlides);
+    final totalBannerSlides = heroBanners.length;
+    final visibleDotCount = totalBannerSlides;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -425,14 +423,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                           onPageChanged: (i) =>
                               setState(() => _bannerIndex = i),
                           itemBuilder: (context, idx) {
-                            if (showHeroSlide && idx == 0) {
-                              return _HeroPromoBannerSlide(
-                                strings: strings,
-                                onShopNow: () => context.go('/shops'),
-                              );
-                            }
-                            final bannerIdx = showHeroSlide ? idx - 1 : idx;
-                            final banner = banners[bannerIdx];
+                            final banner = heroBanners[idx];
                             return _FirestorePromoBannerSlide(
                               banner: banner,
                               strings: strings,
@@ -636,24 +627,28 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               ),
           ],
 
-          // 6. Special Offer Promotional Banner
-          if (controls.isFeatureEnabled(
-            'customer.seller_upgrade_banner',
-            areaId: selectedAreaId,
-          )) ...[
+          // 6. Mid-Page Promotional Banner (100% Super Admin controlled via home_promo placement)
+          if ((selectedArea?.bannerEnabled ?? true) &&
+              promoBanners.isNotEmpty &&
+              controls.isFeatureEnabled(
+                'customer.banners',
+                areaId: selectedAreaId,
+              )) ...[
             const SizedBox(height: 12),
-            _SpecialOfferBanner(
-              strings: strings,
-              customTitle: controls.customer.sellerUpgradeBannerTitle,
-              customSubtitle: controls.customer.sellerUpgradeBannerSubtitle,
-              onJoinNow: () {
-                if (profile != null && profile.isVerifiedSeller) {
-                  context.go('/seller');
-                } else {
-                  context.go('/login');
-                }
-              },
-            ),
+            for (var i = 0; i < promoBanners.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              SizedBox(
+                height: 132,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: _FirestorePromoBannerSlide(
+                    banner: promoBanners[i],
+                    strings: strings,
+                    onTap: () => _handleBannerTap(promoBanners[i]),
+                  ),
+                ),
+              ),
+            ],
           ],
 
           // 7. Existing dynamic sections preserved below the fold
@@ -907,242 +902,6 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               label: const Text('Download Naurangia Bazaar Android App'),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroPromoBannerSlide extends StatelessWidget {
-  const _HeroPromoBannerSlide({
-    required this.strings,
-    required this.onShopNow,
-  });
-
-  final AppStrings strings;
-  final VoidCallback onShopNow;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onShopNow,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // 1344x756 background with locked phone-screen logo overlay
-          Positioned.fill(
-            child: FittedBox(
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-              child: SizedBox(
-                width: 1344,
-                height: 756,
-                child: Stack(
-                  children: [
-                    Image.asset(
-                      'assets/images/hero_banner_bg.jpg',
-                      width: 1344,
-                      height: 756,
-                      fit: BoxFit.cover,
-                    ),
-                    // Naurangia Bazaar branding locked onto the phone screen
-                    Positioned(
-                      left: 716,
-                      top: 238,
-                      width: 215,
-                      height: 225,
-                      child: Transform.rotate(
-                        angle: -0.265,
-                        child: const Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            NaurangiaBagIcon(size: 86),
-                            SizedBox(height: 6),
-                            Text(
-                              'Naurangia',
-                              style: TextStyle(
-                                fontSize: 29,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
-                                height: 0.98,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            Text(
-                              'Bazaar',
-                              style: TextStyle(
-                                fontSize: 29,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.secondary,
-                                height: 1.02,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Smooth left purple gradient so left typography stays high-contrast
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color(0xFF420898),
-                  Color(0xEB5710C2),
-                  Color(0x995B10B5),
-                  Color(0x005B10B5),
-                ],
-                stops: [0.0, 0.36, 0.52, 0.68],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
-            ),
-          ),
-
-          // Top-right tilted Hindi badge
-          Positioned(
-            top: 12,
-            right: 8,
-            child: Transform.rotate(
-              angle: -0.14,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF540CA8), Color(0xFF7B2AE8)],
-                  ),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.45),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Text(
-                  'स्थानीय बाज़ार\nअब डिजिटल !',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    height: 1.12,
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Left hero text & lime CTA
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 13, 140, 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    color: AppColors.lime,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    strings.localShoppingApp,
-                    style: const TextStyle(
-                      color: Color(0xFF111827),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  strings.brandTitleFirst,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    height: 0.98,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                Text(
-                  strings.brandTitleSecond,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: AppColors.lime,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    height: 1.02,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  strings.heroBannerSubtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.96),
-                    fontSize: 11.2,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  height: 30,
-                  padding: const EdgeInsets.fromLTRB(13, 0, 4, 0),
-                  decoration: BoxDecoration(
-                    color: AppColors.lime,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        strings.shopNow,
-                        style: const TextStyle(
-                          color: Color(0xFF111827),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 22,
-                        height: 22,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: Color(0xFF111827),
-                          size: 13.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -1769,241 +1528,6 @@ class _ReferenceTrendingProductCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SpecialOfferBanner extends StatelessWidget {
-  const _SpecialOfferBanner({
-    required this.strings,
-    required this.onJoinNow,
-    this.customTitle = '',
-    this.customSubtitle = '',
-  });
-
-  final AppStrings strings;
-  final VoidCallback onJoinNow;
-  final String customTitle;
-  final String customSubtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 124,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: AppShadows.soft,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onJoinNow,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Deep purple base
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF390691), Color(0xFF6314D0)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
-                ),
-
-                // Right-aligned 3D shopfront illustration
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: 245,
-                  child: ClipRect(
-                    child: FittedBox(
-                      fit: BoxFit.cover,
-                      alignment: Alignment.centerRight,
-                      child: Image.asset(
-                        'assets/images/special_offer_bg.jpg',
-                        width: 1344,
-                        height: 756,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Smooth left-to-right purple blend over shopfront left edge
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFF3A0693),
-                        Color(0xF54E0CB8),
-                        Color(0x885810C6),
-                        Color(0x005810C6),
-                      ],
-                      stops: [0.0, 0.44, 0.58, 0.72],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
-                ),
-
-                // Right overlapping "Save 20%" purple badge
-                Positioned(
-                  right: 8,
-                  bottom: 10,
-                  child: Transform.rotate(
-                    angle: -0.06,
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF7B2AE8), Color(0xFF540CA8)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.28),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            strings.isHindi ? 'बचत' : 'Save',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              height: 1.0,
-                            ),
-                          ),
-                          const Text(
-                            '20%',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w900,
-                              height: 1.05,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Left text & Join Now CTA
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 11, 130, 11),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.lime,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          strings.specialOfferLabel,
-                          style: const TextStyle(
-                            color: Color(0xFF111827),
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            height: 1.1,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        customTitle.trim().isNotEmpty
-                            ? customTitle.trim()
-                            : strings.upgradeYourShop,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.2,
-                          height: 1.05,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        customSubtitle.trim().isNotEmpty
-                            ? customSubtitle.trim()
-                            : strings.growYourBusiness,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontSize: 10.2,
-                          fontWeight: FontWeight.w500,
-                          height: 1.15,
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        height: 29,
-                        padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
-                        decoration: BoxDecoration(
-                          color: AppColors.lime,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              strings.joinNow,
-                              style: const TextStyle(
-                                color: Color(0xFF111827),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Container(
-                              width: 21,
-                              height: 21,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_forward_rounded,
-                                color: Color(0xFF111827),
-                                size: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

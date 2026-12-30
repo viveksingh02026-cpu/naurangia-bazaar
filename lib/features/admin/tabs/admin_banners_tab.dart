@@ -11,8 +11,15 @@ import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image_picker_field.dart';
 import 'package:naurangia_bazaar/features/admin/admin_providers.dart';
 
-class AdminBannersTab extends ConsumerWidget {
+class AdminBannersTab extends ConsumerStatefulWidget {
   const AdminBannersTab({super.key});
+
+  @override
+  ConsumerState<AdminBannersTab> createState() => _AdminBannersTabState();
+}
+
+class _AdminBannersTabState extends ConsumerState<AdminBannersTab> {
+  BannerPlacement? _placementFilter;
 
   Future<void> _openBannerDialog(
     BuildContext context,
@@ -35,6 +42,9 @@ class AdminBannersTab extends ConsumerWidget {
     final sortCtrl =
         TextEditingController(text: (existing?.sortOrder ?? 1).toString());
 
+    var placement = existing?.placement ??
+        _placementFilter ??
+        BannerPlacement.homeHero;
     var targetType = existing?.targetType ?? BannerTargetType.none;
     final actor = ref.read(currentUserProfileProvider).value;
     final availableAreas =
@@ -62,6 +72,24 @@ class AdminBannersTab extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    DropdownButtonFormField<BannerPlacement>(
+                      initialValue: placement,
+                      decoration: const InputDecoration(
+                        labelText: 'Banner Placement *',
+                      ),
+                      items: BannerPlacement.values
+                          .map(
+                            (p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(p.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => placement = v);
+                      },
+                    ),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: titleCtrl,
                       decoration: const InputDecoration(labelText: 'Banner Title *'),
@@ -285,6 +313,7 @@ class AdminBannersTab extends ConsumerWidget {
                                   subtitleHi: subHiCtrl.text.trim(),
                                   badgeText: badgeCtrl.text.trim(),
                                   imageUrl: imageCtrl.text.trim(),
+                                  placement: placement,
                                   targetType: targetType,
                                   targetId: targetIdCtrl.text.trim(),
                                   areaId: areaId,
@@ -318,7 +347,7 @@ class AdminBannersTab extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final adminUid = ref.watch(currentUserProfileProvider).value?.uid ?? '';
     final bannersAsync = ref.watch(adminBannersProvider);
 
@@ -326,19 +355,51 @@ class AdminBannersTab extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: Text(
-                  'Offers & Promotional Banners',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Offers & Promotional Banners',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => _openBannerDialog(context, ref, adminUid),
+                    icon: const Icon(Icons.add_photo_alternate_rounded),
+                    label: const Text('Upload Banner'),
+                  ),
+                ],
               ),
-              FilledButton.icon(
-                onPressed: () => _openBannerDialog(context, ref, adminUid),
-                icon: const Icon(Icons.add_photo_alternate_rounded),
-                label: const Text('Upload Banner'),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('All Placements'),
+                        selected: _placementFilter == null,
+                        onSelected: (_) =>
+                            setState(() => _placementFilter = null),
+                      ),
+                    ),
+                    for (final p in BannerPlacement.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(p.label),
+                          selected: _placementFilter == p,
+                          onSelected: (_) =>
+                              setState(() => _placementFilter = p),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -347,13 +408,18 @@ class AdminBannersTab extends ConsumerWidget {
           child: bannersAsync.when(
             loading: () => const AppLoadingState(),
             error: (e, _) => AppErrorState(message: '$e'),
-            data: (banners) {
+            data: (allBanners) {
+              final banners = _placementFilter == null
+                  ? allBanners
+                  : allBanners
+                      .where((b) => b.placement == _placementFilter)
+                      .toList();
               if (banners.isEmpty) {
                 return const AppEmptyState(
                   icon: Icons.view_carousel_outlined,
                   title: 'No advertisement banners uploaded yet',
                   subtitle:
-                      'Upload festive offers or store spotlights for the Customer Home slider.',
+                      'Upload banners for Home Hero Slider, Home Mid-Page Promo, or How to Use App.',
                 );
               }
               return ListView.separated(
@@ -363,7 +429,7 @@ class AdminBannersTab extends ConsumerWidget {
                 itemBuilder: (context, idx) {
                   final b = banners[idx];
                   final subtitleText =
-                      'Target: ${b.targetType.value}${b.targetId.isNotEmpty ? " (${b.targetId})" : ""}${b.endDate != null ? " • Ends ${DateFormat('dd MMM').format(b.endDate!)}" : ""} • ${b.isActive ? 'Live' : 'Hidden'}';
+                      '${b.placement.label} • Target: ${b.targetType.value}${b.targetId.isNotEmpty ? " (${b.targetId})" : ""}${b.endDate != null ? " • Ends ${DateFormat('dd MMM').format(b.endDate!)}" : ""} • ${b.isActive ? 'Live' : 'Hidden'}';
                   return Card(
                     child: Padding(
                       padding: const EdgeInsets.all(12),

@@ -345,6 +345,7 @@ class CdnBannerSummary {
     this.badgeText = '',
     this.imageUrl = '',
     this.thumbUrl = '',
+    this.placement = 'home_hero',
     this.targetType = 'none',
     this.targetId = '',
     this.targetLabel = '',
@@ -364,6 +365,7 @@ class CdnBannerSummary {
   final String badgeText;
   final String imageUrl;
   final String thumbUrl;
+  final String placement;
   final String targetType;
   final String targetId;
   final String targetLabel;
@@ -387,6 +389,7 @@ class CdnBannerSummary {
       badgeText: (map['badgeText'] as String? ?? '').trim(),
       imageUrl: (map['imageUrl'] as String? ?? '').trim(),
       thumbUrl: (map['thumbUrl'] as String? ?? '').trim(),
+      placement: (map['placement'] as String? ?? 'home_hero').trim(),
       targetType: (map['targetType'] as String? ?? 'none').trim(),
       targetId: (map['targetId'] as String? ?? '').trim(),
       targetLabel: (map['targetLabel'] as String? ?? '').trim(),
@@ -411,6 +414,7 @@ class CdnBannerSummary {
       subtitleHi: subtitleHi,
       badgeText: badgeText,
       imageUrl: resolvedImage,
+      placement: BannerPlacement.fromString(placement),
       targetType: BannerTargetType.fromString(targetType),
       targetId: targetId,
       targetLabel: targetLabel,

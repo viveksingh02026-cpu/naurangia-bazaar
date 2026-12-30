@@ -1563,6 +1563,46 @@ class FirestoreShopRepository implements ShopRepository {
       );
     }
   }
+
+  @override
+  Future<void> deleteShop({
+    required String adminUid,
+    required Shop shop,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      batch.delete(_shops.doc(shop.shopId));
+      batch.delete(
+        _shops.doc(shop.shopId).collection('private').doc('verification'),
+      );
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: adminUid,
+          actorRole: UserRole.admin,
+          action: 'shop_delete',
+          entityType: 'shop',
+          entityId: shop.shopId,
+          shopId: shop.shopId,
+          summary: 'Deleted shop ${shop.name}',
+        ).toCreateFirestoreMap(),
+      );
+      await batch.commit();
+      await _mediaSync.softDelete(MediaSyncService.shopLogoMediaId(shop.shopId));
+      await _mediaSync.softDelete(
+        MediaSyncService.shopPosterMediaId(shop.shopId),
+      );
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.delete,
+        'shops/${shop.shopId}',
+        auth: _auth,
+      );
+    }
+  }
 }
 
 class FirestoreCategoryRepository implements CategoryRepository {

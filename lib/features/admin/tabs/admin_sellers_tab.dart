@@ -287,105 +287,174 @@ class _AdminSellersTabState extends ConsumerState<AdminSellersTab> {
     await showDialog<void>(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Create Seller Account'),
-          content: SizedBox(
-            width: 420,
-            child: Form(
-              key: formKey,
+        builder: (ctx, setDialogState) {
+          final maxDialogHeight = MediaQuery.sizeOf(ctx).height * 0.82;
+          return Dialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 420,
+                maxHeight: maxDialogHeight,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedShopId,
-                    decoration: const InputDecoration(labelText: 'Assign Shop *'),
-                    items: shops
-                        .map(
-                          (s) => DropdownMenuItem(
-                            value: s.shopId,
-                            child: Text(s.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => selectedShopId = v);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Shopkeeper Name *',
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 20, 24, 12),
+                    child: Text(
+                      'Create Seller Account',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    validator: (v) =>
-                        (v?.trim().isEmpty ?? true) ? 'Required' : null,
                   ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: phoneCtrl,
-                    decoration: const InputDecoration(labelText: 'Phone *'),
-                    validator: (v) =>
-                        (v?.trim().isEmpty ?? true) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: emailCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Login Email or 10-digit Mobile *',
+                  Flexible(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Form(
+                        key: formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            DropdownButtonFormField<String>(
+                              initialValue: selectedShopId,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Assign Shop *',
+                              ),
+                              items: shops
+                                  .map(
+                                    (s) => DropdownMenuItem(
+                                      value: s.shopId,
+                                      child: Text(
+                                        s.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setDialogState(() => selectedShopId = v);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            TextFormField(
+                              controller: nameCtrl,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Shopkeeper Name *',
+                              ),
+                              validator: (v) =>
+                                  (v?.trim().isEmpty ?? true) ? 'Required' : null,
+                            ),
+                            const SizedBox(height: 10),
+                            TextFormField(
+                              controller: phoneCtrl,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Phone *',
+                              ),
+                              validator: (v) =>
+                                  (v?.trim().isEmpty ?? true) ? 'Required' : null,
+                            ),
+                            const SizedBox(height: 10),
+                            TextFormField(
+                              controller: emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Login Email or 10-digit Mobile *',
+                              ),
+                              validator: (v) =>
+                                  (v?.trim().isEmpty ?? true) ? 'Required' : null,
+                            ),
+                            const SizedBox(height: 10),
+                            TextFormField(
+                              controller: passCtrl,
+                              obscureText: true,
+                              textInputAction: TextInputAction.done,
+                              decoration: const InputDecoration(
+                                labelText: 'Temporary Password (min 6 chars) *',
+                              ),
+                              validator: (v) => (v == null || v.length < 6)
+                                  ? 'Min 6 characters'
+                                  : null,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
+                      ),
                     ),
-                    validator: (v) =>
-                        (v?.trim().isEmpty ?? true) ? 'Required' : null,
                   ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: passCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Temporary Password (min 6 chars) *',
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: saving
+                              ? null
+                              : () => Navigator.of(dialogCtx).pop(),
+                          child: const Text('Cancel'),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  if (!(formKey.currentState?.validate() ??
+                                      false)) {
+                                    return;
+                                  }
+                                  setDialogState(() => saving = true);
+                                  try {
+                                    await ref
+                                        .read(authRepositoryProvider)
+                                        .createSellerAccount(
+                                          adminUid: adminUid,
+                                          email: emailCtrl.text.trim(),
+                                          password: passCtrl.text,
+                                          displayName: nameCtrl.text.trim(),
+                                          phone: phoneCtrl.text.trim(),
+                                          shopId: selectedShopId,
+                                        );
+                                    if (dialogCtx.mounted) {
+                                      Navigator.of(dialogCtx).pop();
+                                    }
+                                  } on AuthActionException catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(content: Text(e.message)),
+                                      );
+                                    }
+                                  } finally {
+                                    if (ctx.mounted) {
+                                      setDialogState(() => saving = false);
+                                    }
+                                  }
+                                },
+                          child: Text(saving ? 'Creating...' : 'Create Seller'),
+                        ),
+                      ],
                     ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Min 6 characters'
-                        : null,
                   ),
                 ],
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.of(dialogCtx).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      if (!(formKey.currentState?.validate() ?? false)) return;
-                      setDialogState(() => saving = true);
-                      try {
-                        await ref.read(authRepositoryProvider).createSellerAccount(
-                              adminUid: adminUid,
-                              email: emailCtrl.text.trim(),
-                              password: passCtrl.text,
-                              displayName: nameCtrl.text.trim(),
-                              phone: phoneCtrl.text.trim(),
-                              shopId: selectedShopId,
-                            );
-                        if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-                      } on AuthActionException catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.message)),
-                          );
-                        }
-                      } finally {
-                        if (ctx.mounted) setDialogState(() => saving = false);
-                      }
-                    },
-              child: Text(saving ? 'Creating...' : 'Create Seller'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
     nameCtrl.dispose();
@@ -791,6 +860,72 @@ class _AdminSellersTabState extends ConsumerState<AdminSellersTab> {
                                 ),
                                 icon: const Icon(Icons.edit_outlined, size: 17),
                                 label: const Text('Edit Shop'),
+                              ),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.red,
+                                ),
+                                onPressed: () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: const Text('Delete Shop?'),
+                                      content: Text(
+                                        'Permanently delete "${shop.name}" from Firestore? This cannot be undone.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        FilledButton(
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: AppColors.red,
+                                          ),
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(true),
+                                          child: const Text('Delete Shop'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed != true) return;
+                                  try {
+                                    await ref
+                                        .read(shopRepositoryProvider)
+                                        .deleteShop(
+                                          adminUid: adminUid,
+                                          shop: shop,
+                                        );
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Deleted shop "${shop.name}".',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          backgroundColor: AppColors.red,
+                                          content: Text('Delete failed: $e'),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 17,
+                                  color: AppColors.red,
+                                ),
+                                label: const Text('Delete'),
                               ),
                             ],
                           ),

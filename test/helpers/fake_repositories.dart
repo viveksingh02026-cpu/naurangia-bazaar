@@ -547,6 +547,15 @@ class FakeShopRepository implements ShopRepository {
       _emit();
     }
   }
+
+  @override
+  Future<void> deleteShop({
+    required String adminUid,
+    required Shop shop,
+  }) async {
+    _shops.removeWhere((s) => s.shopId == shop.shopId);
+    _emit();
+  }
 }
 
 class FakeCategoryRepository implements CategoryRepository {

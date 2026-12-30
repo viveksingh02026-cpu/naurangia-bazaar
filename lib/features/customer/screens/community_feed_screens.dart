@@ -280,68 +280,157 @@ class CustomerTutorialsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
     final videosAsync = ref.watch(howToUseVideosProvider);
+    final selectedAreaId = ref.watch(selectedAreaIdProvider);
+    final allBanners =
+        ref.watch(activeBannersProvider).value ?? const <AdBanner>[];
+    final topBanners = allBanners
+        .where((b) =>
+            b.placement == BannerPlacement.tutorialsTop &&
+            (b.areaId.isEmpty ||
+                b.areaId == 'all' ||
+                selectedAreaId == 'all' ||
+                b.areaId == selectedAreaId))
+        .toList(growable: false);
 
     return Center(
       child: ConstrainedBox(
         constraints:
             const BoxConstraints(maxWidth: AppBreakpoints.maxContentWidth),
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(howToUseVideosProvider),
+          onRefresh: () async {
+            ref.invalidate(howToUseVideosProvider);
+            ref.invalidate(activeBannersProvider);
+          },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 92),
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6415BD), Color(0xFF3E0B7A)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+              for (final banner in topBanners) ...[
+                InkWell(
                   borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.ondemand_video_rounded,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  onTap: () {
+                    switch (banner.targetType) {
+                      case BannerTargetType.category:
+                        context.go(banner.targetId.isNotEmpty
+                            ? '/categories?id=${Uri.encodeQueryComponent(banner.targetId)}'
+                            : '/categories');
+                      case BannerTargetType.shop:
+                        if (banner.targetId.isNotEmpty) {
+                          context.push('/shops/${banner.targetId}');
+                        } else {
+                          context.go('/shops');
+                        }
+                      case BannerTargetType.search:
+                        final q = banner.targetId.isNotEmpty
+                            ? banner.targetId
+                            : banner.title;
+                        context.go('/search?q=${Uri.encodeQueryComponent(q)}');
+                      case BannerTargetType.none:
+                        break;
+                    }
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox(
+                      height: 150,
+                      width: double.infinity,
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          Text(
-                            strings.howToUseApp,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                          if (banner.imageUrl.trim().isNotEmpty)
+                            BazaarImage(
+                              imageUrl: banner.imageUrl,
+                              borderRadius: 0,
+                              fit: BoxFit.cover,
+                              fallbackIcon: Icons.ondemand_video_rounded,
+                            )
+                          else
+                            Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Color(0xFF6415BD),
+                                    Color(0xFF3E0B7A),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            strings.howToUseSubtitle,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
+                          Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  const Color(0xFF3E0888)
+                                      .withValues(alpha: 0.88),
+                                  const Color(0xFF3E0888)
+                                      .withValues(alpha: 0.25),
+                                ],
+                                begin: Alignment.bottomLeft,
+                                end: Alignment.topRight,
+                              ),
+                            ),
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (banner.badgeText.trim().isNotEmpty) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.lime,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      banner.badgeText,
+                                      style: const TextStyle(
+                                        color: Color(0xFF111827),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                ],
+                                Text(
+                                  banner.localizedTitle(strings.languageCode),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                if (banner
+                                    .localizedSubtitle(strings.languageCode)
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    banner.localizedSubtitle(
+                                      strings.languageCode,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+              ],
               videosAsync.when(
                 loading: () => AppLoadingState(message: strings.loading),
                 error: (err, _) => AppEmptyState(

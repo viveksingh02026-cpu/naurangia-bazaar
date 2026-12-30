@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +13,7 @@ import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
 import 'package:naurangia_bazaar/core/widgets/system_lock_view.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 
-class CustomerShell extends ConsumerWidget {
+class CustomerShell extends ConsumerStatefulWidget {
   const CustomerShell({
     super.key,
     required this.currentPath,
@@ -21,6 +22,17 @@ class CustomerShell extends ConsumerWidget {
 
   final String currentPath;
   final Widget child;
+
+  @override
+  ConsumerState<CustomerShell> createState() => _CustomerShellState();
+}
+
+class _CustomerShellState extends ConsumerState<CustomerShell> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  DateTime? _lastBackPressAt;
+
+  String get currentPath => widget.currentPath;
+  Widget get child => widget.child;
 
   int _selectedIndexForPath(String path) {
     if (path.startsWith('/categories')) return 1;
@@ -31,8 +43,43 @@ class CustomerShell extends ConsumerWidget {
     return 0;
   }
 
+  void _handleBackPress(BuildContext context, AppStrings strings) {
+    final scaffoldState = _scaffoldKey.currentState;
+    if (scaffoldState != null && scaffoldState.isDrawerOpen) {
+      scaffoldState.closeDrawer();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (currentPath != '/') {
+      context.go('/');
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBackPressAt == null ||
+        now.difference(_lastBackPressAt!) > const Duration(seconds: 2)) {
+      _lastBackPressAt = now;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(
+              strings.isHindi
+                  ? 'बाहर निकलने के लिए फिर से Back दबाएं'
+                  : 'Press back again to exit',
+            ),
+          ),
+        );
+      return;
+    }
+    SystemNavigator.pop();
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
     final profile = ref.watch(currentUserProfileProvider).value;
     final settings = ref.watch(publicSettingsProvider).value;
@@ -127,7 +174,14 @@ class CustomerShell extends ConsumerWidget {
       ],
     );
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackPress(context, strings);
+      },
+      child: Scaffold(
+      key: _scaffoldKey,
       backgroundColor: AppColors.canvas,
       drawer: _CustomerMenuDrawer(
         strings: strings,
@@ -289,6 +343,7 @@ class CustomerShell extends ConsumerWidget {
               strings: strings,
               onTap: (idx) => context.go(routes[idx]),
             ),
+      ),
     );
   }
 }

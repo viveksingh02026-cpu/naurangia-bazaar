@@ -951,6 +951,34 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
         updatedAt: serverTimestamp(),
       }),
     );
+
+    // Banner optional placement field validation: valid enum values succeed, invalid rejected.
+    for (const placement of ['home_hero', 'home_promo', 'tutorials_top']) {
+      await assertSucceeds(
+        setDoc(doc(admDb, `banners/banner-${placement}`), {
+          bannerId: `banner-${placement}`,
+          title: `Banner ${placement}`,
+          targetType: 'none',
+          placement,
+          sortOrder: 1,
+          isActive: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }),
+      );
+    }
+    await assertFails(
+      setDoc(doc(admDb, 'banners/banner-bad-placement'), {
+        bannerId: 'banner-bad-placement',
+        title: 'Bad Placement Banner',
+        targetType: 'none',
+        placement: 'invalid_slot',
+        sortOrder: 1,
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
   });
 
   test('Pending seller onboarding binds user, pending shop, private verification docs, and blocks cross-shop hijacking', async () => {

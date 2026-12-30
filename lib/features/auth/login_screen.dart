@@ -488,20 +488,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
-    final areas = ref.watch(activeAreasProvider).value ??
-        AppConfig.defaultAreas
-            .asMap()
-            .entries
-            .map(
-              (e) => MarketArea(
-                areaId: e.value.id,
-                nameEn: e.value.en,
-                nameHi: e.value.hi,
-                deliveryMinutes: e.value.eta,
-                sortOrder: e.key,
-              ),
-            )
-            .toList();
+    final areas =
+        ref.watch(activeAreasProvider).value ?? const <MarketArea>[];
     final categories =
         ref.watch(activeCategoriesProvider).value ?? const <MarketCategory>[];
     final effectiveAreaId =

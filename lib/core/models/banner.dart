@@ -25,6 +25,40 @@ enum BannerTargetType {
   }
 }
 
+enum BannerPlacement {
+  homeHero('home_hero'),
+  homePromo('home_promo'),
+  tutorialsTop('tutorials_top');
+
+  const BannerPlacement(this.value);
+  final String value;
+
+  String get label {
+    switch (this) {
+      case BannerPlacement.homeHero:
+        return 'Home Top Hero Slider';
+      case BannerPlacement.homePromo:
+        return 'Home Mid-Page Promo';
+      case BannerPlacement.tutorialsTop:
+        return 'How to Use App Top Banner';
+    }
+  }
+
+  static BannerPlacement fromString(Object? raw) {
+    if (raw is String) {
+      switch (raw.trim().toLowerCase()) {
+        case 'home_promo':
+          return BannerPlacement.homePromo;
+        case 'tutorials_top':
+          return BannerPlacement.tutorialsTop;
+        case 'home_hero':
+          return BannerPlacement.homeHero;
+      }
+    }
+    return BannerPlacement.homeHero;
+  }
+}
+
 class AdBanner {
   const AdBanner({
     required this.bannerId,
@@ -34,6 +68,7 @@ class AdBanner {
     this.subtitleHi = '',
     this.badgeText = '',
     this.imageUrl = '',
+    this.placement = BannerPlacement.homeHero,
     this.targetType = BannerTargetType.none,
     this.targetId = '',
     this.targetLabel = '',
@@ -53,6 +88,7 @@ class AdBanner {
   final String subtitleHi;
   final String badgeText;
   final String imageUrl;
+  final BannerPlacement placement;
   final BannerTargetType targetType;
   final String targetId;
   final String targetLabel;
@@ -93,6 +129,7 @@ class AdBanner {
       subtitleHi: (map['subtitleHi'] as String? ?? '').trim(),
       badgeText: (map['badgeText'] as String? ?? '').trim(),
       imageUrl: (map['imageUrl'] as String? ?? '').trim(),
+      placement: BannerPlacement.fromString(map['placement']),
       targetType: BannerTargetType.fromString(map['targetType']),
       targetId: (map['targetId'] as String? ?? '').trim(),
       targetLabel: (map['targetLabel'] as String? ?? '').trim(),
@@ -122,6 +159,7 @@ class AdBanner {
       'subtitleHi': subtitleHi.trim(),
       'badgeText': badgeText.trim(),
       'imageUrl': imageUrl.trim(),
+      'placement': placement.value,
       'targetType': targetType.value,
       'targetId': targetId.trim(),
       'targetLabel': targetLabel.trim(),
@@ -143,6 +181,7 @@ class AdBanner {
       'subtitleHi': subtitleHi.trim(),
       'badgeText': badgeText.trim(),
       'imageUrl': imageUrl.trim(),
+      'placement': placement.value,
       'targetType': targetType.value,
       'targetId': targetId.trim(),
       'targetLabel': targetLabel.trim(),
@@ -162,6 +201,7 @@ class AdBanner {
     String? subtitleHi,
     String? badgeText,
     String? imageUrl,
+    BannerPlacement? placement,
     BannerTargetType? targetType,
     String? targetId,
     String? targetLabel,
@@ -181,6 +221,7 @@ class AdBanner {
       subtitleHi: subtitleHi ?? this.subtitleHi,
       badgeText: badgeText ?? this.badgeText,
       imageUrl: imageUrl ?? this.imageUrl,
+      placement: placement ?? this.placement,
       targetType: targetType ?? this.targetType,
       targetId: targetId ?? this.targetId,
       targetLabel: targetLabel ?? this.targetLabel,

@@ -44,10 +44,8 @@ class FirestoreAreaRepository implements AreaRepository {
         .where('isActive', isEqualTo: true)
         .orderBy('sortOrder')
         .snapshots()
-        .map((snap) {
-      if (snap.docs.isEmpty) return builtInDefaultAreas;
-      return snap.docs.map(MarketArea.fromDocument).toList();
-    }).handleError((Object err) {
+        .map((snap) => snap.docs.map(MarketArea.fromDocument).toList())
+        .handleError((Object err) {
       FirestoreErrorLogger.logAndRethrow(
         err,
         FirestoreOperationType.list,

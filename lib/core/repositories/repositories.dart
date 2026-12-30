@@ -166,6 +166,11 @@ abstract class ShopRepository {
     required bool storefrontPaused,
     required List<String> disabledActions,
   });
+
+  Future<void> deleteShop({
+    required String adminUid,
+    required Shop shop,
+  });
 }
 
 abstract class CategoryRepository {

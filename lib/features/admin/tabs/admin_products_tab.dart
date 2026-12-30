@@ -311,13 +311,62 @@ class _AdminProductsTabState extends ConsumerState<AdminProductsTab> {
                               ),
                               IconButton(
                                 tooltip: 'Delete Product',
-                                onPressed: () => ref
-                                    .read(productRepositoryProvider)
-                                    .deleteProduct(
-                                      actorUid: adminUid,
-                                      actorRole: UserRole.admin,
-                                      product: p,
+                                onPressed: () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: const Text('Delete Product?'),
+                                      content: Text(
+                                        'Permanently delete "${p.name}" from Firestore?',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        FilledButton(
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: AppColors.red,
+                                          ),
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(true),
+                                          child: const Text('Delete'),
+                                        ),
+                                      ],
                                     ),
+                                  );
+                                  if (confirmed != true) return;
+                                  try {
+                                    await ref
+                                        .read(productRepositoryProvider)
+                                        .deleteProduct(
+                                          actorUid: adminUid,
+                                          actorRole: UserRole.admin,
+                                          product: p,
+                                        );
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Deleted "${p.name}".',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          backgroundColor: AppColors.red,
+                                          content: Text('Delete failed: $e'),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
                                 icon: const Icon(
                                   Icons.delete_outline_rounded,
                                   color: AppColors.red,
