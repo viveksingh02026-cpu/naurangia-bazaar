@@ -14,6 +14,30 @@
       },
       "oauth_client": [
         {
+          "client_id": "492841239770-96b10hjhhf6ca7cgdfei7s8mqm1ej103.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.naurangiabazaar.naurangia_bazaar",
+            "certificate_hash": "6d4ee727db52dc0c20add2015e66b9c67d31ead4"
+          }
+        },
+        {
+          "client_id": "492841239770-gv5bqn5af3qj6esjepmsmfslkisdj9rq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.naurangiabazaar.naurangia_bazaar",
+            "certificate_hash": "dceab43e52882631e53e60a9021d50fe57eb7098"
+          }
+        },
+        {
+          "client_id": "492841239770-hku66eo93682trh6jv03nsmhkp7tcs9q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.naurangiabazaar.naurangia_bazaar",
+            "certificate_hash": "0d9d61397f333fc28507d623917885aec272a82a"
+          }
+        },
+        {
           "client_id": "492841239770-61hf0ie2j4egh4vbga5f6iuq7ft7brrj.apps.googleusercontent.com",
           "client_type": 3
         }

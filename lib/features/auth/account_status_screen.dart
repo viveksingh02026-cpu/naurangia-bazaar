@@ -47,9 +47,21 @@ class AccountStatusScreen extends ConsumerWidget {
     final Color bgTint;
 
     if (profile == null) {
+      final providerEmail = authUser?.providerData
+              .map((p) => (p.email ?? '').trim())
+              .where((e) => e.isNotEmpty)
+              .firstOrNull ??
+          '';
+      final identityLabel = [
+        (authUser?.email ?? '').trim(),
+        providerEmail,
+        (authUser?.phoneNumber ?? '').trim(),
+        (authUser?.displayName ?? '').trim(),
+        (authUser?.uid ?? '').trim(),
+      ].firstWhere((s) => s.isNotEmpty, orElse: () => 'unknown');
       title = strings.isHindi ? 'खाता अभी लिंक नहीं है' : 'Account Not Assigned Yet';
       description =
-          'Your sign-in (${authUser?.email ?? ''}) is not linked to an active profile yet. Customers can register directly on the Login screen.';
+          'Your sign-in ($identityLabel) is not linked to an active profile yet. Customers can sign out and register or sign in again.';
       icon = Icons.person_search_rounded;
       accent = AppColors.primary;
       bgTint = AppColors.primarySoft;

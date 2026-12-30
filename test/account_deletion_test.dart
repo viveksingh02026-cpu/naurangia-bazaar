@@ -5,6 +5,7 @@ import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
+import 'package:naurangia_bazaar/features/auth/account_status_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_account_screen.dart';
 
 import 'helpers/fake_repositories.dart';
@@ -88,5 +89,29 @@ void main() {
       () => adminRepo.deleteOwnAccount(),
       throwsException,
     );
+  });
+
+  testWidgets('AccountStatusScreen avoids empty () when profile and email are missing',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          firebaseAuthStateProvider.overrideWith((ref) => Stream.value(null)),
+          currentUserProfileProvider.overrideWith((ref) => Stream.value(null)),
+          publicSettingsProvider.overrideWith((ref) => Stream.value(null)),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(
+            body: AccountStatusScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Account Not Assigned Yet'), findsOneWidget);
+    expect(find.textContaining('Your sign-in (unknown)'), findsOneWidget);
   });
 }

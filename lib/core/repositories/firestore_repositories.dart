@@ -103,19 +103,71 @@ class FirebaseAuthRepository implements AuthRepository {
     return null;
   }
 
-  Future<AppUser?> _createApprovedCustomerProfileIfAllowed(User user) async {
-    final normalizedEmail = (user.email ?? '').trim().toLowerCase();
-    if (normalizedEmail.isEmpty ||
-        normalizedEmail == AppConfig.superAdminEmail ||
-        normalizedEmail.endsWith('@user.naurangiabazaar.in')) {
+  String? _bestProviderEmail(User user, {String? extraEmail}) {
+    final top = (user.email ?? '').trim().toLowerCase();
+    if (top.isNotEmpty) return top;
+    for (final p in user.providerData) {
+      final pe = (p.email ?? '').trim().toLowerCase();
+      if (pe.isNotEmpty) return pe;
+    }
+    final extra = (extraEmail ?? '').trim().toLowerCase();
+    if (extra.isNotEmpty) return extra;
+    return null;
+  }
+
+  String _bestDisplayNameForAuthUser(
+    User user, {
+    String? extraName,
+    String? fallbackEmail,
+  }) {
+    final top = (user.displayName ?? '').trim();
+    if (top.isNotEmpty) return top;
+    for (final p in user.providerData) {
+      final pn = (p.displayName ?? '').trim();
+      if (pn.isNotEmpty) return pn;
+    }
+    final extra = (extraName ?? '').trim();
+    if (extra.isNotEmpty) return extra;
+    final email = (fallbackEmail ?? '').trim();
+    if (email.contains('@') && !email.endsWith('@user.naurangiabazaar.in')) {
+      return email.split('@').first;
+    }
+    return 'Naurangia Customer';
+  }
+
+  Future<AppUser?> _createApprovedCustomerProfileIfAllowed(
+    User user, {
+    String? extraEmail,
+    String? extraName,
+    bool allowSyntheticUidEmail = false,
+  }) async {
+    final tokenEmail = (user.email ?? '').trim().toLowerCase();
+    final providerEmail =
+        _bestProviderEmail(user, extraEmail: extraEmail) ?? '';
+    if (tokenEmail == AppConfig.superAdminEmail ||
+        providerEmail == AppConfig.superAdminEmail ||
+        tokenEmail.endsWith('@user.naurangiabazaar.in')) {
       return null;
     }
-    final cleanName = (user.displayName ?? '').trim();
+    final String effectiveEmail;
+    if (tokenEmail.isNotEmpty) {
+      effectiveEmail = tokenEmail;
+    } else if (allowSyntheticUidEmail && !user.isAnonymous) {
+      // Multi-account linking in Firebase Auth can leave top-level token email empty
+      // for Google OAuth sign-ins; bind strictly to uid synthetic email for rules check.
+      effectiveEmail = '${user.uid.toLowerCase()}@user.naurangiabazaar.in';
+    } else {
+      return null;
+    }
+
     final customerUser = AppUser(
       uid: user.uid,
-      email: normalizedEmail,
-      displayName:
-          cleanName.isNotEmpty ? cleanName : normalizedEmail.split('@').first,
+      email: effectiveEmail,
+      displayName: _bestDisplayNameForAuthUser(
+        user,
+        extraName: extraName,
+        fallbackEmail: providerEmail,
+      ),
       phone: (user.phoneNumber ?? '').trim(),
       role: UserRole.customer,
       shopId: null,
@@ -465,6 +517,8 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<AppUser?> signInWithGoogle({bool createCustomerIfMissing = true}) async {
     try {
       final provider = GoogleAuthProvider()
+        ..addScope('email')
+        ..addScope('profile')
         ..setCustomParameters(
           const <String, String>{'prompt': 'select_account'},
         );
@@ -479,7 +533,16 @@ class FirebaseAuthRepository implements AuthRepository {
         return existing;
       }
 
-      return await _createApprovedCustomerProfileIfAllowed(user);
+      final profileMap = credential.additionalUserInfo?.profile;
+      final extraEmail = profileMap?['email']?.toString();
+      final extraName = profileMap?['name']?.toString();
+
+      return await _createApprovedCustomerProfileIfAllowed(
+        user,
+        extraEmail: extraEmail,
+        extraName: extraName,
+        allowSyntheticUidEmail: true,
+      );
     } on FirebaseAuthException catch (e) {
       throw AuthActionException(e.code, _friendlyAuthError(e));
     }

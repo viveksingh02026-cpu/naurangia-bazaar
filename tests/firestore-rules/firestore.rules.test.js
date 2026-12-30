@@ -2485,5 +2485,150 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertFails(deleteDoc(doc(adminStatusCustDb, 'users/admin-status-cust-uid')));
     await assertFails(deleteDoc(doc(superEmailCustDb, 'users/super-email-cust-uid')));
   });
+
+  test('Google Sign-In without top-level token.email can create and manage own synthetic-email customer profile only', async () => {
+    const googleNoEmailDb = testEnv
+      .authenticatedContext('google-no-email-uid', {
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+    const emptyClaimsDb = testEnv
+      .authenticatedContext('empty-claims-uid', {})
+      .firestore();
+    const emailCustomerDb = customerContext('has-email-uid', 'real@gmail.com').firestore();
+
+    const baseCustomerPayload = (uid, email) => ({
+      uid,
+      email,
+      displayName: 'Google Customer',
+      phone: '',
+      role: 'customer',
+      shopId: null,
+      isActive: true,
+      verificationStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    // Cannot spoof another user's email, bootstrap admin email, phone-synthetic email, or another UID.
+    await assertFails(
+      setDoc(
+        doc(googleNoEmailDb, 'users/google-no-email-uid'),
+        baseCustomerPayload('google-no-email-uid', 'victim@gmail.com'),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(googleNoEmailDb, 'users/google-no-email-uid'),
+        baseCustomerPayload('google-no-email-uid', ADMIN_EMAIL),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(googleNoEmailDb, 'users/google-no-email-uid'),
+        baseCustomerPayload('google-no-email-uid', 'm9876543210@user.naurangiabazaar.in'),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(googleNoEmailDb, 'users/google-no-email-uid'),
+        baseCustomerPayload('google-no-email-uid', 'other-uid@user.naurangiabazaar.in'),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(googleNoEmailDb, 'users/other-uid'),
+        baseCustomerPayload('other-uid', 'other-uid@user.naurangiabazaar.in'),
+      ),
+    );
+
+    // Cannot self-escalate role or attach privileged admin fields.
+    await assertFails(
+      setDoc(doc(googleNoEmailDb, 'users/google-no-email-uid'), {
+        ...baseCustomerPayload(
+          'google-no-email-uid',
+          'google-no-email-uid@user.naurangiabazaar.in',
+        ),
+        role: 'admin',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(googleNoEmailDb, 'users/google-no-email-uid'), {
+        ...baseCustomerPayload(
+          'google-no-email-uid',
+          'google-no-email-uid@user.naurangiabazaar.in',
+        ),
+        adminStatus: 'active',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(googleNoEmailDb, 'users/google-no-email-uid'), {
+        ...baseCustomerPayload(
+          'google-no-email-uid',
+          'google-no-email-uid@user.naurangiabazaar.in',
+        ),
+        permissions: { canApproveShops: true },
+      }),
+    );
+    await assertFails(
+      setDoc(doc(googleNoEmailDb, 'users/google-no-email-uid'), {
+        ...baseCustomerPayload(
+          'google-no-email-uid',
+          'google-no-email-uid@user.naurangiabazaar.in',
+        ),
+        assignedAreas: ['naurangia'],
+      }),
+    );
+
+    // Authenticated user WITH token.email and no phone_number cannot substitute synthetic UID email.
+    await assertFails(
+      setDoc(
+        doc(emailCustomerDb, 'users/has-email-uid'),
+        baseCustomerPayload('has-email-uid', 'has-email-uid@user.naurangiabazaar.in'),
+      ),
+    );
+
+    // Both Google OAuth without top-level email and empty-claims auth can create own customer profile with <uid>@user.naurangiabazaar.in.
+    await assertSucceeds(
+      setDoc(
+        doc(googleNoEmailDb, 'users/google-no-email-uid'),
+        baseCustomerPayload(
+          'google-no-email-uid',
+          'google-no-email-uid@user.naurangiabazaar.in',
+        ),
+      ),
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(emptyClaimsDb, 'users/empty-claims-uid'),
+        baseCustomerPayload(
+          'empty-claims-uid',
+          'empty-claims-uid@user.naurangiabazaar.in',
+        ),
+      ),
+    );
+
+    // Can update own displayName and self-delete, but cannot change email or escalate role.
+    await assertSucceeds(
+      updateDoc(doc(googleNoEmailDb, 'users/google-no-email-uid'), {
+        displayName: 'Updated Google Customer',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(googleNoEmailDb, 'users/google-no-email-uid'), {
+        email: 'victim@gmail.com',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(googleNoEmailDb, 'users/google-no-email-uid'), {
+        role: 'admin',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(deleteDoc(doc(googleNoEmailDb, 'users/google-no-email-uid')));
+    await assertSucceeds(deleteDoc(doc(emptyClaimsDb, 'users/empty-claims-uid')));
+  });
 });
 

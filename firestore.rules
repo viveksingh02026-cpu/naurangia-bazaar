@@ -408,17 +408,24 @@ service cloud.firestore {
     }
 
     function matchesAuthIdentity(email) {
-      return (
-        request.auth.token.get('email', '') is string
-        && request.auth.token.get('email', '').lower() == email.lower()
-      ) || (
-        request.auth.token.get('phone_number', '') is string
-        && request.auth.token.get('phone_number', '').size() >= 10
+      return email is string
         && (
-          email.lower().matches("^m[0-9]{10}@user[.]naurangiabazaar[.]in$")
-          || email.lower() == request.auth.uid.lower() + "@user.naurangiabazaar.in"
-        )
-      );
+          (
+            request.auth.token.get('email', '') is string
+            && request.auth.token.get('email', '').size() > 0
+            && request.auth.token.get('email', '').lower() == email.lower()
+          ) || (
+            request.auth.token.get('phone_number', '') is string
+            && request.auth.token.get('phone_number', '').size() >= 10
+            && (
+              email.lower().matches("^m[0-9]{10}@user[.]naurangiabazaar[.]in$")
+              || email.lower() == request.auth.uid.lower() + "@user.naurangiabazaar.in"
+            )
+          ) || (
+            !(request.auth.token.get('email', '') is string && request.auth.token.get('email', '').size() > 0)
+            && email.lower() == request.auth.uid.lower() + "@user.naurangiabazaar.in"
+          )
+        );
     }
 
     function isValidUser(data, userId) {
