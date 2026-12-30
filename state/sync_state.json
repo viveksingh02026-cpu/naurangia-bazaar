@@ -1,5 +1,5 @@
 {
-  "lastSyncAt": "2026-12-29T11:27:06.928Z",
+  "lastSyncAt": "2026-12-30T03:42:08.878Z",
   "lastReconcileAt": "2026-12-28T22:58:48.395Z",
   "mediaCursor": null,
   "mediaCursorSinceAt": null,
@@ -70,44 +70,115 @@
       "deliveryEnabled": true,
       "ordersEnabled": true,
       "customNotice": ""
+    },
+    "baluaar": {
+      "areaId": "baluaar",
+      "nameEn": "BALUAAR",
+      "nameHi": "बलुआर",
+      "pinCode": "274305",
+      "sortOrder": 0,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
     }
   },
   "categories": {
     "918iAdmykMTR2fyrYpwh": {
       "categoryId": "918iAdmykMTR2fyrYpwh",
-      "nameEn": "njkkk",
-      "nameHi": "njkkk",
-      "iconKey": "vegetables",
+      "nameEn": "Kirana & General Store",
+      "nameHi": "Kirana & General Store",
+      "iconKey": "category",
       "bgColorHex": "",
-      "imageUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
+      "imageUrl": "/images/full/cat_918iAdmykMTR2fyrYpwh_0.jpg",
+      "thumbUrl": "/images/thumb/cat_918iAdmykMTR2fyrYpwh_0.jpg",
+      "photoMediaId": "cat_918iAdmykMTR2fyrYpwh_0",
       "sortOrder": 1,
-      "updatedAt": "2026-12-28T21:23:14.489Z"
+      "updatedAt": "2026-12-30T03:36:19.941Z"
     },
     "DfAnqKd7o6unfqbr84lg": {
       "categoryId": "DfAnqKd7o6unfqbr84lg",
-      "nameEn": "tvbn",
-      "nameHi": "tvbn",
-      "iconKey": "pharmacy",
+      "nameEn": "Kapde & Footwear",
+      "nameHi": "कपड़े-जूते",
+      "iconKey": "category",
       "bgColorHex": "",
-      "imageUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
-      "sortOrder": 169,
-      "updatedAt": "2026-12-28T21:48:05.940Z"
+      "imageUrl": "/images/full/cat_DfAnqKd7o6unfqbr84lg_0.jpg",
+      "thumbUrl": "/images/thumb/cat_DfAnqKd7o6unfqbr84lg_0.jpg",
+      "photoMediaId": "cat_DfAnqKd7o6unfqbr84lg_0",
+      "sortOrder": 0,
+      "updatedAt": "2026-12-30T03:39:00.366Z"
     },
     "xEsBKwEdUHc5X4157dbW": {
       "categoryId": "xEsBKwEdUHc5X4157dbW",
-      "nameEn": "bbjj",
-      "nameHi": "bbjj",
-      "iconKey": "hardware",
+      "nameEn": "Sabzi, Fal & Dairy",
+      "nameHi": "सब्ज़ी-दूध",
+      "iconKey": "category",
       "bgColorHex": "",
+      "imageUrl": "/images/full/cat_xEsBKwEdUHc5X4157dbW_0.jpg",
+      "thumbUrl": "/images/thumb/cat_xEsBKwEdUHc5X4157dbW_0.jpg",
+      "photoMediaId": "cat_xEsBKwEdUHc5X4157dbW_0",
+      "sortOrder": 0,
+      "updatedAt": "2026-12-30T03:38:02.101Z"
+    },
+    "cat-grocery": {
+      "categoryId": "cat-grocery",
+      "nameEn": "Kirana & Grocery",
+      "nameHi": "किराना व राशन",
+      "iconKey": "grocery",
+      "bgColorHex": "#E4F7F0",
       "imageUrl": "",
       "thumbUrl": "",
       "photoMediaId": null,
       "sortOrder": 1,
-      "updatedAt": "2026-12-28T21:23:58.652Z"
+      "updatedAt": "2026-12-30T03:39:07.220Z"
+    },
+    "cat-fashion": {
+      "categoryId": "cat-fashion",
+      "nameEn": "Fashion & Wear",
+      "nameHi": "फैशन व कपड़े",
+      "iconKey": "fashion",
+      "bgColorHex": "#EFEAFE",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
+      "sortOrder": 2,
+      "updatedAt": "2026-12-30T03:39:07.381Z"
+    },
+    "cat-mobiles": {
+      "categoryId": "cat-mobiles",
+      "nameEn": "Mobiles & Electronics",
+      "nameHi": "मोबाइल व इलेक्ट्रॉनिक्स",
+      "iconKey": "mobiles",
+      "bgColorHex": "#E8EFFD",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
+      "sortOrder": 3,
+      "updatedAt": "2026-12-30T03:39:07.546Z"
+    },
+    "cat-home": {
+      "categoryId": "cat-home",
+      "nameEn": "Home & Kitchen",
+      "nameHi": "होम व किचन",
+      "iconKey": "home",
+      "bgColorHex": "#FCEFE4",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
+      "sortOrder": 4,
+      "updatedAt": "2026-12-30T03:39:07.676Z"
+    },
+    "cat-hardware": {
+      "categoryId": "cat-hardware",
+      "nameEn": "Tools & Hardware",
+      "nameHi": "टूल्स व हार्डवेयर",
+      "iconKey": "hardware",
+      "bgColorHex": "#EFEAFE",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
+      "sortOrder": 5,
+      "updatedAt": "2026-12-30T03:39:07.826Z"
     }
   },
   "shops": {
@@ -710,6 +781,30 @@
       "photoMediaId": "shop_zb1OTcGXHRyQq6p1Ijiy_logo",
       "posterMediaId": "shop_zb1OTcGXHRyQq6p1Ijiy_poster",
       "updatedAt": "2026-12-29T04:21:56.419Z"
+    },
+    "QluIku2WZUS7ykChEQNj": {
+      "shopId": "QluIku2WZUS7ykChEQNj",
+      "areaId": "naurangia",
+      "areaName": "NAURANGIA",
+      "categoryId": "918iAdmykMTR2fyrYpwh",
+      "categoryName": "njkkk",
+      "name": "Sachin DJ Light And tent House",
+      "nameHi": "",
+      "address": "Baluaar, Naurangia, district Kushinagar",
+      "landmark": "",
+      "phone": "7318297155",
+      "whatsapp": "7318297155",
+      "openingHours": "08:00 AM - 09:00 PM",
+      "description": "",
+      "isOpen": true,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "photoUrl": "/images/full/shop_QluIku2WZUS7ykChEQNj_logo.jpg",
+      "thumbUrl": "/images/thumb/shop_QluIku2WZUS7ykChEQNj_logo.jpg",
+      "posterUrl": "/images/full/shop_QluIku2WZUS7ykChEQNj_poster.jpg",
+      "photoMediaId": "shop_QluIku2WZUS7ykChEQNj_logo",
+      "posterMediaId": "shop_QluIku2WZUS7ykChEQNj_poster",
+      "updatedAt": "2026-12-30T02:36:33.516Z"
     }
   },
   "products": {

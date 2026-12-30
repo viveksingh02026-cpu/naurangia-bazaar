@@ -1,6 +1,17 @@
 {
   "areas": [
     {
+      "areaId": "baluaar",
+      "nameEn": "BALUAAR",
+      "nameHi": "बलुआर",
+      "pinCode": "274305",
+      "sortOrder": 0,
+      "bannerEnabled": true,
+      "deliveryEnabled": true,
+      "ordersEnabled": true,
+      "customNotice": ""
+    },
+    {
       "areaId": "naurangia",
       "nameEn": "NAURANGIA",
       "nameHi": "नौरंगिया",

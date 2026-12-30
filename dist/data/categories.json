@@ -1,40 +1,100 @@
 {
   "categories": [
     {
-      "categoryId": "xEsBKwEdUHc5X4157dbW",
-      "nameEn": "bbjj",
-      "nameHi": "bbjj",
-      "iconKey": "hardware",
+      "categoryId": "DfAnqKd7o6unfqbr84lg",
+      "nameEn": "Kapde & Footwear",
+      "nameHi": "कपड़े-जूते",
+      "iconKey": "category",
       "bgColorHex": "",
-      "imageUrl": "",
-      "thumbUrl": "",
-      "photoMediaId": null,
-      "sortOrder": 1,
-      "updatedAt": "2026-12-28T21:23:58.652Z"
+      "imageUrl": "/images/full/cat_DfAnqKd7o6unfqbr84lg_0.jpg",
+      "thumbUrl": "/images/thumb/cat_DfAnqKd7o6unfqbr84lg_0.jpg",
+      "photoMediaId": "cat_DfAnqKd7o6unfqbr84lg_0",
+      "sortOrder": 0,
+      "updatedAt": "2026-12-30T03:39:00.366Z"
+    },
+    {
+      "categoryId": "xEsBKwEdUHc5X4157dbW",
+      "nameEn": "Sabzi, Fal & Dairy",
+      "nameHi": "सब्ज़ी-दूध",
+      "iconKey": "category",
+      "bgColorHex": "",
+      "imageUrl": "/images/full/cat_xEsBKwEdUHc5X4157dbW_0.jpg",
+      "thumbUrl": "/images/thumb/cat_xEsBKwEdUHc5X4157dbW_0.jpg",
+      "photoMediaId": "cat_xEsBKwEdUHc5X4157dbW_0",
+      "sortOrder": 0,
+      "updatedAt": "2026-12-30T03:38:02.101Z"
     },
     {
       "categoryId": "918iAdmykMTR2fyrYpwh",
-      "nameEn": "njkkk",
-      "nameHi": "njkkk",
-      "iconKey": "vegetables",
+      "nameEn": "Kirana & General Store",
+      "nameHi": "Kirana & General Store",
+      "iconKey": "category",
       "bgColorHex": "",
+      "imageUrl": "/images/full/cat_918iAdmykMTR2fyrYpwh_0.jpg",
+      "thumbUrl": "/images/thumb/cat_918iAdmykMTR2fyrYpwh_0.jpg",
+      "photoMediaId": "cat_918iAdmykMTR2fyrYpwh_0",
+      "sortOrder": 1,
+      "updatedAt": "2026-12-30T03:36:19.941Z"
+    },
+    {
+      "categoryId": "cat-grocery",
+      "nameEn": "Kirana & Grocery",
+      "nameHi": "किराना व राशन",
+      "iconKey": "grocery",
+      "bgColorHex": "#E4F7F0",
       "imageUrl": "",
       "thumbUrl": "",
       "photoMediaId": null,
       "sortOrder": 1,
-      "updatedAt": "2026-12-28T21:23:14.489Z"
+      "updatedAt": "2026-12-30T03:39:07.220Z"
     },
     {
-      "categoryId": "DfAnqKd7o6unfqbr84lg",
-      "nameEn": "tvbn",
-      "nameHi": "tvbn",
-      "iconKey": "pharmacy",
-      "bgColorHex": "",
+      "categoryId": "cat-fashion",
+      "nameEn": "Fashion & Wear",
+      "nameHi": "फैशन व कपड़े",
+      "iconKey": "fashion",
+      "bgColorHex": "#EFEAFE",
       "imageUrl": "",
       "thumbUrl": "",
       "photoMediaId": null,
-      "sortOrder": 169,
-      "updatedAt": "2026-12-28T21:48:05.940Z"
+      "sortOrder": 2,
+      "updatedAt": "2026-12-30T03:39:07.381Z"
+    },
+    {
+      "categoryId": "cat-mobiles",
+      "nameEn": "Mobiles & Electronics",
+      "nameHi": "मोबाइल व इलेक्ट्रॉनिक्स",
+      "iconKey": "mobiles",
+      "bgColorHex": "#E8EFFD",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
+      "sortOrder": 3,
+      "updatedAt": "2026-12-30T03:39:07.546Z"
+    },
+    {
+      "categoryId": "cat-home",
+      "nameEn": "Home & Kitchen",
+      "nameHi": "होम व किचन",
+      "iconKey": "home",
+      "bgColorHex": "#FCEFE4",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
+      "sortOrder": 4,
+      "updatedAt": "2026-12-30T03:39:07.676Z"
+    },
+    {
+      "categoryId": "cat-hardware",
+      "nameEn": "Tools & Hardware",
+      "nameHi": "टूल्स व हार्डवेयर",
+      "iconKey": "hardware",
+      "bgColorHex": "#EFEAFE",
+      "imageUrl": "",
+      "thumbUrl": "",
+      "photoMediaId": null,
+      "sortOrder": 5,
+      "updatedAt": "2026-12-30T03:39:07.826Z"
     }
   ]
 }
