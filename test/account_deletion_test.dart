@@ -99,7 +99,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           firebaseAuthStateProvider.overrideWith((ref) => Stream.value(null)),
           currentUserProfileProvider.overrideWith((ref) => Stream.value(null)),
-          publicSettingsProvider.overrideWith((ref) => Stream.value(null)),
+          publicSettingsProvider.overrideWith((ref) => Stream.value(const AppSettings())),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
