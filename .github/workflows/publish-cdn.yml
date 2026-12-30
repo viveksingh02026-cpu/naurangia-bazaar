@@ -2,18 +2,24 @@ name: Publish Static CDN (Cloudflare Pages)
 
 on:
   schedule:
-    # Smart hourly daytime auto-sync: 8:00 AM to 10:00 PM IST (02:30 to 16:30 UTC).
-    - cron: '30 2-16 * * *'
-    # Lightweight weekly reconcile every Sunday 07:45 IST (02:15 UTC).
-    # NEVER downloads media full/thumb base64 blobs.
-    - cron: '15 2 * * 0'
+    # 07:00 IST daily reconcile (catches hard-deleted docs with 0 media blob reads)
+    - cron: '30 1 * * *'
+    # 10:00, 13:00, 16:00, 19:00 IST incremental sync
+    - cron: '30 4,7,10,13 * * *'
+    # 08:30, 11:30, 14:30, 17:30 IST incremental sync
+    - cron: '0 3,6,9,12 * * *'
   workflow_dispatch:
     inputs:
       reconcile:
-        description: 'Run lightweight weekly reconcile (no media blob reads)'
+        description: 'Remove stale items from CDN'
         required: false
+        default: true
         type: boolean
+      force:
+        description: 'Force publish even if no change detected'
+        required: false
         default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -79,19 +85,27 @@ jobs:
           SYNC_OVERLAP_MS: '300000'
         run: |
           MODE=""
-          if [[ "${{ github.event.schedule }}" == "15 2 * * 0" || "${{ inputs.reconcile }}" == "true" ]]; then
+          if [[ "${{ github.event.schedule }}" == "30 1 * * *" || "${{ inputs.reconcile }}" == "true" ]]; then
             MODE="--reconcile"
           fi
           node app/scripts/publish_cdn.mjs $MODE
 
-      - name: Zero-Change Skip Gate (protect 500 deploys/month limit on schedule)
+      - name: Zero-Change Skip Gate (skip publish & save when no updates found)
         id: gate
         env:
           CDN_BASE_URL: ${{ vars.CDN_BASE_URL }}
+          FORCE_PUBLISH: ${{ inputs.force }}
+          HAS_CHANGES: ${{ steps.build.outputs.has_changes }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$FORCE_PUBLISH" = "true" ]; then
             echo "should_deploy=true" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch (${{ github.event_name }}): Cloudflare Pages deploy enabled."
+            echo "Force publish requested via workflow_dispatch; Cloudflare Pages deploy enabled."
+            exit 0
+          fi
+
+          if [ "$HAS_CHANGES" != "true" ]; then
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped (no updates found): has_changes=$HAS_CHANGES; skipping Cloudflare Pages deploy & cdn-state save."
             exit 0
           fi
 
@@ -121,7 +135,7 @@ jobs:
 
           if [ "$LOCAL_HASH" = "$LIVE_HASH" ]; then
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
-            echo "CDN contentHash unchanged ($LOCAL_HASH); skipping Cloudflare Pages deploy on schedule run."
+            echo "Skipped (no updates found): CDN contentHash unchanged ($LOCAL_HASH); skipping Cloudflare Pages deploy."
           else
             echo "should_deploy=true" >> "$GITHUB_OUTPUT"
             echo "CDN contentHash changed (local=$LOCAL_HASH, live=$LIVE_HASH); deploying to Cloudflare Pages."
@@ -129,7 +143,7 @@ jobs:
 
       - name: Direct Upload to Cloudflare Pages (only if changed & allowed by gate)
         id: deploy
-        if: steps.gate.outputs.should_deploy == 'true' && (steps.build.outputs.has_changes == 'true' || github.event_name == 'workflow_dispatch')
+        if: steps.gate.outputs.should_deploy == 'true' && (steps.build.outputs.has_changes == 'true' || inputs.force == true)
         env:
           RAW_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           RAW_CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -165,6 +179,48 @@ jobs:
             git push origin cdn-state
           fi
           exit 1
+
+      - name: Publish Run Summary (IST time, manifest version, Published/Skipped status)
+        if: always() && steps.build.outcome == 'success'
+        env:
+          SHOULD_DEPLOY: ${{ steps.gate.outputs.should_deploy }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          HAS_CHANGES: ${{ steps.build.outputs.has_changes }}
+          EST_READS: ${{ steps.build.outputs.est_read_units }}
+          CONTENT_HASH: ${{ steps.build.outputs.content_hash }}
+          RECONCILE_FLAG: ${{ inputs.reconcile }}
+          FORCE_FLAG: ${{ inputs.force }}
+        run: |
+          IST_TIME="$(TZ='Asia/Kolkata' date '+%Y-%m-%d %H:%M:%S IST')"
+          MANIFEST_VERSION="$(node -e "
+            const fs = require('fs');
+            try {
+              const m = JSON.parse(fs.readFileSync('cdn-state/dist/data/manifest.json', 'utf8'));
+              process.stdout.write(String(m.version || String(m.contentHash || '').slice(0, 12) || 'unknown'));
+            } catch {
+              process.stdout.write(String(process.env.CONTENT_HASH || '').slice(0, 12) || 'unknown');
+            }
+          ")"
+          if [ "$SHOULD_DEPLOY" = "true" ] && [ "$DEPLOY_OUTCOME" = "success" ]; then
+            STATUS_LABEL="Published"
+          elif [ "$SHOULD_DEPLOY" != "true" ]; then
+            STATUS_LABEL="Skipped (no updates found)"
+          else
+            STATUS_LABEL="Failed (deployOutcome=$DEPLOY_OUTCOME)"
+          fi
+          SUMMARY_LINE="CDN Auto-Sync: **${STATUS_LABEL}** | Time: \`${IST_TIME}\` | Manifest Version: \`${MANIFEST_VERSION}\` | Read Units: \`${EST_READS:-0}\` | has_changes=\`${HAS_CHANGES:-false}\` | reconcile=\`${RECONCILE_FLAG:-false}\` | force=\`${FORCE_FLAG:-false}\`"
+          echo "$SUMMARY_LINE"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### Naurangia Bazaar CDN Auto-Sync"
+              echo ""
+              echo "- **Status:** ${STATUS_LABEL}"
+              echo "- **IST Time:** \`${IST_TIME}\`"
+              echo "- **Manifest Version:** \`${MANIFEST_VERSION}\`"
+              echo "- **Estimated Read Units:** \`${EST_READS:-0}\`"
+              echo "- **Flags:** \`has_changes=${HAS_CHANGES:-false}\`, \`reconcile=${RECONCILE_FLAG:-false}\`, \`force=${FORCE_FLAG:-false}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Always wipe service account temp file
         if: always()
