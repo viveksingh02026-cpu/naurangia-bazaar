@@ -1,25 +1,4 @@
 {
   "shopId": "888yv09Q4RAv2aNgaWHK",
-  "products": [
-    {
-      "productId": "Q9ejuVJHCVN8LOaJcWnB",
-      "shopId": "888yv09Q4RAv2aNgaWHK",
-      "name": "t shirt",
-      "nameHi": "टि सर्ट",
-      "brand": "Dp",
-      "categoryId": "918iAdmykMTR2fyrYpwh",
-      "price": 299,
-      "mrp": 0,
-      "discountPercent": 0,
-      "quantity": 5,
-      "unit": "pack",
-      "stockStatus": "in_stock",
-      "description": "",
-      "comparisonKey": "dp::t shirt::5::pack",
-      "photoUrl": "/images/full/prod_Q9ejuVJHCVN8LOaJcWnB_0.jpg",
-      "thumbUrl": "/images/thumb/prod_Q9ejuVJHCVN8LOaJcWnB_0.jpg",
-      "photoMediaId": "prod_Q9ejuVJHCVN8LOaJcWnB_0",
-      "updatedAt": "2026-12-29T04:21:56.419Z"
-    }
-  ]
+  "products": []
 }
