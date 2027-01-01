@@ -8,6 +8,16 @@ on:
         required: false
         default: true
         type: boolean
+      media_only:
+        description: 'Update only subcategory media docs (skip re-writing 1,192 products)'
+        required: false
+        default: true
+        type: boolean
+      generate_ai_images:
+        description: 'Generate real AI photos via GEMINI_API_KEY for missing subcategories'
+        required: false
+        default: true
+        type: boolean
       release_tag:
         description: 'GitHub Release tag holding subcat_images.tar.gz'
         required: false
@@ -25,13 +35,13 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
   import-catalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout feat/spark-new-project
         uses: actions/checkout@v4
@@ -54,7 +64,9 @@ jobs:
           mkdir -p scripts/data/subcat_images
           gh release download "$TAG" --pattern "subcat_images.tar.gz" --dir /tmp
           tar -xzf /tmp/subcat_images.tar.gz -C scripts/data/subcat_images
-          ls -1 scripts/data/subcat_images | wc -l
+          BEFORE_COUNT=$(ls -1 scripts/data/subcat_images | wc -l)
+          echo "BEFORE_COUNT=$BEFORE_COUNT" >> "$GITHUB_ENV"
+          echo "Bundle contains $BEFORE_COUNT images"
 
       - name: Write service account credential to runner temp
         run: |
@@ -70,12 +82,31 @@ jobs:
           TARGET_SHOP_ID: ${{ inputs.shop_id }}
           TARGET_AREA_ID: ${{ inputs.area_id }}
           CDN_BASE_URL: ${{ vars.CDN_BASE_URL || 'https://naurangia-bazaar.pages.dev' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           APPLY_FLAG: ${{ inputs.apply }}
+          MEDIA_ONLY: ${{ inputs.media_only }}
+          GENERATE_AI_IMAGES: ${{ inputs.generate_ai_images }}
         run: |
-          if [ "$APPLY_FLAG" = "true" ]; then
-            node scripts/import_csv_catalog.mjs --apply
+          ARGS=""
+          if [ "$APPLY_FLAG" = "true" ]; then ARGS="$ARGS --apply"; fi
+          if [ "$MEDIA_ONLY" = "true" ]; then ARGS="$ARGS --media-only"; fi
+          if [ "$GENERATE_AI_IMAGES" = "true" ]; then ARGS="$ARGS --generate-ai-images"; fi
+          node scripts/import_csv_catalog.mjs $ARGS
+
+      - name: Persist updated AI images bundle to GitHub Release
+        if: inputs.generate_ai_images == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          AFTER_COUNT=$(ls -1 scripts/data/subcat_images | wc -l)
+          echo "Images before=$BEFORE_COUNT, after=$AFTER_COUNT"
+          if [ "$AFTER_COUNT" -gt "$BEFORE_COUNT" ]; then
+            tar -czf /tmp/subcat_images.tar.gz -C scripts/data/subcat_images .
+            gh release upload "$TAG" /tmp/subcat_images.tar.gz --clobber
+            echo "Updated $TAG release asset with $AFTER_COUNT images"
           else
-            node scripts/import_csv_catalog.mjs
+            echo "No new images generated; keeping existing $TAG release asset."
           fi
 
       - name: Trigger Publish Static CDN (Cloudflare Pages) after apply

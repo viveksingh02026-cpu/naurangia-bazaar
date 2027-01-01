@@ -8,8 +8,10 @@
  * so `publish_cdn.mjs` serves them from Cloudflare Pages at 0 Firestore reads.
  *
  * Usage:
- *   node scripts/import_csv_catalog.mjs              # Dry-run validation & stats
- *   node scripts/import_csv_catalog.mjs --apply      # Write media + products to Firestore
+ *   node scripts/import_csv_catalog.mjs                        # Dry-run validation & stats
+ *   node scripts/import_csv_catalog.mjs --apply                # Write media + products to Firestore
+ *   node scripts/import_csv_catalog.mjs --apply --media-only   # Write only media/subcat_* docs
+ *   GEMINI_API_KEY=... node scripts/import_csv_catalog.mjs --generate-ai-images --media-only --apply
  */
 
 import crypto from 'node:crypto';
@@ -24,6 +26,11 @@ export const DEFAULT_SHOP_ID = 'WK8PvZlS18LLiIRAGVgE';
 export const DEFAULT_AREA_ID = 'naurangia';
 export const DEFAULT_CDN_BASE_URL = 'https://naurangia-bazaar.pages.dev';
 export const DEFAULT_DATABASE_ID = '(default)';
+export const DEFAULT_GEMINI_IMAGE_MODELS = [
+  'gemini-3.1-flash-lite-image',
+  'gemini-3.1-flash-image',
+  'gemini-3-pro-image',
+];
 
 const MAX_FULL_BYTES = 95 * 1024;
 const MAX_THUMB_BYTES = 9.5 * 1024;
@@ -380,8 +387,354 @@ function findImageFile(imagesDir, slug) {
   return null;
 }
 
+export function getConfiguredImageModels(envValue = process.env.GEMINI_IMAGE_MODELS) {
+  const raw = String(envValue || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return raw.length > 0 ? raw : [...DEFAULT_GEMINI_IMAGE_MODELS];
+}
+
+export function buildProductImagePrompt(meta) {
+  const sample = meta?.sampleProduct ? `, such as "${meta.sampleProduct}"` : '';
+  return (
+    `High-resolution commercial e-commerce studio product photograph representing "${meta?.subcategory || meta?.slug || 'Kirana Product'}" ` +
+    `(category: ${meta?.category || 'Kirana & Grocery'}) for an Indian kirana and grocery store${sample}. ` +
+    `Single centered clean studio composition on a soft pure white or light neutral background, ` +
+    `crisp softbox lighting, appetizing realistic retail packaging or fresh produce/staple, ` +
+    `no watermarks, no price tags, no clutter, no collage, square 1:1 framing.`
+  );
+}
+
+function parseRetryAfterMs(headers) {
+  const raw = headers?.get?.('retry-after');
+  if (!raw) return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(30000, Math.round(seconds * 1000));
+  }
+  const targetMs = Date.parse(raw);
+  if (Number.isFinite(targetMs)) {
+    return Math.min(30000, Math.max(0, targetMs - Date.now()));
+  }
+  return null;
+}
+
+function extractInlineImageFromGeminiJson(json) {
+  const candidates = Array.isArray(json?.candidates) ? json.candidates : [];
+  for (const candidate of candidates) {
+    const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+    for (const part of parts) {
+      const inline = part?.inlineData || part?.inline_data;
+      if (inline?.data) {
+        const mimeType = String(inline.mimeType || inline.mime_type || 'image/png').toLowerCase();
+        const ext = mimeType.includes('jpeg') || mimeType.includes('jpg')
+          ? '.jpg'
+          : mimeType.includes('webp')
+            ? '.webp'
+            : '.png';
+        return {
+          buffer: Buffer.from(inline.data, 'base64'),
+          mimeType,
+          ext,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function classifyGeminiHttpError(status, bodyText) {
+  const lower = String(bodyText || '').toLowerCase();
+  if (status === 401 || status === 403) {
+    return { fatal: true, transient: false, unsupportedModel: false, hardQuota: false };
+  }
+  if (
+    status === 404 ||
+    (status === 400 &&
+      (lower.includes('not found') ||
+        lower.includes('not supported') ||
+        lower.includes('unknown model') ||
+        lower.includes('invalid model')))
+  ) {
+    return { fatal: false, transient: false, unsupportedModel: true, hardQuota: false };
+  }
+  const mentionsZeroQuota =
+    lower.includes('limit: 0') ||
+    lower.includes('per_day') ||
+    lower.includes('perday') ||
+    lower.includes('billing') ||
+    lower.includes('free_tier_requests');
+  if (status === 429 && mentionsZeroQuota) {
+    return { fatal: false, transient: false, unsupportedModel: false, hardQuota: true };
+  }
+  if (status === 429 || status === 503 || status === 500 || status === 502 || status === 504) {
+    return { fatal: false, transient: true, unsupportedModel: false, hardQuota: false };
+  }
+  return { fatal: false, transient: false, unsupportedModel: false, hardQuota: false };
+}
+
+export async function generateAiImageWithGeminiApi({
+  apiKey,
+  meta,
+  models = getConfiguredImageModels(),
+  fetchImpl = globalThis.fetch,
+  sleepFn = (ms) => new Promise((r) => setTimeout(r, ms)),
+  randomFn = Math.random,
+  maxRetriesPerModel = 2,
+}) {
+  if (!apiKey) {
+    const err = new Error('GEMINI_API_KEY is missing');
+    err.fatal = true;
+    throw err;
+  }
+  if (typeof fetchImpl !== 'function') {
+    throw new Error('fetch implementation is unavailable');
+  }
+  if (!Array.isArray(models) || models.length === 0) {
+    const err = new Error('No image generation models available');
+    err.quotaExhausted = true;
+    throw err;
+  }
+
+  const prompt = buildProductImagePrompt(meta);
+  const unsupportedModels = [];
+  const errors = [];
+  let sawHardQuota = false;
+  let sawSuccessAttempt = false;
+
+  for (const model of models) {
+    for (let attempt = 0; attempt <= maxRetriesPerModel; attempt++) {
+      let res;
+      let rawText = '';
+      try {
+        res = await fetchImpl(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseModalities: ['TEXT', 'IMAGE'],
+              },
+            }),
+          },
+        );
+        rawText = await res.text();
+      } catch (networkErr) {
+        errors.push({ model, attempt: attempt + 1, message: networkErr?.message || String(networkErr) });
+        if (attempt < maxRetriesPerModel) {
+          const backoffMs = Math.min(15000, 2000 * (2 ** attempt)) + Math.round(randomFn() * 750);
+          await sleepFn(backoffMs);
+          continue;
+        }
+        break;
+      }
+
+      let parsedJson = null;
+      try {
+        parsedJson = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        parsedJson = null;
+      }
+
+      if (res.ok) {
+        sawSuccessAttempt = true;
+        const image = extractInlineImageFromGeminiJson(parsedJson);
+        if (image && image.buffer.length > 0) {
+          return {
+            ...image,
+            model,
+            attempts: attempt + 1,
+            unsupportedModels,
+          };
+        }
+        const blockReason = parsedJson?.promptFeedback?.blockReason || parsedJson?.candidates?.[0]?.finishReason || 'no_image_part';
+        errors.push({ model, status: res.status, message: `No image returned (${blockReason})` });
+        break;
+      }
+
+      const apiMsg = parsedJson?.error?.message || rawText.slice(0, 300) || `HTTP ${res.status}`;
+      const cls = classifyGeminiHttpError(res.status, apiMsg);
+      errors.push({ model, status: res.status, message: apiMsg });
+
+      if (cls.fatal) {
+        const err = new Error(`Gemini API fatal HTTP ${res.status} on ${model}: ${apiMsg}`);
+        err.fatal = true;
+        err.status = res.status;
+        err.unsupportedModels = unsupportedModels;
+        throw err;
+      }
+      if (cls.unsupportedModel) {
+        unsupportedModels.push(model);
+        break;
+      }
+      if (cls.hardQuota) {
+        sawHardQuota = true;
+        break;
+      }
+      if (cls.transient && attempt < maxRetriesPerModel) {
+        const retryAfterMs = parseRetryAfterMs(res.headers);
+        const backoffMs =
+          retryAfterMs ?? Math.min(15000, 2000 * (2 ** attempt)) + Math.round(randomFn() * 750);
+        await sleepFn(backoffMs);
+        continue;
+      }
+      break;
+    }
+  }
+
+  const last = errors[errors.length - 1] || {};
+  const err = new Error(
+    `All image models failed for ${meta?.slug || meta?.subcategory || 'item'}: ${last.message || 'unknown error'}`,
+  );
+  err.status = last.status;
+  err.unsupportedModels = unsupportedModels;
+  err.quotaExhausted = sawHardQuota || (!sawSuccessAttempt && errors.some((e) => e.status === 429));
+  err.details = errors;
+  throw err;
+}
+
+export async function generateMissingAiImages({
+  subcatMeta,
+  imagesDir,
+  apiKey,
+  sharpFn = null,
+  models = getConfiguredImageModels(),
+  concurrency = Number(process.env.GEMINI_IMAGE_CONCURRENCY || 2),
+  delayMs = Number(process.env.GEMINI_IMAGE_DELAY_MS || 300),
+  limit = Number(process.env.GEMINI_IMAGE_LIMIT || 0),
+  fetchImpl = globalThis.fetch,
+  sleepFn = (ms) => new Promise((r) => setTimeout(r, ms)),
+  generateFn = generateAiImageWithGeminiApi,
+}) {
+  fs.mkdirSync(imagesDir, { recursive: true });
+
+  const missingSlugs = [];
+  for (const slug of subcatMeta.keys()) {
+    if (!findImageFile(imagesDir, slug)) {
+      missingSlugs.push(slug);
+    }
+  }
+
+  const targetSlugs = limit > 0 ? missingSlugs.slice(0, limit) : missingSlugs;
+  const activeModels = [...models];
+  const generatedSlugs = [];
+  const failedSlugs = [];
+  const modelUsage = {};
+  let stoppedReason = null;
+  let consecutiveQuotaFailures = 0;
+
+  if (!apiKey || targetSlugs.length === 0) {
+    return {
+      attempted: 0,
+      generatedSlugs,
+      failedSlugs,
+      modelUsage,
+      activeModels,
+      stoppedReason: !apiKey ? 'missing_gemini_api_key' : 'nothing_missing',
+    };
+  }
+
+  const workerCount = Math.min(4, Math.max(1, Number.isFinite(concurrency) ? concurrency : 2));
+  let cursor = 0;
+
+  const runWorker = async () => {
+    while (true) {
+      if (stoppedReason || activeModels.length === 0) return;
+      const idx = cursor++;
+      if (idx >= targetSlugs.length) return;
+
+      const slug = targetSlugs[idx];
+      const meta = subcatMeta.get(slug);
+      try {
+        const res = await generateFn({
+          apiKey,
+          meta,
+          models: [...activeModels],
+          fetchImpl,
+          sleepFn,
+        });
+
+        for (const badModel of res.unsupportedModels || []) {
+          const pos = activeModels.indexOf(badModel);
+          if (pos !== -1) activeModels.splice(pos, 1);
+        }
+
+        let outPath;
+        if (sharpFn) {
+          outPath = path.join(imagesDir, `${slug}.jpg`);
+          const normalizedBuf = await sharpFn(res.buffer)
+            .rotate()
+            .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
+            .jpeg({ quality: 90, mozjpeg: true })
+            .toBuffer();
+          fs.writeFileSync(outPath, normalizedBuf);
+        } else {
+          outPath = path.join(imagesDir, `${slug}${res.ext || '.jpg'}`);
+          fs.writeFileSync(outPath, res.buffer);
+        }
+
+        consecutiveQuotaFailures = 0;
+        generatedSlugs.push(slug);
+        modelUsage[res.model] = (modelUsage[res.model] || 0) + 1;
+        console.log(
+          `[ai-image] ${idx + 1}/${targetSlugs.length} OK slug=${slug} model=${res.model} bytes=${res.buffer.length}`,
+        );
+      } catch (err) {
+        for (const badModel of err?.unsupportedModels || []) {
+          const pos = activeModels.indexOf(badModel);
+          if (pos !== -1) activeModels.splice(pos, 1);
+        }
+        failedSlugs.push({ slug, error: err?.message || String(err) });
+        console.warn(`[ai-image] ${idx + 1}/${targetSlugs.length} FAIL slug=${slug}: ${err?.message || err}`);
+
+        if (err?.fatal) {
+          stoppedReason = `fatal_api_error_${err.status || 'auth'}`;
+          return;
+        }
+        if (activeModels.length === 0) {
+          stoppedReason = 'no_supported_image_models';
+          return;
+        }
+        if (err?.quotaExhausted) {
+          consecutiveQuotaFailures++;
+          if (consecutiveQuotaFailures >= 2) {
+            stoppedReason = 'quota_exhausted';
+            return;
+          }
+        }
+      }
+
+      if (delayMs > 0 && !stoppedReason) {
+        await sleepFn(delayMs);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+
+  return {
+    attempted: generatedSlugs.length + failedSlugs.length,
+    generatedSlugs,
+    failedSlugs,
+    modelUsage,
+    activeModels,
+    stoppedReason,
+  };
+}
+
 async function runCli() {
   const apply = process.argv.includes('--apply');
+  const mediaOnly =
+    process.argv.includes('--media-only') || process.env.MEDIA_ONLY === 'true';
+  const generateAiImages =
+    process.argv.includes('--generate-ai-images') || process.env.GENERATE_AI_IMAGES === 'true';
+  const forceMediaSync = process.env.FORCE_MEDIA_SYNC === 'true';
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const csvPath = path.resolve(
     process.env.CSV_PATH || path.join(scriptDir, 'data', 'purvanchal_kirana_catalogue.csv'),
@@ -393,6 +746,7 @@ async function runCli() {
   const areaId = process.env.TARGET_AREA_ID || DEFAULT_AREA_ID;
   const cdnBaseUrl = process.env.CDN_BASE_URL || DEFAULT_CDN_BASE_URL;
   const databaseId = process.env.FIRESTORE_DATABASE_ID || DEFAULT_DATABASE_ID;
+  const geminiApiKey = String(process.env.GEMINI_API_KEY || '').trim();
 
   const csvText = fs.readFileSync(csvPath, 'utf8');
   const rows = parseCsvCatalog(csvText);
@@ -421,6 +775,38 @@ async function runCli() {
     );
   }
 
+  const preExistingSlugs = new Set();
+  const initialMissingSlugs = [];
+  for (const slug of subcatMeta.keys()) {
+    if (findImageFile(imagesDir, slug)) {
+      preExistingSlugs.add(slug);
+    } else {
+      initialMissingSlugs.push(slug);
+    }
+  }
+
+  let sharpFn = null;
+  if (apply || generateAiImages) {
+    const sharpMod = await import('sharp');
+    sharpFn = sharpMod.default || sharpMod;
+  }
+
+  let aiGenReport = null;
+  const newlyGeneratedSet = new Set();
+  if (generateAiImages && initialMissingSlugs.length > 0) {
+    if (!geminiApiKey) {
+      console.warn('[ai-image] GENERATE_AI_IMAGES=true but GEMINI_API_KEY is empty; skipping Gemini API generation.');
+    } else {
+      aiGenReport = await generateMissingAiImages({
+        subcatMeta,
+        imagesDir,
+        apiKey: geminiApiKey,
+        sharpFn,
+      });
+      for (const s of aiGenReport.generatedSlugs) newlyGeneratedSet.add(s);
+    }
+  }
+
   let matchedImages = 0;
   const fallbackCards = [];
   for (const slug of subcatMeta.keys()) {
@@ -435,13 +821,26 @@ async function runCli() {
     JSON.stringify(
       {
         mode: apply ? 'APPLY' : 'DRY_RUN',
+        mediaOnly,
+        generateAiImages,
         shopId,
         areaId,
         totalCsvRows: rows.length,
         uniqueProducts: products.length,
         uniqueSubcategories: subcatMeta.size,
+        fromBundleCount: preExistingSlugs.size,
+        aiGeneratedCount: newlyGeneratedSet.size,
         matchedAiImages: matchedImages,
         fallbackCardImages: fallbackCards.length,
+        aiGenerationReport: aiGenReport
+          ? {
+              attempted: aiGenReport.attempted,
+              modelUsage: aiGenReport.modelUsage,
+              stoppedReason: aiGenReport.stoppedReason,
+              failedCount: aiGenReport.failedSlugs.length,
+              failedSlugs: aiGenReport.failedSlugs.slice(0, 15),
+            }
+          : null,
         categoryDistribution: Object.fromEntries(categoryCounts),
       },
       null,
@@ -453,8 +852,6 @@ async function runCli() {
 
   const firebaseAppMod = require('firebase-admin/app');
   const firestoreMod = require('firebase-admin/firestore');
-  const sharpMod = await import('sharp');
-  const sharpFn = sharpMod.default || sharpMod;
 
   if (!firebaseAppMod.getApps().length) {
     firebaseAppMod.initializeApp({
@@ -465,9 +862,20 @@ async function runCli() {
   db.settings({ databaseId });
   const serverTimestamp = firestoreMod.FieldValue.serverTimestamp();
 
-  // 1. Upload 130 subcategory media assets in batches of 40 (real AI image if present,
-  //    otherwise crisp sharp-rendered SVG->JPEG category card).
-  const slugList = Array.from(subcatMeta.keys());
+  // 1. Determine which subcategory media docs to write to Firestore.
+  //    In --media-only mode with AI generation, upload newly generated real AI images
+  //    (or all on-disk AI images if generation was disabled or FORCE_MEDIA_SYNC=true)
+  //    and avoid overwriting fallback slots until real AI images are generated.
+  const allSlugs = Array.from(subcatMeta.keys());
+  const slugList = mediaOnly
+    ? allSlugs.filter((slug) => {
+        const hasImg = Boolean(findImageFile(imagesDir, slug));
+        if (!hasImg) return false;
+        if (forceMediaSync || !generateAiImages) return true;
+        return newlyGeneratedSet.has(slug);
+      })
+    : allSlugs;
+
   let mediaUploaded = 0;
   const MEDIA_BATCH_SIZE = 40;
   for (let i = 0; i < slugList.length; i += MEDIA_BATCH_SIZE) {
@@ -499,22 +907,24 @@ async function runCli() {
     console.log(`Uploaded media batch ${mediaUploaded}/${slugList.length}`);
   }
 
-  // 2. Upload all 1,192 products in batches of 400.
+  // 2. Upload all 1,192 products in batches of 400 (skipped when --media-only is set).
   let productsUploaded = 0;
-  const PROD_BATCH_SIZE = 400;
-  for (let i = 0; i < products.length; i += PROD_BATCH_SIZE) {
-    const chunk = products.slice(i, i + PROD_BATCH_SIZE);
-    const batch = db.batch();
-    for (const p of chunk) {
-      batch.set(db.collection('products').doc(p.productId), {
-        ...p.docData,
-        createdAt: serverTimestamp,
-        updatedAt: serverTimestamp,
-      });
-      productsUploaded++;
+  if (!mediaOnly) {
+    const PROD_BATCH_SIZE = 400;
+    for (let i = 0; i < products.length; i += PROD_BATCH_SIZE) {
+      const chunk = products.slice(i, i + PROD_BATCH_SIZE);
+      const batch = db.batch();
+      for (const p of chunk) {
+        batch.set(db.collection('products').doc(p.productId), {
+          ...p.docData,
+          createdAt: serverTimestamp,
+          updatedAt: serverTimestamp,
+        });
+        productsUploaded++;
+      }
+      await batch.commit();
+      console.log(`Uploaded product batch ${productsUploaded}/${products.length}`);
     }
-    await batch.commit();
-    console.log(`Uploaded product batch ${productsUploaded}/${products.length}`);
   }
 
   console.log(`Import complete: ${mediaUploaded} media docs + ${productsUploaded} product docs written to shop ${shopId}.`);
