@@ -1,0 +1,1193 @@
+﻿Category,Subcategory,Product Name,Hindi Name,Variant,Package Size,Unit,Demand,Est. Retail Price (INR),Price Range (INR),Price Type
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Loose Chakki Atta,1 kg,kg,Essential (Daily),40,₹35–₹45,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Loose Chakki Atta,2 kg,kg,Essential (Daily),75,₹70–₹80,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Loose Chakki Atta,5 kg,kg,Regular (Weekly),180,₹165–₹195,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Loose Chakki Atta,10 kg,kg,Regular (Monthly),360,₹330–₹390,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Packaged Chakki Fresh Atta,1 kg,kg,Essential (Daily),45,₹40–₹50,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Packaged Chakki Fresh Atta,5 kg,kg,Regular (Weekly),225,₹205–₹245,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Packaged Chakki Fresh Atta,10 kg,kg,Regular (Monthly),450,₹415–₹485,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Packaged Chakki Fresh Atta,25 kg,kg,Regular (Monthly),1120,₹1030–₹1210,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Multigrain Atta,1 kg,kg,Occasional,60,₹55–₹65,Market-Linked (Indicative)
+"Atta, Maida & Flour",Wheat Flour,Whole Wheat Atta,गेहूं का आटा,Multigrain Atta,5 kg,kg,Occasional,280,₹260–₹300,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Maida,मैदा,Loose,250 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Maida,मैदा,Loose,500 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Maida,मैदा,Loose,1 kg,kg,Regular (Weekly),45,₹40–₹50,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Maida,मैदा,Packaged,500 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Maida,मैदा,Packaged,1 kg,kg,Regular (Monthly),45,₹40–₹50,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Sooji / Rava,सूजी / रवा,Fine (Bareek),250 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Sooji / Rava,सूजी / रवा,Fine (Bareek),500 g,gram,Regular (Weekly),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Sooji / Rava,सूजी / रवा,Fine (Bareek),1 kg,kg,Regular (Monthly),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Sooji / Rava,सूजी / रवा,Coarse (Mota),500 g,gram,Regular (Weekly),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Refined & Semolina Flour,Sooji / Rava,सूजी / रवा,Coarse (Mota),1 kg,kg,Regular (Monthly),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Pulse & Gram Flour,Besan (Gram Flour),बेसन,Loose Chana Besan,250 g,gram,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Pulse & Gram Flour,Besan (Gram Flour),बेसन,Loose Chana Besan,500 g,gram,Essential (Daily),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Pulse & Gram Flour,Besan (Gram Flour),बेसन,Loose Chana Besan,1 kg,kg,Regular (Weekly),100,₹90–₹110,Market-Linked (Indicative)
+"Atta, Maida & Flour",Pulse & Gram Flour,Besan (Gram Flour),बेसन,Packaged Fine Besan,200 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+"Atta, Maida & Flour",Pulse & Gram Flour,Besan (Gram Flour),बेसन,Packaged Fine Besan,500 g,gram,Regular (Weekly),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Pulse & Gram Flour,Besan (Gram Flour),बेसन,Packaged Fine Besan,1 kg,kg,Regular (Monthly),100,₹90–₹110,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Chana Sattu,चना सत्तू,Loose Roasted Chana Sattu,250 g,gram,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Chana Sattu,चना सत्तू,Loose Roasted Chana Sattu,500 g,gram,Essential (Daily),65,₹60–₹70,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Chana Sattu,चना सत्तू,Loose Roasted Chana Sattu,1 kg,kg,Regular (Weekly),130,₹120–₹140,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Chana Sattu,चना सत्तू,Packaged Pure Chana Sattu,200 g,gram,Regular (Weekly),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Chana Sattu,चना सत्तू,Packaged Pure Chana Sattu,500 g,gram,Regular (Weekly),65,₹60–₹70,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Chana Sattu,चना सत्तू,Packaged Pure Chana Sattu,1 kg,kg,Regular (Monthly),130,₹120–₹140,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Jau Sattu (Barley Sattu),जौ सत्तू,Roasted Barley Sattu,250 g,gram,Seasonal (Summer),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Jau Sattu (Barley Sattu),जौ सत्तू,Roasted Barley Sattu,500 g,gram,Seasonal (Summer),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Rice Flour,चावल का आटा,Fine,500 g,gram,Regular (Monthly),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Traditional Purvanchal Flours,Rice Flour,चावल का आटा,Fine,1 kg,kg,Regular (Monthly),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Millet & Seasonal Flours,Makka Atta (Maize Flour),मक्का का आटा,Yellow Corn Flour,500 g,gram,Seasonal (Winter),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Millet & Seasonal Flours,Makka Atta (Maize Flour),मक्का का आटा,Yellow Corn Flour,1 kg,kg,Seasonal (Winter),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Millet & Seasonal Flours,Bajra Atta (Pearl Millet Flour),बाजरा का आटा,Whole Bajra Flour,500 g,gram,Seasonal (Winter),25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Millet & Seasonal Flours,Bajra Atta (Pearl Millet Flour),बाजरा का आटा,Whole Bajra Flour,1 kg,kg,Seasonal (Winter),50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Millet & Seasonal Flours,Jowar Atta (Sorghum Flour),ज्वार का आटा,Whole Jowar Flour,500 g,gram,Occasional,30,₹25–₹35,Market-Linked (Indicative)
+"Atta, Maida & Flour",Millet & Seasonal Flours,Jowar Atta (Sorghum Flour),ज्वार का आटा,Whole Jowar Flour,1 kg,kg,Occasional,55,₹50–₹60,Market-Linked (Indicative)
+"Atta, Maida & Flour",Fasting (Vrat) Flours,Singhara Atta (Water Chestnut Flour),सिंघाड़ा आटा,Vrat Special Pack,100 g,gram,Festival,25,₹20–₹30,Market-Linked (Indicative)
+"Atta, Maida & Flour",Fasting (Vrat) Flours,Singhara Atta (Water Chestnut Flour),सिंघाड़ा आटा,Vrat Special Pack,200 g,gram,Festival,50,₹45–₹55,Market-Linked (Indicative)
+"Atta, Maida & Flour",Fasting (Vrat) Flours,Singhara Atta (Water Chestnut Flour),सिंघाड़ा आटा,Vrat Special Pack,500 g,gram,Festival,120,₹110–₹130,Market-Linked (Indicative)
+"Atta, Maida & Flour",Fasting (Vrat) Flours,Kuttu Atta (Buckwheat Flour),कुट्टू का आटा,Vrat Special Pack,100 g,gram,Festival,20,₹18–₹23,Market-Linked (Indicative)
+"Atta, Maida & Flour",Fasting (Vrat) Flours,Kuttu Atta (Buckwheat Flour),कुट्टू का आटा,Vrat Special Pack,200 g,gram,Festival,40,₹35–₹45,Market-Linked (Indicative)
+"Atta, Maida & Flour",Fasting (Vrat) Flours,Kuttu Atta (Buckwheat Flour),कुट्टू का आटा,Vrat Special Pack,500 g,gram,Festival,95,₹85–₹105,Market-Linked (Indicative)
+"Atta, Maida & Flour",Baking & Thickening Flour,Cornflour (Ararot),अरारोट / कॉर्नफ्लोर,Packaged,100 g,gram,Occasional,15,₹15,Standard MRP
+"Atta, Maida & Flour",Baking & Thickening Flour,Cornflour (Ararot),अरारोट / कॉर्नफ्लोर,Packaged,250 g,gram,Occasional,30,₹30,Standard MRP
+"Atta, Maida & Flour",Baking & Thickening Flour,Cornflour (Ararot),अरारोट / कॉर्नफ्लोर,Packaged,500 g,gram,Occasional,60,₹55–₹65,Standard MRP
+Rice & Other Grains,Daily Rice,Arwa Rice (Raw Rice),अरवा चावल,Regular Village Grade,1 kg,kg,Essential (Daily),45,₹40–₹50,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Arwa Rice (Raw Rice),अरवा चावल,Regular Village Grade,5 kg,kg,Regular (Weekly),210,₹195–₹225,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Arwa Rice (Raw Rice),अरवा चावल,Regular Village Grade,10 kg,kg,Regular (Monthly),420,₹385–₹455,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Arwa Rice (Raw Rice),अरवा चावल,Regular Village Grade,25 kg,kg,Regular (Monthly),1040,₹955–₹1125,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Arwa Rice (Raw Rice),अरवा चावल,Mansuri / Sonam,1 kg,kg,Essential (Daily),50,₹45–₹55,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Arwa Rice (Raw Rice),अरवा चावल,Mansuri / Sonam,5 kg,kg,Regular (Weekly),245,₹225–₹265,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Arwa Rice (Raw Rice),अरवा चावल,Mansuri / Sonam,25 kg,kg,Regular (Monthly),1230,₹1130–₹1330,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Usna Rice (Parboiled Rice),उसना चावल / भुजिया चावल,Regular Parboiled,1 kg,kg,Essential (Daily),40,₹35–₹45,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Usna Rice (Parboiled Rice),उसना चावल / भुजिया चावल,Regular Parboiled,5 kg,kg,Regular (Weekly),200,₹185–₹215,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Usna Rice (Parboiled Rice),उसना चावल / भुजिया चावल,Regular Parboiled,10 kg,kg,Regular (Monthly),400,₹370–₹430,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Usna Rice (Parboiled Rice),उसना चावल / भुजिया चावल,Regular Parboiled,25 kg,kg,Regular (Monthly),1000,₹920–₹1080,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Katarani / Jeera Rice,कतरनी / जीरा चावल,Fine Aromatic,1 kg,kg,Regular (Weekly),75,₹70–₹80,Market-Linked (Indicative)
+Rice & Other Grains,Daily Rice,Katarani / Jeera Rice,कतरनी / जीरा चावल,Fine Aromatic,5 kg,kg,Regular (Monthly),355,₹325–₹385,Market-Linked (Indicative)
+Rice & Other Grains,Basmati & Festive Rice,Basmati Rice,बासमती चावल,Full Grain Long Basmati,1 kg,kg,Occasional,115,₹105–₹125,Market-Linked (Indicative)
+Rice & Other Grains,Basmati & Festive Rice,Basmati Rice,बासमती चावल,Full Grain Long Basmati,5 kg,kg,Festival,550,₹505–₹595,Market-Linked (Indicative)
+Rice & Other Grains,Basmati & Festive Rice,Basmati Rice,बासमती चावल,Tibar / Dubar Basmati,1 kg,kg,Regular (Monthly),90,₹85–₹95,Market-Linked (Indicative)
+Rice & Other Grains,Basmati & Festive Rice,Basmati Rice,बासमती चावल,Tibar / Dubar Basmati,5 kg,kg,Regular (Monthly),425,₹390–₹460,Market-Linked (Indicative)
+Rice & Other Grains,Basmati & Festive Rice,Basmati Rice,बासमती चावल,Tukda (Broken Basmati for Kheer),500 g,gram,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Rice & Other Grains,Basmati & Festive Rice,Basmati Rice,बासमती चावल,Tukda (Broken Basmati for Kheer),1 kg,kg,Regular (Monthly),65,₹60–₹70,Market-Linked (Indicative)
+Rice & Other Grains,Whole Grains,Whole Wheat Grain,गेहूं,Loose Sharbati / Desi,5 kg,kg,Regular (Monthly),155,₹145–₹165,Market-Linked (Indicative)
+Rice & Other Grains,Whole Grains,Whole Wheat Grain,गेहूं,Loose Sharbati / Desi,10 kg,kg,Regular (Monthly),315,₹290–₹340,Market-Linked (Indicative)
+Rice & Other Grains,Whole Grains,Daliya (Broken Wheat),दलिया,Loose,250 g,gram,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Rice & Other Grains,Whole Grains,Daliya (Broken Wheat),दलिया,Loose,500 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Rice & Other Grains,Whole Grains,Daliya (Broken Wheat),दलिया,Packaged,500 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Rice & Other Grains,Whole Grains,Daliya (Broken Wheat),दलिया,Packaged,1 kg,kg,Regular (Monthly),60,₹55–₹65,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Poha / Chuda,पोहा / चूड़ा,Thick (Mota Chuda),250 g,gram,Essential (Daily),15,₹13–₹18,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Poha / Chuda,पोहा / चूड़ा,Thick (Mota Chuda),500 g,gram,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Poha / Chuda,पोहा / चूड़ा,Thick (Mota Chuda),1 kg,kg,Regular (Weekly),60,₹55–₹65,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Poha / Chuda,पोहा / चूड़ा,Thin (Patla Poha),250 g,gram,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Poha / Chuda,पोहा / चूड़ा,Thin (Patla Poha),500 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Poha / Chuda,पोहा / चूड़ा,Katarni Chuda (Festive),500 g,gram,Festival,45,₹40–₹50,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Poha / Chuda,पोहा / चूड़ा,Katarni Chuda (Festive),1 kg,kg,Festival,90,₹85–₹95,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Murmura / Lai (Puffed Rice),मुरमुरा / लाई,Loose,250 g,gram,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Murmura / Lai (Puffed Rice),मुरमुरा / लाई,Loose,500 g,gram,Essential (Daily),40,₹35–₹45,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Murmura / Lai (Puffed Rice),मुरमुरा / लाई,Loose,1 kg,kg,Regular (Weekly),80,₹75–₹85,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Murmura / Lai (Puffed Rice),मुरमुरा / लाई,Packaged,200 g,gram,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Murmura / Lai (Puffed Rice),मुरमुरा / लाई,Packaged,400 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Kheel (Puffed Paddy),खील / लावा,Festive Pack,250 g,gram,Festival,25,₹20–₹30,Market-Linked (Indicative)
+Rice & Other Grains,Flattened & Puffed Grains,Kheel (Puffed Paddy),खील / लावा,Festive Pack,500 g,gram,Festival,45,₹40–₹50,Market-Linked (Indicative)
+Rice & Other Grains,Fasting Grains,Sabudana (Sago),साबूदाना,Medium Pearl,250 g,gram,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Rice & Other Grains,Fasting Grains,Sabudana (Sago),साबूदाना,Medium Pearl,500 g,gram,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Rice & Other Grains,Fasting Grains,Sabudana (Sago),साबूदाना,Medium Pearl,1 kg,kg,Festival,85,₹80–₹90,Market-Linked (Indicative)
+Rice & Other Grains,Fasting Grains,Sabudana (Sago),साबूदाना,Small Pearl (Moti),250 g,gram,Occasional,20,₹18–₹23,Market-Linked (Indicative)
+Rice & Other Grains,Fasting Grains,Sabudana (Sago),साबूदाना,Small Pearl (Moti),500 g,gram,Occasional,40,₹35–₹45,Market-Linked (Indicative)
+Rice & Other Grains,Fasting Grains,Sama Rice (Barnyard Millet),समा के चावल / तिन्नी चावल,Vrat Pack,250 g,gram,Festival,35,₹30–₹40,Market-Linked (Indicative)
+Rice & Other Grains,Fasting Grains,Sama Rice (Barnyard Millet),समा के चावल / तिन्नी चावल,Vrat Pack,500 g,gram,Festival,70,₹65–₹75,Market-Linked (Indicative)
+Rice & Other Grains,Other Grains,Dry Maize Kernel (Popcorn / Bhutta),सूखा मक्का / पॉपकॉर्न दाना,Popcorn Corn,250 g,gram,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Rice & Other Grains,Other Grains,Dry Maize Kernel (Popcorn / Bhutta),सूखा मक्का / पॉपकॉर्न दाना,Popcorn Corn,500 g,gram,Occasional,50,₹45–₹55,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Arhar Dal (Toor Dal),अरहर दाल / रहर दाल,Desi Unpolished,250 g,gram,Essential (Daily),35,₹30–₹40,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Arhar Dal (Toor Dal),अरहर दाल / रहर दाल,Desi Unpolished,500 g,gram,Essential (Daily),70,₹65–₹75,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Arhar Dal (Toor Dal),अरहर दाल / रहर दाल,Desi Unpolished,1 kg,kg,Essential (Daily),140,₹130–₹150,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Arhar Dal (Toor Dal),अरहर दाल / रहर दाल,Desi Unpolished,2 kg,kg,Regular (Monthly),275,₹255–₹295,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Arhar Dal (Toor Dal),अरहर दाल / रहर दाल,Polished Branded Pack,500 g,gram,Essential (Daily),70,₹65–₹75,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Arhar Dal (Toor Dal),अरहर दाल / रहर दाल,Polished Branded Pack,1 kg,kg,Regular (Weekly),140,₹130–₹150,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Masoor Dal,मसूर दाल,Lal Masoor (Split Red),250 g,gram,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Masoor Dal,मसूर दाल,Lal Masoor (Split Red),500 g,gram,Essential (Daily),45,₹40–₹50,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Masoor Dal,मसूर दाल,Lal Masoor (Split Red),1 kg,kg,Regular (Weekly),90,₹85–₹95,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Masoor Dal,मसूर दाल,Kali Masoor (Whole Brown),250 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Masoor Dal,मसूर दाल,Kali Masoor (Whole Brown),500 g,gram,Regular (Weekly),45,₹40–₹50,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Masoor Dal,मसूर दाल,Kali Masoor (Whole Brown),1 kg,kg,Regular (Monthly),85,₹80–₹90,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Chana Dal,चना दाल,Loose,250 g,gram,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Chana Dal,चना दाल,Loose,500 g,gram,Essential (Daily),50,₹45–₹55,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Chana Dal,चना दाल,Loose,1 kg,kg,Regular (Weekly),95,₹85–₹105,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Chana Dal,चना दाल,Packaged,500 g,gram,Regular (Weekly),50,₹45–₹55,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Chana Dal,चना दाल,Packaged,1 kg,kg,Regular (Monthly),95,₹85–₹105,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Moong Dal,मूंग दाल,Yellow Washed (Dhuli Moong),250 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Moong Dal,मूंग दाल,Yellow Washed (Dhuli Moong),500 g,gram,Regular (Weekly),60,₹55–₹65,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Moong Dal,मूंग दाल,Yellow Washed (Dhuli Moong),1 kg,kg,Regular (Monthly),115,₹105–₹125,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Moong Dal,मूंग दाल,Green Split (Chhilka Moong),250 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Moong Dal,मूंग दाल,Green Split (Chhilka Moong),500 g,gram,Regular (Weekly),60,₹55–₹65,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Moong Dal,मूंग दाल,Whole Green Moong (Sabut),250 g,gram,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Moong Dal,मूंग दाल,Whole Green Moong (Sabut),500 g,gram,Regular (Monthly),60,₹55–₹65,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Urad Dal,उड़द दाल,Black Split (Chhilka Urad),250 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Urad Dal,उड़द दाल,Black Split (Chhilka Urad),500 g,gram,Regular (Weekly),65,₹60–₹70,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Urad Dal,उड़द दाल,Black Split (Chhilka Urad),1 kg,kg,Regular (Monthly),130,₹120–₹140,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Urad Dal,उड़द दाल,White Washed (Dhuli Urad),250 g,gram,Regular (Weekly),35,₹30–₹40,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Urad Dal,उड़द दाल,White Washed (Dhuli Urad),500 g,gram,Regular (Monthly),70,₹65–₹75,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Urad Dal,उड़द दाल,Whole Black Urad (Sabut),500 g,gram,Regular (Monthly),65,₹60–₹70,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Urad Dal,उड़द दाल,Whole Black Urad (Sabut),1 kg,kg,Festival,130,₹120–₹140,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Mix Dal (Panchratna),मिक्स दाल,Loose Blend,500 g,gram,Regular (Weekly),60,₹55–₹65,Market-Linked (Indicative)
+Dal & Pulses,Split Pulses (Dal),Mix Dal (Panchratna),मिक्स दाल,Loose Blend,1 kg,kg,Regular (Monthly),125,₹115–₹135,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Kala Chana (Desi Brown Chickpea),काला चना / देसी चना,Whole Dry,250 g,gram,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Kala Chana (Desi Brown Chickpea),काला चना / देसी चना,Whole Dry,500 g,gram,Essential (Daily),45,₹40–₹50,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Kala Chana (Desi Brown Chickpea),काला चना / देसी चना,Whole Dry,1 kg,kg,Regular (Weekly),90,₹85–₹95,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Kabuli Chana (White Chickpea),काबुली चना / छोला चना,Medium / Bold,250 g,gram,Regular (Weekly),35,₹30–₹40,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Kabuli Chana (White Chickpea),काबुली चना / छोला चना,Medium / Bold,500 g,gram,Regular (Weekly),70,₹65–₹75,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Kabuli Chana (White Chickpea),काबुली चना / छोला चना,Medium / Bold,1 kg,kg,Regular (Monthly),145,₹135–₹155,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Dry White Peas (Matar),सूखी सफेद मटर / घुघनी मटर,Whole Dry,250 g,gram,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Dry White Peas (Matar),सूखी सफेद मटर / घुघनी मटर,Whole Dry,500 g,gram,Essential (Daily),35,₹30–₹40,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Dry White Peas (Matar),सूखी सफेद मटर / घुघनी मटर,Whole Dry,1 kg,kg,Regular (Weekly),70,₹65–₹75,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Rajma (Kidney Beans),राजमा,Chitra / Red Rajma,250 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Rajma (Kidney Beans),राजमा,Chitra / Red Rajma,500 g,gram,Regular (Monthly),70,₹65–₹75,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Rajma (Kidney Beans),राजमा,Chitra / Red Rajma,1 kg,kg,Occasional,140,₹130–₹150,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Lobia (Black-Eyed Peas),लोबिया / बोड़ा दाना,White Whole,250 g,gram,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Lobia (Black-Eyed Peas),लोबिया / बोड़ा दाना,White Whole,500 g,gram,Occasional,50,₹45–₹55,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Raw Peanuts (Moongfali Dana),कच्ची मूंगफली दाना,Red Skin Loose,250 g,gram,Regular (Weekly),35,₹30–₹40,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Raw Peanuts (Moongfali Dana),कच्ची मूंगफली दाना,Red Skin Loose,500 g,gram,Regular (Weekly),70,₹65–₹75,Market-Linked (Indicative)
+Dal & Pulses,Whole Legumes & Beans,Raw Peanuts (Moongfali Dana),कच्ची मूंगफली दाना,Red Skin Loose,1 kg,kg,Regular (Monthly),135,₹125–₹145,Market-Linked (Indicative)
+Dal & Pulses,Soya Protein,Soya Chunks (Soya Badi),सोया बड़ी / न्यूट्रीला,Loose Medium,100 g,gram,Essential (Daily),15,₹15,Standard MRP
+Dal & Pulses,Soya Protein,Soya Chunks (Soya Badi),सोया बड़ी / न्यूट्रीला,Loose Medium,250 g,gram,Regular (Weekly),40,₹35–₹45,Standard MRP
+Dal & Pulses,Soya Protein,Soya Chunks (Soya Badi),सोया बड़ी / न्यूट्रीला,Loose Medium,500 g,gram,Regular (Weekly),80,₹75–₹85,Standard MRP
+Dal & Pulses,Soya Protein,Soya Chunks (Soya Badi),सोया बड़ी / न्यूट्रीला,Small Sachet Pack,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Dal & Pulses,Soya Protein,Soya Chunks (Soya Badi),सोया बड़ी / न्यूट्रीला,Small Sachet Pack,90 g,gram,Essential (Daily),20,₹20,Standard MRP
+Dal & Pulses,Soya Protein,Soya Chunks (Soya Badi),सोया बड़ी / न्यूट्रीला,Small Sachet Pack,200 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Dal & Pulses,Soya Protein,Soya Chunks (Soya Badi),सोया बड़ी / न्यूट्रीला,Mini Chunks,200 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Pouch,100 ml,ml,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Pouch,200 ml,ml,Essential (Daily),40,₹35–₹45,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Pouch,500 ml,ml,Essential (Daily),95,₹85–₹105,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Pouch,1 L,litre,Essential (Daily),190,₹175–₹205,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Bottle,200 ml,ml,Essential (Daily),40,₹35–₹45,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Bottle,500 ml,ml,Essential (Daily),100,₹90–₹110,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Bottle,1 L,litre,Essential (Daily),200,₹185–₹215,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Bottle,2 L,litre,Regular (Monthly),395,₹365–₹425,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Jerrycan / Tin,5 L,litre,Regular (Monthly),900,₹830–₹970,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Kachi Ghani Jerrycan / Tin,15 L,litre,Occasional,2710,₹2495–₹2925,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Loose Kolhu Mustard Oil,250 ml,ml,Essential (Daily),45,₹40–₹50,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Loose Kolhu Mustard Oil,500 ml,ml,Essential (Daily),85,₹80–₹90,Market-Linked (Indicative)
+Cooking Oil & Ghee,Mustard Oil,Mustard Oil,सरसों का तेल / कड़ुवा तेल,Loose Kolhu Mustard Oil,1 L,litre,Essential (Daily),175,₹160–₹190,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Soyabean Oil,रिफाइंड सोयाबीन तेल,Pouch,100 ml,ml,Essential (Daily),15,₹13–₹18,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Soyabean Oil,रिफाइंड सोयाबीन तेल,Pouch,200 ml,ml,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Soyabean Oil,रिफाइंड सोयाबीन तेल,Pouch,500 ml,ml,Essential (Daily),75,₹70–₹80,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Soyabean Oil,रिफाइंड सोयाबीन तेल,Pouch,1 L,litre,Essential (Daily),150,₹140–₹160,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Soyabean Oil,रिफाइंड सोयाबीन तेल,Bottle / Jar,1 L,litre,Regular (Weekly),150,₹140–₹160,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Soyabean Oil,रिफाइंड सोयाबीन तेल,Bottle / Jar,2 L,litre,Regular (Monthly),295,₹270–₹320,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Soyabean Oil,रिफाइंड सोयाबीन तेल,Bottle / Jar,5 L,litre,Regular (Monthly),700,₹645–₹755,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Palmolein Oil,रिफाइंड पाम ऑयल,Pouch,500 ml,ml,Essential (Daily),70,₹65–₹75,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Palmolein Oil,रिफाइंड पाम ऑयल,Pouch,1 L,litre,Essential (Daily),135,₹125–₹145,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Sunflower Oil,सूरजमुखी रिफाइंड तेल,Pouch,500 ml,ml,Regular (Monthly),85,₹80–₹90,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Refined Sunflower Oil,सूरजमुखी रिफाइंड तेल,Pouch,1 L,litre,Regular (Monthly),170,₹155–₹185,Market-Linked (Indicative)
+Cooking Oil & Ghee,Refined Oil,Rice Bran Oil,राइस ब्रान ऑयल,Pouch,1 L,litre,Regular (Monthly),165,₹150–₹180,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Vanaspati Ghee (Dalda),वनस्पति घी / डालडा,Pouch,100 ml,ml,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Vanaspati Ghee (Dalda),वनस्पति घी / डालडा,Pouch,200 ml,ml,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Vanaspati Ghee (Dalda),वनस्पति घी / डालडा,Pouch,500 ml,ml,Regular (Weekly),80,₹75–₹85,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Vanaspati Ghee (Dalda),वनस्पति घी / डालडा,Pouch,1 L,litre,Regular (Monthly),155,₹145–₹165,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Desi Ghee (Cow / Buffalo),देसी घी,Small Pouch,50 ml,ml,Regular (Weekly),40,₹35–₹45,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Desi Ghee (Cow / Buffalo),देसी घी,Small Pouch,100 ml,ml,Regular (Weekly),75,₹70–₹80,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Desi Ghee (Cow / Buffalo),देसी घी,Small Pouch,200 ml,ml,Regular (Monthly),135,₹125–₹145,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Desi Ghee (Cow / Buffalo),देसी घी,Jar / Carton,500 ml,ml,Regular (Monthly),340,₹315–₹365,Market-Linked (Indicative)
+Cooking Oil & Ghee,Vanaspati & Ghee,Desi Ghee (Cow / Buffalo),देसी घी,Jar / Carton,1 L,litre,Festival,680,₹625–₹735,Market-Linked (Indicative)
+Cooking Oil & Ghee,Specialty & Puja Oil,Sesame Oil (Til Tel),तिल का तेल,Bottle,100 ml,ml,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Cooking Oil & Ghee,Specialty & Puja Oil,Sesame Oil (Til Tel),तिल का तेल,Bottle,200 ml,ml,Occasional,65,₹60–₹70,Market-Linked (Indicative)
+Cooking Oil & Ghee,Specialty & Puja Oil,Sesame Oil (Til Tel),तिल का तेल,Bottle,500 ml,ml,Festival,160,₹145–₹175,Market-Linked (Indicative)
+Cooking Oil & Ghee,Specialty & Puja Oil,Groundnut Oil (Vrat Use),मूंगफली का तेल,Bottle,500 ml,ml,Festival,105,₹95–₹115,Market-Linked (Indicative)
+Cooking Oil & Ghee,Specialty & Puja Oil,Groundnut Oil (Vrat Use),मूंगफली का तेल,Bottle,1 L,litre,Festival,210,₹195–₹225,Market-Linked (Indicative)
+Spices & Masala,Ground Spices (Pisa Masala),Turmeric Powder (Haldi),हल्दी पाउडर,Small Pouch,20 g,gram,Essential (Daily),10,₹10,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Turmeric Powder (Haldi),हल्दी पाउडर,Small Pouch,50 g,gram,Essential (Daily),20,₹20,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Turmeric Powder (Haldi),हल्दी पाउडर,Standard Pack,100 g,gram,Essential (Daily),35,₹30–₹40,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Turmeric Powder (Haldi),हल्दी पाउडर,Standard Pack,200 g,gram,Regular (Weekly),70,₹65–₹75,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Turmeric Powder (Haldi),हल्दी पाउडर,Standard Pack,500 g,gram,Regular (Monthly),170,₹155–₹185,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Turmeric Powder (Haldi),हल्दी पाउडर,Loose,100 g,gram,Essential (Daily),35,₹30–₹40,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Turmeric Powder (Haldi),हल्दी पाउडर,Loose,250 g,gram,Regular (Weekly),85,₹80–₹90,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Red Chilli Powder (Lal Mirch),लाल मिर्च पाउडर,Regular Spicy,20 g,gram,Essential (Daily),10,₹10,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Red Chilli Powder (Lal Mirch),लाल मिर्च पाउडर,Regular Spicy,50 g,gram,Essential (Daily),20,₹20,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Red Chilli Powder (Lal Mirch),लाल मिर्च पाउडर,Regular Spicy,100 g,gram,Essential (Daily),40,₹35–₹45,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Red Chilli Powder (Lal Mirch),लाल मिर्च पाउडर,Regular Spicy,200 g,gram,Regular (Monthly),75,₹70–₹80,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Red Chilli Powder (Lal Mirch),लाल मिर्च पाउडर,Kashmiri Lal Mirch,50 g,gram,Regular (Monthly),35,₹30–₹40,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Red Chilli Powder (Lal Mirch),लाल मिर्च पाउडर,Kashmiri Lal Mirch,100 g,gram,Regular (Monthly),65,₹60–₹70,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Coriander Powder (Dhaniya),धनिया पाउडर,Packaged,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Coriander Powder (Dhaniya),धनिया पाउडर,Packaged,50 g,gram,Essential (Daily),15,₹15,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Coriander Powder (Dhaniya),धनिया पाउडर,Packaged,100 g,gram,Essential (Daily),30,₹30,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Coriander Powder (Dhaniya),धनिया पाउडर,Packaged,200 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Coriander Powder (Dhaniya),धनिया पाउडर,Packaged,500 g,gram,Regular (Monthly),130,₹120–₹140,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Coriander Powder (Dhaniya),धनिया पाउडर,Loose,100 g,gram,Essential (Daily),30,₹30,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Coriander Powder (Dhaniya),धनिया पाउडर,Loose,250 g,gram,Regular (Weekly),65,₹60–₹70,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Cumin Powder (Jeera Powder),जीरा पाउडर,Plain / Roasted,50 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Cumin Powder (Jeera Powder),जीरा पाउडर,Plain / Roasted,100 g,gram,Regular (Monthly),60,₹55–₹65,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Black Pepper Powder (Kali Mirch),काली मिर्च / गोलकी पाउडर,Packaged,25 g,gram,Regular (Monthly),35,₹30–₹40,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Black Pepper Powder (Kali Mirch),काली मिर्च / गोलकी पाउडर,Packaged,50 g,gram,Regular (Monthly),65,₹60–₹70,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Dry Mango Powder (Amchur),अमचूर / खटाई पाउडर,Packaged,50 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Spices & Masala,Ground Spices (Pisa Masala),Dry Mango Powder (Amchur),अमचूर / खटाई पाउडर,Packaged,100 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Spices & Masala,Blended Masalas,Garam Masala,गरम मसाला,Small Sachet,10 g,gram,Essential (Daily),10,₹10,Standard MRP
+Spices & Masala,Blended Masalas,Garam Masala,गरम मसाला,Small Sachet,20 g,gram,Essential (Daily),20,₹20,Standard MRP
+Spices & Masala,Blended Masalas,Garam Masala,गरम मसाला,Box / Pack,50 g,gram,Essential (Daily),50,₹45–₹55,Standard MRP
+Spices & Masala,Blended Masalas,Garam Masala,गरम मसाला,Box / Pack,100 g,gram,Regular (Monthly),90,₹85–₹95,Standard MRP
+Spices & Masala,Blended Masalas,Sabji Masala,सब्जी मसाला,Small Sachet,10 g,gram,Essential (Daily),10,₹10,Standard MRP
+Spices & Masala,Blended Masalas,Sabji Masala,सब्जी मसाला,Small Sachet,20 g,gram,Essential (Daily),15,₹15,Standard MRP
+Spices & Masala,Blended Masalas,Sabji Masala,सब्जी मसाला,Box / Pack,50 g,gram,Essential (Daily),40,₹35–₹45,Standard MRP
+Spices & Masala,Blended Masalas,Sabji Masala,सब्जी मसाला,Box / Pack,100 g,gram,Regular (Weekly),75,₹70–₹80,Standard MRP
+Spices & Masala,Blended Masalas,Meat Masala,मीट मसाला,Small Sachet,15 g,gram,Essential (Daily),15,₹15,Standard MRP
+Spices & Masala,Blended Masalas,Meat Masala,मीट मसाला,Box / Pack,50 g,gram,Regular (Weekly),45,₹40–₹50,Standard MRP
+Spices & Masala,Blended Masalas,Meat Masala,मीट मसाला,Box / Pack,100 g,gram,Regular (Monthly),80,₹75–₹85,Standard MRP
+Spices & Masala,Blended Masalas,Chicken Masala,चिकन मसाला,Small Sachet,15 g,gram,Essential (Daily),15,₹15,Standard MRP
+Spices & Masala,Blended Masalas,Chicken Masala,चिकन मसाला,Box / Pack,50 g,gram,Regular (Weekly),45,₹40–₹50,Standard MRP
+Spices & Masala,Blended Masalas,Chicken Masala,चिकन मसाला,Box / Pack,100 g,gram,Regular (Monthly),80,₹75–₹85,Standard MRP
+Spices & Masala,Blended Masalas,Chhole Masala,छोले मसाला,Small Sachet,15 g,gram,Regular (Weekly),15,₹15,Standard MRP
+Spices & Masala,Blended Masalas,Chhole Masala,छोले मसाला,Box / Pack,50 g,gram,Regular (Weekly),40,₹35–₹45,Standard MRP
+Spices & Masala,Blended Masalas,Chhole Masala,छोले मसाला,Box / Pack,100 g,gram,Regular (Monthly),80,₹75–₹85,Standard MRP
+Spices & Masala,Blended Masalas,Paneer / Shahi Paneer Masala,पनीर मसाला,Small Sachet,15 g,gram,Regular (Weekly),15,₹15,Standard MRP
+Spices & Masala,Blended Masalas,Paneer / Shahi Paneer Masala,पनीर मसाला,Box / Pack,50 g,gram,Regular (Monthly),45,₹40–₹50,Standard MRP
+Spices & Masala,Blended Masalas,Kitchen King Masala,किचन किंग मसाला,Box / Pack,50 g,gram,Regular (Monthly),45,₹40–₹50,Standard MRP
+Spices & Masala,Blended Masalas,Kitchen King Masala,किचन किंग मसाला,Box / Pack,100 g,gram,Regular (Monthly),85,₹80–₹90,Standard MRP
+Spices & Masala,Blended Masalas,Chaat Masala,चाट मसाला,Small Sachet,15 g,gram,Regular (Weekly),15,₹15,Standard MRP
+Spices & Masala,Blended Masalas,Chaat Masala,चाट मसाला,Box / Pack,50 g,gram,Regular (Monthly),40,₹35–₹45,Standard MRP
+Spices & Masala,Blended Masalas,Chaat Masala,चाट मसाला,Box / Pack,100 g,gram,Regular (Monthly),75,₹70–₹80,Standard MRP
+Spices & Masala,Blended Masalas,Pav Bhaji Masala,पाव भाजी मसाला,Box / Pack,50 g,gram,Occasional,45,₹40–₹50,Standard MRP
+Spices & Masala,Blended Masalas,Sambhar Masala,सांभर मसाला,Box / Pack,50 g,gram,Occasional,40,₹35–₹45,Standard MRP
+Spices & Masala,Blended Masalas,Biryani / Pulao Masala,बिरयानी मसाला,Box / Pack,50 g,gram,Occasional,50,₹45–₹55,Standard MRP
+Spices & Masala,Blended Masalas,Achar Masala (Pickle Spice Mix),अचार मसाला,Packaged,100 g,gram,Seasonal (Summer),50,₹45–₹55,Standard MRP
+Spices & Masala,Blended Masalas,Achar Masala (Pickle Spice Mix),अचार मसाला,Packaged,250 g,gram,Seasonal (Summer),110,₹100–₹120,Standard MRP
+Spices & Masala,Blended Masalas,Jaljeera Powder,जलजीरा पाउडर,Single Sachet,10 g,gram,Seasonal (Summer),5,₹5,Standard MRP
+Spices & Masala,Blended Masalas,Jaljeera Powder,जलजीरा पाउडर,Box / Pack,50 g,gram,Seasonal (Summer),30,₹30,Standard MRP
+Spices & Masala,Blended Masalas,Jaljeera Powder,जलजीरा पाउडर,Box / Pack,100 g,gram,Seasonal (Summer),60,₹55–₹65,Standard MRP
+Spices & Masala,Whole Spices (Khada Masala),Whole Cumin (Sabut Jeera),साबुत जीरा,Loose / Pouch,50 g,gram,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Whole Cumin (Sabut Jeera),साबुत जीरा,Loose / Pouch,100 g,gram,Essential (Daily),45,₹40–₹50,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Whole Cumin (Sabut Jeera),साबुत जीरा,Loose / Pouch,250 g,gram,Regular (Monthly),100,₹90–₹110,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Panch Phoran (Five-Spice Blend),पंचफोरन,Purvanchal Mix,50 g,gram,Essential (Daily),15,₹13–₹18,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Panch Phoran (Five-Spice Blend),पंचफोरन,Purvanchal Mix,100 g,gram,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Panch Phoran (Five-Spice Blend),पंचफोरन,Purvanchal Mix,250 g,gram,Regular (Monthly),75,₹70–₹80,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Mustard Seeds (Sarson / Rai),सरसों / राई दाना,Black Small (Rai),50 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Mustard Seeds (Sarson / Rai),सरसों / राई दाना,Black Small (Rai),100 g,gram,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Mustard Seeds (Sarson / Rai),सरसों / राई दाना,Yellow Mustard (Peeli Sarson),100 g,gram,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Mustard Seeds (Sarson / Rai),सरसों / राई दाना,Yellow Mustard (Peeli Sarson),250 g,gram,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Fenugreek Seeds (Methi Dana),मेथी दाना,Loose / Pouch,50 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Fenugreek Seeds (Methi Dana),मेथी दाना,Loose / Pouch,100 g,gram,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Carom Seeds (Ajwain),अजवाइन,Loose / Pouch,50 g,gram,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Carom Seeds (Ajwain),अजवाइन,Loose / Pouch,100 g,gram,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Nigella Seeds (Kalonji / Mangrail),मंगरैल / कलौंजी,Loose / Pouch,50 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Nigella Seeds (Kalonji / Mangrail),मंगरैल / कलौंजी,Loose / Pouch,100 g,gram,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Fennel Seeds (Saunf),सौंफ,Motee (Cooking / Pickle),50 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Fennel Seeds (Saunf),सौंफ,Motee (Cooking / Pickle),100 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Fennel Seeds (Saunf),सौंफ,Bareek (Mouth Freshener),50 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Fennel Seeds (Saunf),सौंफ,Bareek (Mouth Freshener),100 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Whole Coriander (Sabut Dhaniya),साबुत धनिया,Loose,100 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Whole Coriander (Sabut Dhaniya),साबुत धनिया,Loose,250 g,gram,Regular (Monthly),45,₹40–₹50,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Dry Whole Red Chilli,खड़ी लाल मिर्च,Loose,50 g,gram,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Dry Whole Red Chilli,खड़ी लाल मिर्च,Loose,100 g,gram,Regular (Weekly),35,₹30–₹40,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Dry Whole Red Chilli,खड़ी लाल मिर्च,Loose,250 g,gram,Regular (Monthly),80,₹75–₹85,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Whole Black Pepper (Golki),काली मिर्च / गोलकी,Loose / Pouch,25 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Whole Black Pepper (Golki),काली मिर्च / गोलकी,Loose / Pouch,50 g,gram,Regular (Monthly),50,₹45–₹55,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Whole Black Pepper (Golki),काली मिर्च / गोलकी,Loose / Pouch,100 g,gram,Regular (Monthly),95,₹85–₹105,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Cloves (Laung),लौंग,Loose / Pouch,10 g,gram,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Cloves (Laung),लौंग,Loose / Pouch,25 g,gram,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Cloves (Laung),लौंग,Loose / Pouch,50 g,gram,Regular (Monthly),75,₹70–₹80,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Green Cardamom (Chhoti Elaichi),छोटी इलायची,Small Pouch,10 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Green Cardamom (Chhoti Elaichi),छोटी इलायची,Small Pouch,25 g,gram,Regular (Monthly),80,₹75–₹85,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Green Cardamom (Chhoti Elaichi),छोटी इलायची,Small Pouch,50 g,gram,Festival,150,₹140–₹160,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Black Cardamom (Badi Elaichi),बड़ी इलायची,Loose / Pouch,25 g,gram,Regular (Monthly),55,₹50–₹60,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Black Cardamom (Badi Elaichi),बड़ी इलायची,Loose / Pouch,50 g,gram,Regular (Monthly),105,₹95–₹115,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Cinnamon Stick (Dalchini),दालचीनी,Loose / Pouch,25 g,gram,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Cinnamon Stick (Dalchini),दालचीनी,Loose / Pouch,50 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Bay Leaf (Tejpatta),तेजपत्ता,Small Pouch,20 g,gram,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Bay Leaf (Tejpatta),तेजपत्ता,Small Pouch,50 g,gram,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Asafoetida (Hing),हींग,Small Dibbi,10 g,gram,Essential (Daily),20,₹20,Standard MRP
+Spices & Masala,Whole Spices (Khada Masala),Asafoetida (Hing),हींग,Small Dibbi,25 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Spices & Masala,Whole Spices (Khada Masala),Asafoetida (Hing),हींग,Small Dibbi,50 g,gram,Regular (Monthly),90,₹85–₹95,Standard MRP
+Spices & Masala,Whole Spices (Khada Masala),Mixed Whole Garam Masala Pack,खड़ा गरम मसाला पैकेट,Assorted Pouch,20 g,gram,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Mixed Whole Garam Masala Pack,खड़ा गरम मसाला पैकेट,Assorted Pouch,50 g,gram,Regular (Weekly),50,₹45–₹55,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Nutmeg (Jayphal),जायफल,Whole Piece,1 piece,piece,Occasional,10,₹8–₹13,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Nutmeg (Jayphal),जायफल,Whole Piece,5 piece,piece,Occasional,50,₹45–₹55,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Mace (Javitri),जावित्री,Small Pouch,10 g,gram,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Mace (Javitri),जावित्री,Small Pouch,25 g,gram,Occasional,90,₹85–₹95,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Poppy Seeds (Posta Dana),पोस्ता दाना / खसखस,Small Pouch,25 g,gram,Occasional,50,₹45–₹55,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Poppy Seeds (Posta Dana),पोस्ता दाना / खसखस,Small Pouch,50 g,gram,Occasional,90,₹85–₹95,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Kasuri Methi (Dried Fenugreek Leaves),कसूरी मेथी,Box / Pack,25 g,gram,Regular (Monthly),25,₹25,Standard MRP
+Spices & Masala,Whole Spices (Khada Masala),Kasuri Methi (Dried Fenugreek Leaves),कसूरी मेथी,Box / Pack,50 g,gram,Regular (Monthly),45,₹40–₹50,Standard MRP
+Spices & Masala,Whole Spices (Khada Masala),Dry Ginger (Sonth),सोंठ,Whole / Powder,50 g,gram,Seasonal (Winter),30,₹25–₹35,Market-Linked (Indicative)
+Spices & Masala,Whole Spices (Khada Masala),Dry Ginger (Sonth),सोंठ,Whole / Powder,100 g,gram,Seasonal (Winter),55,₹50–₹60,Market-Linked (Indicative)
+Spices & Masala,Cooking Aids,Baking Soda (Meetha Soda),मीठा सोडा / खाने का सोडा,Small Pack,50 g,gram,Regular (Weekly),15,₹15,Standard MRP
+Spices & Masala,Cooking Aids,Baking Soda (Meetha Soda),मीठा सोडा / खाने का सोडा,Small Pack,100 g,gram,Regular (Monthly),25,₹25,Standard MRP
+Spices & Masala,Cooking Aids,Baking Powder,बेकिंग पाउडर,Small Tin / Pack,50 g,gram,Occasional,25,₹25,Standard MRP
+Spices & Masala,Cooking Aids,Baking Powder,बेकिंग पाउडर,Small Tin / Pack,100 g,gram,Occasional,50,₹45–₹55,Standard MRP
+Spices & Masala,Cooking Aids,Tamarind (Imli),इमली,Seedless Cake,100 g,gram,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Spices & Masala,Cooking Aids,Tamarind (Imli),इमली,Seedless Cake,250 g,gram,Regular (Monthly),50,₹45–₹55,Market-Linked (Indicative)
+Spices & Masala,Cooking Aids,Dry Mango Slices (Khatai / Amchur Khada),सूखी खटाई,Desi Sun-Dried,100 g,gram,Regular (Weekly),35,₹30–₹40,Market-Linked (Indicative)
+Spices & Masala,Cooking Aids,Dry Mango Slices (Khatai / Amchur Khada),सूखी खटाई,Desi Sun-Dried,250 g,gram,Regular (Monthly),85,₹80–₹90,Market-Linked (Indicative)
+Salt & Sugar,Salt,Iodized Table Salt,आयोडीन नमक,Free-Flow Pack,500 g,gram,Essential (Daily),15,₹15,Standard MRP
+Salt & Sugar,Salt,Iodized Table Salt,आयोडीन नमक,Free-Flow Pack,1 kg,kg,Essential (Daily),28,₹25–₹30,Standard MRP
+Salt & Sugar,Salt,Iodized Table Salt,आयोडीन नमक,Economy Pack,1 kg,kg,Essential (Daily),18,₹18,Standard MRP
+Salt & Sugar,Salt,Rock Salt (Sendha Namak),सेंधा नमक / फलाहारी नमक,Powdered Vrat Pack,100 g,gram,Regular (Monthly),10,₹8–₹13,Market-Linked (Indicative)
+Salt & Sugar,Salt,Rock Salt (Sendha Namak),सेंधा नमक / फलाहारी नमक,Powdered Vrat Pack,250 g,gram,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Salt & Sugar,Salt,Rock Salt (Sendha Namak),सेंधा नमक / फलाहारी नमक,Powdered Vrat Pack,500 g,gram,Festival,45,₹40–₹50,Market-Linked (Indicative)
+Salt & Sugar,Salt,Rock Salt (Sendha Namak),सेंधा नमक / फलाहारी नमक,Whole Lump (Khada),250 g,gram,Occasional,20,₹18–₹23,Market-Linked (Indicative)
+Salt & Sugar,Salt,Black Salt (Kala Namak),काला नमक,Powdered Pack,100 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+Salt & Sugar,Salt,Black Salt (Kala Namak),काला नमक,Powdered Pack,200 g,gram,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Salt & Sugar,Salt,Black Salt (Kala Namak),काला नमक,Whole Lump,250 g,gram,Occasional,20,₹18–₹23,Market-Linked (Indicative)
+Salt & Sugar,Sugar,White Crystal Sugar,चीनी,Loose Medium Grain,250 g,gram,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Salt & Sugar,Sugar,White Crystal Sugar,चीनी,Loose Medium Grain,500 g,gram,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+Salt & Sugar,Sugar,White Crystal Sugar,चीनी,Loose Medium Grain,1 kg,kg,Essential (Daily),50,₹45–₹55,Market-Linked (Indicative)
+Salt & Sugar,Sugar,White Crystal Sugar,चीनी,Loose Medium Grain,2 kg,kg,Regular (Weekly),95,₹85–₹105,Market-Linked (Indicative)
+Salt & Sugar,Sugar,White Crystal Sugar,चीनी,Loose Medium Grain,5 kg,kg,Regular (Monthly),230,₹210–₹250,Market-Linked (Indicative)
+Salt & Sugar,Sugar,White Crystal Sugar,चीनी,Packaged Sulphurless,1 kg,kg,Regular (Weekly),50,₹45–₹55,Market-Linked (Indicative)
+Salt & Sugar,Sugar,White Crystal Sugar,चीनी,Packaged Sulphurless,5 kg,kg,Regular (Monthly),230,₹210–₹250,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Boora / Powdered Sugar,बूरा / पिसी चीनी,Loose / Pack,500 g,gram,Festival,30,₹25–₹35,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Boora / Powdered Sugar,बूरा / पिसी चीनी,Loose / Pack,1 kg,kg,Festival,60,₹55–₹65,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Mishri (Rock Sugar),मिश्री,Small Crystal (Cutting),100 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Mishri (Rock Sugar),मिश्री,Small Crystal (Cutting),250 g,gram,Regular (Monthly),25,₹20–₹30,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Mishri (Rock Sugar),मिश्री,Dhaga Mishri (Thread),250 g,gram,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Mishri (Rock Sugar),मिश्री,Dhaga Mishri (Thread),500 g,gram,Festival,45,₹40–₹50,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Batasha (Sugar Drops),बताशा,White Puja Pack,100 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Batasha (Sugar Drops),बताशा,White Puja Pack,250 g,gram,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Salt & Sugar,Sugar,Batasha (Sugar Drops),बताशा,White Puja Pack,500 g,gram,Festival,45,₹40–₹50,Market-Linked (Indicative)
+Salt & Sugar,Jaggery,Jaggery (Gur / Bheli),गुड़ / भेली,Desi Round Bheli,500 g,gram,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+Salt & Sugar,Jaggery,Jaggery (Gur / Bheli),गुड़ / भेली,Desi Round Bheli,1 kg,kg,Essential (Daily),60,₹55–₹65,Market-Linked (Indicative)
+Salt & Sugar,Jaggery,Jaggery (Gur / Bheli),गुड़ / भेली,Desi Round Bheli,2 kg,kg,Seasonal (Winter),120,₹110–₹130,Market-Linked (Indicative)
+Salt & Sugar,Jaggery,Jaggery (Gur / Bheli),गुड़ / भेली,Jaggery Powder (Shakkar),500 g,gram,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Salt & Sugar,Jaggery,Jaggery (Gur / Bheli),गुड़ / भेली,Jaggery Powder (Shakkar),1 kg,kg,Regular (Monthly),60,₹55–₹65,Market-Linked (Indicative)
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Small Sachet,15 g,gram,Essential (Daily),5,₹5,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Small Sachet,30 g,gram,Essential (Daily),10,₹10,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Small Pouch,50 g,gram,Essential (Daily),25,₹25,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Small Pouch,100 g,gram,Essential (Daily),45,₹40–₹50,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Family Pack,250 g,gram,Essential (Daily),105,₹95–₹115,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Family Pack,500 g,gram,Regular (Monthly),210,₹195–₹225,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Family Pack,1 kg,kg,Regular (Monthly),420,₹385–₹455,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Loose Strong CTC,100 g,gram,Essential (Daily),35,₹30–₹40,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Loose Strong CTC,250 g,gram,Essential (Daily),80,₹75–₹85,Standard MRP
+Tea & Coffee,Tea,CTC Leaf Tea (Chai Patti),चाय पत्ती,Loose Strong CTC,500 g,gram,Regular (Monthly),160,₹145–₹175,Standard MRP
+Tea & Coffee,Tea,Dust Tea (Chura Chai),चूरा चाय पत्ती,Strong Economy Pack,100 g,gram,Essential (Daily),35,₹30–₹40,Standard MRP
+Tea & Coffee,Tea,Dust Tea (Chura Chai),चूरा चाय पत्ती,Strong Economy Pack,250 g,gram,Essential (Daily),80,₹75–₹85,Standard MRP
+Tea & Coffee,Tea,Dust Tea (Chura Chai),चूरा चाय पत्ती,Strong Economy Pack,500 g,gram,Regular (Monthly),160,₹145–₹175,Standard MRP
+Tea & Coffee,Tea,Masala / Elaichi Tea,इलायची / मसाला चाय,Packaged,100 g,gram,Regular (Monthly),55,₹50–₹60,Standard MRP
+Tea & Coffee,Tea,Masala / Elaichi Tea,इलायची / मसाला चाय,Packaged,250 g,gram,Regular (Monthly),130,₹120–₹140,Standard MRP
+Tea & Coffee,Tea,Green Tea,ग्रीन टी,Tea Bags Box,10 piece,piece,Occasional,70,₹65–₹75,Standard MRP
+Tea & Coffee,Tea,Green Tea,ग्रीन टी,Tea Bags Box,25 piece,piece,Occasional,175,₹160–₹190,Standard MRP
+Tea & Coffee,Coffee,Instant Coffee,कॉफी,Single-Serve Sachet,1.5 g,gram,Essential (Daily),2,₹2,Standard MRP
+Tea & Coffee,Coffee,Instant Coffee,कॉफी,Single-Serve Sachet,2 g,gram,Essential (Daily),2,₹2,Standard MRP
+Tea & Coffee,Coffee,Instant Coffee,कॉफी,Single-Serve Sachet,10 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Tea & Coffee,Coffee,Instant Coffee,कॉफी,Pouch / Bottle,25 g,gram,Regular (Monthly),75,₹70–₹80,Standard MRP
+Tea & Coffee,Coffee,Instant Coffee,कॉफी,Pouch / Bottle,50 g,gram,Regular (Monthly),140,₹130–₹150,Standard MRP
+Tea & Coffee,Coffee,Instant Coffee,कॉफी,Pouch / Bottle,100 g,gram,Occasional,260,₹240–₹280,Standard MRP
+Breakfast Products,Cereals & Oats,Plain Oats,ओट्स,Small Pouch,40 g,gram,Occasional,10,₹10,Standard MRP
+Breakfast Products,Cereals & Oats,Plain Oats,ओट्स,Small Pouch,200 g,gram,Regular (Monthly),45,₹40–₹50,Standard MRP
+Breakfast Products,Cereals & Oats,Plain Oats,ओट्स,Small Pouch,500 g,gram,Regular (Monthly),110,₹100–₹120,Standard MRP
+Breakfast Products,Cereals & Oats,Masala Oats,मसाला ओट्स,Single Pack,38 g,gram,Occasional,20,₹20,Standard MRP
+Breakfast Products,Cereals & Oats,Masala Oats,मसाला ओट्स,Single Pack,150 g,gram,Occasional,65,₹60–₹70,Standard MRP
+Breakfast Products,Cereals & Oats,Corn Flakes,कॉर्न फ्लेक्स,Small Pack,30 g,gram,Occasional,15,₹15,Standard MRP
+Breakfast Products,Cereals & Oats,Corn Flakes,कॉर्न फ्लेक्स,Small Pack,250 g,gram,Occasional,95,₹85–₹105,Standard MRP
+Breakfast Products,Cereals & Oats,Chocos / Kids Cereal,चोकोस,Small Sachet,22 g,gram,Regular (Weekly),15,₹15,Standard MRP
+Breakfast Products,Cereals & Oats,Chocos / Kids Cereal,चोकोस,Small Sachet,125 g,gram,Occasional,60,₹55–₹65,Standard MRP
+Breakfast Products,Vermicelli,Sevaiyan (Vermicelli),सेवईं / सिवाईं,Roasted (Bhuni Sevaiyan),150 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Breakfast Products,Vermicelli,Sevaiyan (Vermicelli),सेवईं / सिवाईं,Roasted (Bhuni Sevaiyan),400 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Breakfast Products,Vermicelli,Sevaiyan (Vermicelli),सेवईं / सिवाईं,Plain Unroasted,200 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Breakfast Products,Vermicelli,Sevaiyan (Vermicelli),सेवईं / सिवाईं,Plain Unroasted,500 g,gram,Regular (Monthly),65,₹60–₹70,Standard MRP
+Breakfast Products,Vermicelli,Sevaiyan (Vermicelli),सेवईं / सिवाईं,Fine Lacha / Kimami Sevai,200 g,gram,Festival,35,₹30–₹40,Standard MRP
+Breakfast Products,Vermicelli,Sevaiyan (Vermicelli),सेवईं / सिवाईं,Fine Lacha / Kimami Sevai,500 g,gram,Festival,90,₹85–₹95,Standard MRP
+Breakfast Products,Spreads & Honey,Mixed Fruit Jam,मिक्स फ्रूट जैम,Sachet,15 g,gram,Regular (Weekly),5,₹5,Standard MRP
+Breakfast Products,Spreads & Honey,Mixed Fruit Jam,मिक्स फ्रूट जैम,Sachet,90 g,gram,Regular (Monthly),35,₹30–₹40,Standard MRP
+Breakfast Products,Spreads & Honey,Mixed Fruit Jam,मिक्स फ्रूट जैम,Glass Jar,200 g,gram,Regular (Monthly),70,₹65–₹75,Standard MRP
+Breakfast Products,Spreads & Honey,Mixed Fruit Jam,मिक्स फ्रूट जैम,Glass Jar,500 g,gram,Occasional,180,₹165–₹195,Standard MRP
+Breakfast Products,Spreads & Honey,Honey (Shahad),शहद,Small Bottle,50 g,gram,Regular (Monthly),30,₹30,Standard MRP
+Breakfast Products,Spreads & Honey,Honey (Shahad),शहद,Small Bottle,100 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Breakfast Products,Spreads & Honey,Honey (Shahad),शहद,Small Bottle,250 g,gram,Regular (Monthly),120,₹110–₹130,Standard MRP
+Breakfast Products,Spreads & Honey,Honey (Shahad),शहद,Small Bottle,500 g,gram,Seasonal (Winter),240,₹220–₹260,Standard MRP
+Breakfast Products,Spreads & Honey,Peanut Butter,पीनट बटर,Creamy Jar,200 g,gram,Occasional,75,₹70–₹80,Standard MRP
+Breakfast Products,Spreads & Honey,Peanut Butter,पीनट बटर,Creamy Jar,500 g,gram,Occasional,190,₹175–₹205,Standard MRP
+Breakfast Products,Health Drink Mix,Chocolate Malt Drink Mix,चॉकलेट हेल्थ ड्रिंक पाउडर,Single Sachet,15 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Breakfast Products,Health Drink Mix,Chocolate Malt Drink Mix,चॉकलेट हेल्थ ड्रिंक पाउडर,Single Sachet,20 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Breakfast Products,Health Drink Mix,Chocolate Malt Drink Mix,चॉकलेट हेल्थ ड्रिंक पाउडर,Refill Pouch / Jar,200 g,gram,Regular (Monthly),105,₹95–₹115,Standard MRP
+Breakfast Products,Health Drink Mix,Chocolate Malt Drink Mix,चॉकलेट हेल्थ ड्रिंक पाउडर,Refill Pouch / Jar,500 g,gram,Regular (Monthly),260,₹240–₹280,Standard MRP
+Breakfast Products,Health Drink Mix,Classic Malt Health Drink,माल्ट हेल्थ ड्रिंक पाउडर,Single Sachet,18 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Breakfast Products,Health Drink Mix,Classic Malt Health Drink,माल्ट हेल्थ ड्रिंक पाउडर,Refill Pouch / Jar,200 g,gram,Regular (Monthly),110,₹100–₹120,Standard MRP
+Breakfast Products,Health Drink Mix,Classic Malt Health Drink,माल्ट हेल्थ ड्रिंक पाउडर,Refill Pouch / Jar,500 g,gram,Regular (Monthly),270,₹250–₹290,Standard MRP
+Biscuits & Bakery,Biscuits,Glucose Biscuit,ग्लूकोज बिस्किट,Small Economy Pack,50 g,gram,Essential (Daily),5,₹5,Standard MRP
+Biscuits & Bakery,Biscuits,Glucose Biscuit,ग्लूकोज बिस्किट,Small Economy Pack,100 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Glucose Biscuit,ग्लूकोज बिस्किट,Family Pack,250 g,gram,Essential (Daily),25,₹25,Standard MRP
+Biscuits & Bakery,Biscuits,Glucose Biscuit,ग्लूकोज बिस्किट,Family Pack,800 g,gram,Regular (Weekly),85,₹80–₹90,Standard MRP
+Biscuits & Bakery,Biscuits,Marie Biscuit,मैरी बिस्किट,Small Pack,75 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Marie Biscuit,मैरी बिस्किट,Small Pack,120 g,gram,Essential (Daily),15,₹15,Standard MRP
+Biscuits & Bakery,Biscuits,Marie Biscuit,मैरी बिस्किट,Family Pack,250 g,gram,Regular (Weekly),35,₹30–₹40,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Chocolate Cream,50 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Chocolate Cream,100 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Orange Cream,50 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Orange Cream,100 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Strawberry / Elaichi Cream,50 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Strawberry / Elaichi Cream,100 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Vanilla Sandwich Cream,50 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Cream Biscuit,क्रीम बिस्किट,Vanilla Sandwich Cream,120 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Biscuits & Bakery,Biscuits,Salted / Cracker Biscuit,नमकीन बिस्किट,Sweet & Salty,50 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Salted / Cracker Biscuit,नमकीन बिस्किट,Sweet & Salty,100 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Biscuits & Bakery,Biscuits,Salted / Cracker Biscuit,नमकीन बिस्किट,Jeera Salted,50 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Salted / Cracker Biscuit,नमकीन बिस्किट,Jeera Salted,150 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Biscuits & Bakery,Biscuits,Salted / Cracker Biscuit,नमकीन बिस्किट,Butter Cracker,60 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Salted / Cracker Biscuit,नमकीन बिस्किट,Butter Cracker,200 g,gram,Regular (Weekly),35,₹30–₹40,Standard MRP
+Biscuits & Bakery,Biscuits,Coconut Biscuit,नारियल बिस्किट,Crunchy Pack,50 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Coconut Biscuit,नारियल बिस्किट,Crunchy Pack,100 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Biscuits & Bakery,Biscuits,Milk Biscuit,मिल्क बिस्किट,Small Pack,50 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Milk Biscuit,मिल्क बिस्किट,Small Pack,100 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Biscuits & Bakery,Biscuits,Butter / Cashew Cookies,बटर / काजू कुकीज,Small Pack,40 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Butter / Cashew Cookies,बटर / काजू कुकीज,Small Pack,75 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Biscuits & Bakery,Biscuits,Butter / Cashew Cookies,बटर / काजू कुकीज,Family Pack,200 g,gram,Regular (Weekly),50,₹45–₹55,Standard MRP
+Biscuits & Bakery,Biscuits,Chocolate Chip Cookies,चोको चिप कुकीज,Small Pack,35 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Biscuits & Bakery,Biscuits,Chocolate Chip Cookies,चोको चिप कुकीज,Small Pack,100 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Biscuits & Bakery,Biscuits,Digestive / Atta Biscuit,आटा बिस्किट,Standard Pack,100 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Biscuits & Bakery,Biscuits,Digestive / Atta Biscuit,आटा बिस्किट,Standard Pack,250 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,Suji / Elaichi Rusk (Toast),टोस्ट / रस्क,Small Pack,70 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,Suji / Elaichi Rusk (Toast),टोस्ट / रस्क,Small Pack,150 g,gram,Essential (Daily),25,₹25,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,Suji / Elaichi Rusk (Toast),टोस्ट / रस्क,Family Pack,300 g,gram,Essential (Daily),50,₹45–₹55,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,Suji / Elaichi Rusk (Toast),टोस्ट / रस्क,Family Pack,500 g,gram,Regular (Weekly),80,₹75–₹85,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,White Sandwich Bread,ब्रेड / डबल रोटी,Small Loaf,200 g,gram,Essential (Daily),20,₹20,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,White Sandwich Bread,ब्रेड / डबल रोटी,Regular Loaf,400 g,gram,Essential (Daily),40,₹35–₹45,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,Sweet Bun (Pav / Bun),मीठा बन / पाव,Single Piece,1 piece,piece,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Biscuits & Bakery,Bakery & Rusk,Sweet Bun (Pav / Bun),मीठा बन / पाव,Pack of 4,4 piece,piece,Regular (Weekly),40,₹35–₹45,Market-Linked (Indicative)
+Biscuits & Bakery,Bakery & Rusk,Khari / Fan Puff,फैन / खारी बिस्किट,Local Bakery Pack,150 g,gram,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+Biscuits & Bakery,Bakery & Rusk,Khari / Fan Puff,फैन / खारी बिस्किट,Local Bakery Pack,250 g,gram,Regular (Weekly),50,₹45–₹55,Market-Linked (Indicative)
+Biscuits & Bakery,Bakery & Rusk,Cup Cake / Fruit Cake,कप केक / फ्रूट केक,Single Small Pack,25 g,gram,Essential (Daily),10,₹10,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,Cup Cake / Fruit Cake,कप केक / फ्रूट केक,Single Small Pack,50 g,gram,Essential (Daily),15,₹15,Standard MRP
+Biscuits & Bakery,Bakery & Rusk,Cup Cake / Fruit Cake,कप केक / फ्रूट केक,Sliced Bar Cake,120 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Namkeen & Snacks,Namkeen,Aloo Bhujia,आलू भुजिया,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Namkeen,Aloo Bhujia,आलू भुजिया,Small Pouch,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Namkeen & Snacks,Namkeen,Aloo Bhujia,आलू भुजिया,Family Pack,200 g,gram,Regular (Weekly),50,₹45–₹55,Standard MRP
+Namkeen & Snacks,Namkeen,Aloo Bhujia,आलू भुजिया,Family Pack,400 g,gram,Regular (Monthly),95,₹85–₹105,Standard MRP
+Namkeen & Snacks,Namkeen,Bikaneri / Besan Bhujia,बेसन भुजिया,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Namkeen,Bikaneri / Besan Bhujia,बेसन भुजिया,Small Pouch,45 g,gram,Essential (Daily),15,₹15,Standard MRP
+Namkeen & Snacks,Namkeen,Bikaneri / Besan Bhujia,बेसन भुजिया,Family Pack,200 g,gram,Regular (Weekly),50,₹45–₹55,Standard MRP
+Namkeen & Snacks,Namkeen,Bikaneri / Besan Bhujia,बेसन भुजिया,Family Pack,400 g,gram,Regular (Monthly),100,₹90–₹110,Standard MRP
+Namkeen & Snacks,Namkeen,All-in-One / Navratan Mixture,मिक्सचर नमकीन,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Namkeen,All-in-One / Navratan Mixture,मिक्सचर नमकीन,Small Pouch,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Namkeen & Snacks,Namkeen,All-in-One / Navratan Mixture,मिक्सचर नमकीन,Family Pack,200 g,gram,Regular (Weekly),45,₹40–₹50,Standard MRP
+Namkeen & Snacks,Namkeen,All-in-One / Navratan Mixture,मिक्सचर नमकीन,Family Pack,400 g,gram,Regular (Monthly),95,₹85–₹105,Standard MRP
+Namkeen & Snacks,Namkeen,All-in-One / Navratan Mixture,मिक्सचर नमकीन,Loose Local Dalmoth,250 g,gram,Essential (Daily),50,₹45–₹55,Standard MRP
+Namkeen & Snacks,Namkeen,All-in-One / Navratan Mixture,मिक्सचर नमकीन,Loose Local Dalmoth,500 g,gram,Regular (Weekly),100,₹90–₹110,Standard MRP
+Namkeen & Snacks,Namkeen,Khatta Meetha Namkeen,खट्टा मीठा नमकीन,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Namkeen,Khatta Meetha Namkeen,खट्टा मीठा नमकीन,Small Pouch,45 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Namkeen & Snacks,Namkeen,Khatta Meetha Namkeen,खट्टा मीठा नमकीन,Family Pack,200 g,gram,Regular (Weekly),45,₹40–₹50,Standard MRP
+Namkeen & Snacks,Namkeen,Fried Moong Dal,तली मूंग दाल,Small Pouch,20 g,gram,Essential (Daily),10,₹10,Standard MRP
+Namkeen & Snacks,Namkeen,Fried Moong Dal,तली मूंग दाल,Small Pouch,45 g,gram,Regular (Weekly),15,₹15,Standard MRP
+Namkeen & Snacks,Namkeen,Fried Moong Dal,तली मूंग दाल,Family Pack,200 g,gram,Regular (Monthly),55,₹50–₹60,Standard MRP
+Namkeen & Snacks,Namkeen,Salted / Masala Peanuts (Sing Bhujia),नमकीन / मसाला मूंगफली,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Namkeen,Salted / Masala Peanuts (Sing Bhujia),नमकीन / मसाला मूंगफली,Small Pouch,45 g,gram,Essential (Daily),15,₹15,Standard MRP
+Namkeen & Snacks,Namkeen,Salted / Masala Peanuts (Sing Bhujia),नमकीन / मसाला मूंगफली,Family Pack,200 g,gram,Regular (Weekly),50,₹45–₹55,Standard MRP
+Namkeen & Snacks,Namkeen,Chana Dal Namkeen,चना दाल नमकीन,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Namkeen,Chana Dal Namkeen,चना दाल नमकीन,Small Pouch,45 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Namkeen & Snacks,Namkeen,Chana Jor Garam,चना जोर गरम,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Namkeen,Chana Jor Garam,चना जोर गरम,Small Pouch,45 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Namkeen & Snacks,Namkeen,Roasted Chana (Bhuna Chana),भुना चना,Loose With Skin,250 g,gram,Essential (Daily),35,₹30–₹40,Market-Linked (Indicative)
+Namkeen & Snacks,Namkeen,Roasted Chana (Bhuna Chana),भुना चना,Loose With Skin,500 g,gram,Regular (Weekly),70,₹65–₹75,Market-Linked (Indicative)
+Namkeen & Snacks,Namkeen,Roasted Chana (Bhuna Chana),भुना चना,Peeled Salted,250 g,gram,Regular (Weekly),40,₹35–₹45,Market-Linked (Indicative)
+Namkeen & Snacks,Namkeen,Boondi (Salted / Masala),नमकीन बूंदी,Raita & Snack Pack,100 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Namkeen & Snacks,Namkeen,Boondi (Salted / Masala),नमकीन बूंदी,Raita & Snack Pack,200 g,gram,Regular (Weekly),45,₹40–₹50,Standard MRP
+Namkeen & Snacks,Namkeen,Gathiya / Mota Sev,गाठिया / मोटा सेव,Small Pouch,45 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Namkeen & Snacks,Namkeen,Gathiya / Mota Sev,गाठिया / मोटा सेव,Small Pouch,200 g,gram,Regular (Weekly),45,₹40–₹50,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Classic Salted,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Classic Salted,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Classic Salted,90 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Masala / Magic Masala,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Masala / Magic Masala,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Masala / Magic Masala,90 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Cream & Onion / Tomato,20 g,gram,Regular (Weekly),5,₹5,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Potato Chips,आलू चिप्स,Cream & Onion / Tomato,45 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Corn Puffs / Masala Sticks,कुरकुरे / कॉर्न पफ्स,Masala Crunch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Corn Puffs / Masala Sticks,कुरकुरे / कॉर्न पफ्स,Masala Crunch,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Corn Puffs / Masala Sticks,कुरकुरे / कॉर्न पफ्स,Masala Crunch,80 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Corn Puffs / Masala Sticks,कुरकुरे / कॉर्न पफ्स,Cheese / Tomato Puff Balls,15 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Corn Puffs / Masala Sticks,कुरकुरे / कॉर्न पफ्स,Cheese / Tomato Puff Balls,35 g,gram,Essential (Daily),10,₹10,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Soya Sticks / Wheel Snacks,सोया स्टिक / व्हील चिप्स,Small Pouch,20 g,gram,Essential (Daily),5,₹5,Standard MRP
+Namkeen & Snacks,Chips & Extruded Snacks,Soya Sticks / Wheel Snacks,सोया स्टिक / व्हील चिप्स,Small Pouch,45 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Namkeen & Snacks,Traditional Fryums & Papad,Papad,पापड़,Urad Dal Plain,100 g,gram,Regular (Weekly),40,₹35–₹45,Standard MRP
+Namkeen & Snacks,Traditional Fryums & Papad,Papad,पापड़,Urad Dal Plain,200 g,gram,Regular (Monthly),70,₹65–₹75,Standard MRP
+Namkeen & Snacks,Traditional Fryums & Papad,Papad,पापड़,Urad Dal Punjabi Masala,100 g,gram,Regular (Weekly),40,₹35–₹45,Standard MRP
+Namkeen & Snacks,Traditional Fryums & Papad,Papad,पापड़,Urad Dal Punjabi Masala,200 g,gram,Regular (Monthly),70,₹65–₹75,Standard MRP
+Namkeen & Snacks,Traditional Fryums & Papad,Papad,पापड़,Moong Dal Papad,200 g,gram,Regular (Monthly),70,₹65–₹75,Standard MRP
+Namkeen & Snacks,Traditional Fryums & Papad,Raw Fryums (Kachri / Nali),कचरी / नली / तिलौरी,Loose Raw Coloured,250 g,gram,Regular (Weekly),30,₹25–₹35,Market-Linked (Indicative)
+Namkeen & Snacks,Traditional Fryums & Papad,Raw Fryums (Kachri / Nali),कचरी / नली / तिलौरी,Loose Raw Coloured,500 g,gram,Festival,60,₹55–₹65,Market-Linked (Indicative)
+Namkeen & Snacks,Traditional Fryums & Papad,Raw Fryums (Kachri / Nali),कचरी / नली / तिलौरी,Sabudana Papad Raw,200 g,gram,Festival,50,₹45–₹55,Market-Linked (Indicative)
+Chocolates & Candies,Chocolates,Milk Chocolate Bar,मिल्क चॉकलेट,Mini Bar,10 g,gram,Essential (Daily),10,₹10,Standard MRP
+Chocolates & Candies,Chocolates,Milk Chocolate Bar,मिल्क चॉकलेट,Mini Bar,20 g,gram,Essential (Daily),25,₹25,Standard MRP
+Chocolates & Candies,Chocolates,Milk Chocolate Bar,मिल्क चॉकलेट,Standard Bar,45 g,gram,Regular (Weekly),50,₹45–₹55,Standard MRP
+Chocolates & Candies,Chocolates,Milk Chocolate Bar,मिल्क चॉकलेट,Standard Bar,100 g,gram,Festival,105,₹95–₹115,Standard MRP
+Chocolates & Candies,Chocolates,Wafer Chocolate Bar,वेफर चॉकलेट,Mini Pack,12 g,gram,Essential (Daily),15,₹15,Standard MRP
+Chocolates & Candies,Chocolates,Wafer Chocolate Bar,वेफर चॉकलेट,Mini Pack,25 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Chocolates & Candies,Chocolates,Caramel / Nougat Chocolate Bar,कैरामेल चॉकलेट,Small Bar,18 g,gram,Essential (Daily),15,₹15,Standard MRP
+Chocolates & Candies,Chocolates,Caramel / Nougat Chocolate Bar,कैरामेल चॉकलेट,Small Bar,40 g,gram,Regular (Weekly),35,₹30–₹40,Standard MRP
+Chocolates & Candies,Chocolates,Chocolate Coated Gems / Buttons,चॉकलेट जेम्स,Small Pouch,10 g,gram,Essential (Daily),10,₹10,Standard MRP
+Chocolates & Candies,Chocolates,Chocolate Coated Gems / Buttons,चॉकलेट जेम्स,Small Pouch,20 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Chocolates & Candies,Toffees & Candies,Eclairs / Caramel Toffee,इक्लेयर्स टॉफी,Single Piece,1 piece,piece,Essential (Daily),1,₹1,Standard MRP
+Chocolates & Candies,Toffees & Candies,Eclairs / Caramel Toffee,इक्लेयर्स टॉफी,Retail Jar,100 piece,piece,Regular (Weekly),100,₹90–₹110,Standard MRP
+Chocolates & Candies,Toffees & Candies,Raw Mango Candy (Kachcha Aam),कच्चा आम टॉफी,Single Piece,1 piece,piece,Essential (Daily),1,₹1,Standard MRP
+Chocolates & Candies,Toffees & Candies,Raw Mango Candy (Kachcha Aam),कच्चा आम टॉफी,Retail Pack,50 piece,piece,Regular (Weekly),50,₹45–₹55,Standard MRP
+Chocolates & Candies,Toffees & Candies,Orange / Lemon / Strawberry Candy,संतरा / लेमन गोली,Single Piece,1 piece,piece,Essential (Daily),1,₹1,Standard MRP
+Chocolates & Candies,Toffees & Candies,Orange / Lemon / Strawberry Candy,संतरा / लेमन गोली,Retail Pack,50 piece,piece,Regular (Weekly),50,₹45–₹55,Standard MRP
+Chocolates & Candies,Toffees & Candies,Milk / Coconut Toffee,मिल्क / नारियल टॉफी,Single Piece,1 piece,piece,Essential (Daily),1,₹1,Standard MRP
+Chocolates & Candies,Toffees & Candies,Coffee Toffee,कॉफी टॉफी,Single Piece,1 piece,piece,Essential (Daily),1,₹1,Standard MRP
+Chocolates & Candies,Toffees & Candies,Lollipop,लॉलीपॉप,Assorted Flavours,1 piece,piece,Essential (Daily),5,₹5,Standard MRP
+Chocolates & Candies,Toffees & Candies,Bubble Gum / Chewing Gum,बबल गम / च्युइंग गम,Single Piece,1 piece,piece,Essential (Daily),1,₹1,Standard MRP
+Chocolates & Candies,Toffees & Candies,Mint / Menthol Candy,पुदीना / मेंथॉल गोली,Single Piece,1 piece,piece,Essential (Daily),1,₹1,Standard MRP
+Chocolates & Candies,Toffees & Candies,Mint / Menthol Candy,पुदीना / मेंथॉल गोली,Roll Pack,1 packet,packet,Regular (Weekly),10,₹10,Standard MRP
+Chocolates & Candies,Toffees & Candies,Imli / Chatpati Goli,इमली / चटपटी गोली,Small Pouch,1 packet,packet,Essential (Daily),5,₹5,Standard MRP
+Chocolates & Candies,Traditional Sweets,Peanut Chikki (Badam Patti),मूंगफली चिक्की / बादाम पट्टी,Single Bar,1 piece,piece,Essential (Daily),5,₹5,Market-Linked (Indicative)
+Chocolates & Candies,Traditional Sweets,Peanut Chikki (Badam Patti),मूंगफली चिक्की / बादाम पट्टी,Family Pack,200 g,gram,Seasonal (Winter),50,₹45–₹55,Market-Linked (Indicative)
+Chocolates & Candies,Traditional Sweets,Soan Papdi,सोन पापड़ी,Small Box,250 g,gram,Festival,70,₹65–₹75,Standard MRP
+Chocolates & Candies,Traditional Sweets,Soan Papdi,सोन पापड़ी,Small Box,500 g,gram,Festival,140,₹130–₹150,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Cola Soft Drink,कोला कोल्ड ड्रिंक,Small PET Bottle,200 ml,ml,Essential (Daily),20,₹20,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Cola Soft Drink,कोला कोल्ड ड्रिंक,Small PET Bottle,250 ml,ml,Essential (Daily),20,₹20,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Cola Soft Drink,कोला कोल्ड ड्रिंक,Medium / Large Bottle,600 ml,ml,Regular (Weekly),40,₹35–₹45,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Cola Soft Drink,कोला कोल्ड ड्रिंक,Medium / Large Bottle,750 ml,ml,Regular (Weekly),45,₹40–₹50,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Cola Soft Drink,कोला कोल्ड ड्रिंक,Medium / Large Bottle,1.25 L,litre,Regular (Weekly),70,₹65–₹75,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Cola Soft Drink,कोला कोल्ड ड्रिंक,Medium / Large Bottle,2.25 L,litre,Festival,95,₹85–₹105,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Lemon / Lime Clear Drink,नींबू कोल्ड ड्रिंक,Small PET Bottle,200 ml,ml,Essential (Daily),20,₹20,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Lemon / Lime Clear Drink,नींबू कोल्ड ड्रिंक,Small PET Bottle,250 ml,ml,Essential (Daily),20,₹20,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Lemon / Lime Clear Drink,नींबू कोल्ड ड्रिंक,Medium / Large Bottle,600 ml,ml,Regular (Weekly),40,₹35–₹45,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Lemon / Lime Clear Drink,नींबू कोल्ड ड्रिंक,Medium / Large Bottle,750 ml,ml,Regular (Weekly),45,₹40–₹50,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Lemon / Lime Clear Drink,नींबू कोल्ड ड्रिंक,Medium / Large Bottle,1.25 L,litre,Regular (Weekly),70,₹65–₹75,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Lemon / Lime Clear Drink,नींबू कोल्ड ड्रिंक,Medium / Large Bottle,2.25 L,litre,Festival,95,₹85–₹105,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Orange Soft Drink,ऑरेंज कोल्ड ड्रिंक,Small PET Bottle,200 ml,ml,Seasonal (Summer),20,₹20,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Orange Soft Drink,ऑरेंज कोल्ड ड्रिंक,Small PET Bottle,600 ml,ml,Seasonal (Summer),40,₹35–₹45,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Orange Soft Drink,ऑरेंज कोल्ड ड्रिंक,Small PET Bottle,1.25 L,litre,Festival,70,₹65–₹75,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Jeera Masala Soda,जीरा मसाला सोडा,Small PET Bottle,160 ml,ml,Essential (Daily),10,₹10,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Jeera Masala Soda,जीरा मसाला सोडा,Small PET Bottle,200 ml,ml,Essential (Daily),15,₹15,Standard MRP
+Cold Drinks & Beverages,Carbonated Soft Drinks,Plain Club Soda,सादा सोडा,Bottle,750 ml,ml,Regular (Weekly),20,₹20,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Mango Fruit Drink,मैंगो जूस / फ्रूटी,Tetra Pack,125 ml,ml,Essential (Daily),10,₹10,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Mango Fruit Drink,मैंगो जूस / फ्रूटी,Tetra Pack,160 ml,ml,Essential (Daily),10,₹10,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Mango Fruit Drink,मैंगो जूस / फ्रूटी,PET Bottle,200 ml,ml,Essential (Daily),20,₹20,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Mango Fruit Drink,मैंगो जूस / फ्रूटी,PET Bottle,600 ml,ml,Regular (Weekly),40,₹35–₹45,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Mango Fruit Drink,मैंगो जूस / फ्रूटी,PET Bottle,1.2 L,litre,Festival,75,₹70–₹80,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Guava / Litchi / Mixed Fruit Drink,अमरूद / लीची / मिक्स फ्रूट जूस,Small Tetra Pack,150 ml,ml,Essential (Daily),10,₹10,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Guava / Litchi / Mixed Fruit Drink,अमरूद / लीची / मिक्स फ्रूट जूस,Small Tetra Pack,200 ml,ml,Regular (Weekly),20,₹20,Standard MRP
+Cold Drinks & Beverages,Fruit Drinks & Juices,Guava / Litchi / Mixed Fruit Drink,अमरूद / लीची / मिक्स फ्रूट जूस,Family Tetra Pack,1 L,litre,Occasional,110,₹100–₹120,Standard MRP
+Cold Drinks & Beverages,Energy & Flavoured Drinks,Energy Drink,एनर्जी ड्रिंक,PET Bottle,250 ml,ml,Regular (Weekly),20,₹20,Standard MRP
+Cold Drinks & Beverages,Drink Concentrates & Powders,Instant Drink Mix Powder,शरबत पाउडर / रसना,Orange Sachet,25 g,gram,Seasonal (Summer),10,₹10,Standard MRP
+Cold Drinks & Beverages,Drink Concentrates & Powders,Instant Drink Mix Powder,शरबत पाउडर / रसना,Orange Sachet,100 g,gram,Seasonal (Summer),45,₹40–₹50,Standard MRP
+Cold Drinks & Beverages,Drink Concentrates & Powders,Instant Drink Mix Powder,शरबत पाउडर / रसना,Mango / Nimbu Pani Sachet,25 g,gram,Seasonal (Summer),10,₹10,Standard MRP
+Cold Drinks & Beverages,Drink Concentrates & Powders,Rose / Herbal Sharbat Syrup,गुलाब शरबत / रूह अफजा,Bottle,750 ml,ml,Seasonal (Summer),180,₹165–₹195,Standard MRP
+Cold Drinks & Beverages,Packaged Water,Packaged Drinking Water,बोतलबंद पानी,Small Bottle,500 ml,ml,Regular (Weekly),10,₹10,Standard MRP
+Cold Drinks & Beverages,Packaged Water,Packaged Drinking Water,बोतलबंद पानी,Standard Bottle,1 L,litre,Essential (Daily),20,₹20,Standard MRP
+Cold Drinks & Beverages,Packaged Water,Packaged Drinking Water,बोतलबंद पानी,Large Bottle,2 L,litre,Occasional,30,₹30,Standard MRP
+Milk & Dairy Products,Liquid Milk,Packaged Milk Pouch,पैकेट दूध,Toned Milk,500 ml,ml,Essential (Daily),29,₹25–₹30,Standard MRP
+Milk & Dairy Products,Liquid Milk,Packaged Milk Pouch,पैकेट दूध,Toned Milk,1 L,litre,Essential (Daily),58,₹55–₹65,Standard MRP
+Milk & Dairy Products,Liquid Milk,Packaged Milk Pouch,पैकेट दूध,Full Cream Milk,500 ml,ml,Essential (Daily),34,₹30–₹35,Standard MRP
+Milk & Dairy Products,Liquid Milk,Packaged Milk Pouch,पैकेट दूध,Full Cream Milk,1 L,litre,Regular (Weekly),68,₹65–₹75,Standard MRP
+Milk & Dairy Products,Liquid Milk,Packaged Milk Pouch,पैकेट दूध,Double Toned / Tea Special,500 ml,ml,Essential (Daily),26,₹25–₹30,Standard MRP
+Milk & Dairy Products,Milk Powder,Dairy Whitener (Milk Powder),दूध पाउडर,Small Sachet,20 g,gram,Essential (Daily),10,₹10,Standard MRP
+Milk & Dairy Products,Milk Powder,Dairy Whitener (Milk Powder),दूध पाउडर,Small Sachet,50 g,gram,Essential (Daily),28,₹25–₹30,Standard MRP
+Milk & Dairy Products,Milk Powder,Dairy Whitener (Milk Powder),दूध पाउडर,Pouch,200 g,gram,Regular (Monthly),110,₹100–₹120,Standard MRP
+Milk & Dairy Products,Milk Powder,Dairy Whitener (Milk Powder),दूध पाउडर,Pouch,400 g,gram,Regular (Monthly),225,₹205–₹245,Standard MRP
+Milk & Dairy Products,Curd & Buttermilk,Packaged Curd (Dahi),दही,Cup,100 g,gram,Essential (Daily),10,₹10,Standard MRP
+Milk & Dairy Products,Curd & Buttermilk,Packaged Curd (Dahi),दही,Cup,200 g,gram,Essential (Daily),20,₹20,Standard MRP
+Milk & Dairy Products,Curd & Buttermilk,Packaged Curd (Dahi),दही,Pouch,400 g,gram,Regular (Weekly),40,₹35–₹45,Standard MRP
+Milk & Dairy Products,Curd & Buttermilk,Spiced Buttermilk (Chhachh / Mattha),छाछ / मट्ठा,Pouch / Tetra,200 ml,ml,Seasonal (Summer),15,₹15,Standard MRP
+Milk & Dairy Products,Curd & Buttermilk,Spiced Buttermilk (Chhachh / Mattha),छाछ / मट्ठा,Pouch / Tetra,500 ml,ml,Seasonal (Summer),35,₹30–₹40,Standard MRP
+Milk & Dairy Products,Curd & Buttermilk,Sweet Lassi,मीठी लस्सी,Cup / Tetra,200 ml,ml,Seasonal (Summer),20,₹20,Standard MRP
+Milk & Dairy Products,"Butter, Cheese & Paneer",Salted Table Butter,मक्खन / बटर,Small Chiplet,20 g,gram,Regular (Weekly),14,₹14,Standard MRP
+Milk & Dairy Products,"Butter, Cheese & Paneer",Salted Table Butter,मक्खन / बटर,Standard Pack,100 g,gram,Regular (Weekly),62,₹55–₹65,Standard MRP
+Milk & Dairy Products,"Butter, Cheese & Paneer",Salted Table Butter,मक्खन / बटर,Standard Pack,500 g,gram,Occasional,295,₹270–₹320,Standard MRP
+Milk & Dairy Products,"Butter, Cheese & Paneer",Fresh Paneer,पनीर,Packaged Block,200 g,gram,Regular (Weekly),90,₹85–₹95,Standard MRP
+Milk & Dairy Products,"Butter, Cheese & Paneer",Processed Cheese,चीज,Single Cube,25 g,gram,Occasional,20,₹20,Standard MRP
+Milk & Dairy Products,"Butter, Cheese & Paneer",Processed Cheese,चीज,Slices Pack,100 g,gram,Occasional,80,₹75–₹85,Standard MRP
+Milk & Dairy Products,Dairy Desserts,Ice Cream Cup / Stick,आइसक्रीम,Vanilla / Mango Cup,60 ml,ml,Seasonal (Summer),15,₹15,Standard MRP
+Milk & Dairy Products,Dairy Desserts,Ice Cream Cup / Stick,आइसक्रीम,Chocobar / Kulfi Stick,50 ml,ml,Seasonal (Summer),20,₹20,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Instant Masala Noodles,इंस्टेंट नूडल्स / मैगी,Single Small Pack,35 g,gram,Essential (Daily),7,₹7,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Instant Masala Noodles,इंस्टेंट नूडल्स / मैगी,Single Small Pack,70 g,gram,Essential (Daily),14,₹14,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Instant Masala Noodles,इंस्टेंट नूडल्स / मैगी,Twin / 4-Pack,140 g,gram,Regular (Weekly),28,₹25–₹30,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Instant Masala Noodles,इंस्टेंट नूडल्स / मैगी,Twin / 4-Pack,280 g,gram,Regular (Weekly),56,₹50–₹60,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Instant Masala Noodles,इंस्टेंट नूडल्स / मैगी,Family 6-Pack,420 g,gram,Regular (Monthly),84,₹75–₹90,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Hakka / Chowmein Noodles,चाउमीन नूडल्स,Dry Pack,150 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Hakka / Chowmein Noodles,चाउमीन नूडल्स,Dry Pack,300 g,gram,Regular (Weekly),50,₹45–₹55,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Hakka / Chowmein Noodles,चाउमीन नूडल्स,Dry Pack,500 g,gram,Regular (Monthly),80,₹75–₹85,Standard MRP
+Instant Food & Ready-to-Cook,Noodles & Pasta,Macaroni / Dry Pasta,मैकरोनी / पास्ता,Loose,250 g,gram,Regular (Weekly),25,₹20–₹30,Market-Linked (Indicative)
+Instant Food & Ready-to-Cook,Noodles & Pasta,Macaroni / Dry Pasta,मैकरोनी / पास्ता,Loose,500 g,gram,Regular (Weekly),50,₹45–₹55,Market-Linked (Indicative)
+Instant Food & Ready-to-Cook,Noodles & Pasta,Macaroni / Dry Pasta,मैकरोनी / पास्ता,Instant Masala Pasta Pack,65 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Instant Food & Ready-to-Cook,Ready Mixes,Gulab Jamun Instant Mix,गुलाब जामुन मिक्स,Box / Pouch,200 g,gram,Festival,125,₹115–₹135,Standard MRP
+Instant Food & Ready-to-Cook,Ready Mixes,Gulab Jamun Instant Mix,गुलाब जामुन मिक्स,Box / Pouch,400 g,gram,Festival,250,₹230–₹270,Standard MRP
+Instant Food & Ready-to-Cook,Ready Mixes,Custard Powder,कस्टर्ड पाउडर,Vanilla Flavour,100 g,gram,Occasional,45,₹40–₹50,Standard MRP
+Instant Food & Ready-to-Cook,Ready Mixes,Instant Soup Mix,इंस्टेंट सूप पैकेट,Tomato / Veg Sachet,15 g,gram,Seasonal (Winter),15,₹15,Standard MRP
+Instant Food & Ready-to-Cook,Ready Mixes,Instant Popcorn,इंस्टेंट पॉपकॉर्न,Classic Salted / Butter Pack,30 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Instant Food & Ready-to-Cook,Ready Mixes,Khaman Dhokla / Idli / Dosa Mix,ढोकला / इडली मिक्स,Box / Pouch,200 g,gram,Occasional,75,₹70–₹80,Standard MRP
+Instant Food & Ready-to-Cook,Cooking Pastes,Ginger Garlic Paste,अदरक लहसुन पेस्ट,Small Sachet,25 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Instant Food & Ready-to-Cook,Cooking Pastes,Ginger Garlic Paste,अदरक लहसुन पेस्ट,Pouch,100 g,gram,Regular (Monthly),30,₹30,Standard MRP
+Instant Food & Ready-to-Cook,Cooking Pastes,Ginger Garlic Paste,अदरक लहसुन पेस्ट,Pouch,200 g,gram,Occasional,50,₹45–₹55,Standard MRP
+Dry Fruits & Nuts,Nuts,Almonds (Badam),बादाम,Small Pouch,50 g,gram,Regular (Weekly),55,₹50–₹60,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Almonds (Badam),बादाम,Small Pouch,100 g,gram,Regular (Monthly),105,₹95–₹115,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Almonds (Badam),बादाम,Standard Pack,250 g,gram,Regular (Monthly),240,₹220–₹260,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Almonds (Badam),बादाम,Standard Pack,500 g,gram,Festival,480,₹440–₹520,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Cashew Nuts (Kaju),काजू,Whole (Sabut),50 g,gram,Regular (Weekly),60,₹55–₹65,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Cashew Nuts (Kaju),काजू,Whole (Sabut),100 g,gram,Regular (Monthly),110,₹100–₹120,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Cashew Nuts (Kaju),काजू,Whole (Sabut),250 g,gram,Festival,260,₹240–₹280,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Cashew Nuts (Kaju),काजू,Broken (Tukda for Sweets/Gravy),100 g,gram,Regular (Monthly),85,₹80–₹90,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Cashew Nuts (Kaju),काजू,Broken (Tukda for Sweets/Gravy),250 g,gram,Festival,190,₹175–₹205,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Walnuts (Akhrot),अखरोट,Whole Shell / Kernel,100 g,gram,Seasonal (Winter),100,₹90–₹110,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Walnuts (Akhrot),अखरोट,Whole Shell / Kernel,250 g,gram,Seasonal (Winter),230,₹210–₹250,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Pistachio (Pista),पिस्ता,Salted / Plain,50 g,gram,Occasional,80,₹75–₹85,Market-Linked (Indicative)
+Dry Fruits & Nuts,Nuts,Pistachio (Pista),पिस्ता,Salted / Plain,100 g,gram,Festival,150,₹140–₹160,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Raisins (Kishmish),किशमिश,Golden Green,50 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Raisins (Kishmish),किशमिश,Golden Green,100 g,gram,Regular (Weekly),40,₹35–₹45,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Raisins (Kishmish),किशमिश,Golden Green,250 g,gram,Festival,95,₹85–₹105,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Dry Dates (Chhuhara),छुहारा,Whole Dry,100 g,gram,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Dry Dates (Chhuhara),छुहारा,Whole Dry,250 g,gram,Festival,75,₹70–₹80,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Soft Dates (Khajoor),खजूर,Packaged,250 g,gram,Seasonal (Winter),70,₹65–₹75,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Soft Dates (Khajoor),खजूर,Packaged,500 g,gram,Festival,140,₹130–₹150,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Dry Coconut (Gari / Khopra),सूखा नारियल / गरी गोला,Whole Gola,1 piece,piece,Regular (Weekly),55,₹50–₹60,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Dry Coconut (Gari / Khopra),सूखा नारियल / गरी गोला,Whole Gola,250 g,gram,Regular (Monthly),70,₹65–₹75,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Dry Coconut (Gari / Khopra),सूखा नारियल / गरी गोला,Desiccated Powder (Burada),100 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Dry Fruits & Nuts,Dried Fruits,Dry Coconut (Gari / Khopra),सूखा नारियल / गरी गोला,Desiccated Powder (Burada),250 g,gram,Festival,80,₹75–₹85,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Fox Nuts (Makhana),मखाना / लावा,Loose / Pouch,50 g,gram,Regular (Weekly),60,₹55–₹65,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Fox Nuts (Makhana),मखाना / लावा,Loose / Pouch,100 g,gram,Regular (Weekly),115,₹105–₹125,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Fox Nuts (Makhana),मखाना / लावा,Loose / Pouch,250 g,gram,Festival,260,₹240–₹280,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Chironji,चिरौंजी,Small Pouch,25 g,gram,Occasional,55,₹50–₹60,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Chironji,चिरौंजी,Small Pouch,50 g,gram,Festival,105,₹95–₹115,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Melon Seeds (Magaj / Kharbuja Beej),मगज / खरबूजा बीज,Peeled,50 g,gram,Occasional,50,₹45–₹55,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Melon Seeds (Magaj / Kharbuja Beej),मगज / खरबूजा बीज,Peeled,100 g,gram,Festival,90,₹85–₹95,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Edible Gum (Gond),गोंद,Winter Ladoo Use,100 g,gram,Seasonal (Winter),50,₹45–₹55,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Edible Gum (Gond),गोंद,Winter Ladoo Use,250 g,gram,Seasonal (Winter),120,₹110–₹130,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Mixed Dry Fruit Pack (Panchmewa),पंचमेवा,Puja / Kheer Pack,100 g,gram,Festival,80,₹75–₹85,Market-Linked (Indicative)
+Dry Fruits & Nuts,Seeds & Traditional Dry Fruits,Mixed Dry Fruit Pack (Panchmewa),पंचमेवा,Puja / Kheer Pack,250 g,gram,Festival,180,₹165–₹195,Market-Linked (Indicative)
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mango Pickle (Aam ka Achar),आम का अचार,Small Sachet,15 g,gram,Essential (Daily),5,₹5,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mango Pickle (Aam ka Achar),आम का अचार,Pouch,100 g,gram,Regular (Weekly),30,₹30,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mango Pickle (Aam ka Achar),आम का अचार,Pouch,200 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mango Pickle (Aam ka Achar),आम का अचार,Jar,400 g,gram,Regular (Monthly),105,₹95–₹115,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mango Pickle (Aam ka Achar),आम का अचार,Jar,1 kg,kg,Occasional,260,₹240–₹280,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mixed Pickle,मिक्स अचार,Small Sachet,15 g,gram,Essential (Daily),5,₹5,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mixed Pickle,मिक्स अचार,Pouch / Jar,200 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Mixed Pickle,मिक्स अचार,Pouch / Jar,400 g,gram,Regular (Monthly),100,₹90–₹110,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Red / Green Chilli Pickle,लाल / हरी मिर्च का अचार,Purvanchal Stuffed Style,200 g,gram,Regular (Monthly),55,₹50–₹60,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Red / Green Chilli Pickle,लाल / हरी मिर्च का अचार,Purvanchal Stuffed Style,400 g,gram,Regular (Monthly),110,₹100–₹120,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Lemon Pickle (Nimbu Achar),नींबू का अचार,Sweet / Tangy Jar,200 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Lemon Pickle (Nimbu Achar),नींबू का अचार,Sweet / Tangy Jar,400 g,gram,Occasional,105,₹95–₹115,Standard MRP
+"Pickles, Sauces & Chutneys",Pickles (Achar),Amla / Garlic Pickle,आंवला / लहसुन का अचार,Jar,200 g,gram,Occasional,55,₹50–₹60,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Tomato Ketchup,टमाटर सॉस / केचप,Single Sachet,10 g,gram,Essential (Daily),2,₹2,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Tomato Ketchup,टमाटर सॉस / केचप,Mini Spout Pouch,90 g,gram,Regular (Weekly),20,₹20,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Tomato Ketchup,टमाटर सॉस / केचप,Mini Spout Pouch,200 g,gram,Regular (Monthly),35,₹30–₹40,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Tomato Ketchup,टमाटर सॉस / केचप,Bottle / Large Pouch,500 g,gram,Regular (Monthly),90,₹85–₹95,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Tomato Ketchup,टमाटर सॉस / केचप,Bottle / Large Pouch,950 g,gram,Occasional,175,₹160–₹190,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Green Chilli Sauce,ग्रीन चिली सॉस,Bottle,200 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Red Chilli Sauce,रेड चिली सॉस,Bottle,200 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Dark Soya Sauce,सोया सॉस,Bottle,200 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Synthetic White Vinegar (Sirka),सफेद सिरका,Bottle,200 ml,ml,Regular (Monthly),25,₹25,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Synthetic White Vinegar (Sirka),सफेद सिरका,Bottle,500 ml,ml,Regular (Monthly),65,₹60–₹70,Standard MRP
+"Pickles, Sauces & Chutneys",Sauces & Ketchup,Sugarcane / Jamun Vinegar (Desi Sirka),गन्ने / जामुन का देसी सिरका,Bottle,500 ml,ml,Regular (Monthly),60,₹55–₹65,Market-Linked (Indicative)
+"Pickles, Sauces & Chutneys",Chutneys & Pastes,Schezwan Chutney,शेजवान चटनी,Small Pouch,20 g,gram,Regular (Weekly),10,₹10,Standard MRP
+"Pickles, Sauces & Chutneys",Chutneys & Pastes,Schezwan Chutney,शेजवान चटनी,Small Pouch,100 g,gram,Occasional,45,₹40–₹50,Standard MRP
+"Pickles, Sauces & Chutneys",Chutneys & Pastes,Mayonnaise,मेयोनीज,Veg Small Pouch,90 g,gram,Occasional,35,₹30–₹40,Standard MRP
+"Pickles, Sauces & Chutneys",Chutneys & Pastes,Mayonnaise,मेयोनीज,Veg Small Pouch,250 g,gram,Occasional,85,₹80–₹90,Standard MRP
+Household Cleaning Products,Floor & Surface Cleaners,Black Phenyl,काला फिनाइल,Bottle,500 ml,ml,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Household Cleaning Products,Floor & Surface Cleaners,Black Phenyl,काला फिनाइल,Bottle,1 L,litre,Regular (Monthly),65,₹60–₹70,Market-Linked (Indicative)
+Household Cleaning Products,Floor & Surface Cleaners,White / Pine Floor Cleaner,सफेद फिनाइल / फ्लोर क्लीनर,Bottle,500 ml,ml,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Household Cleaning Products,Floor & Surface Cleaners,White / Pine Floor Cleaner,सफेद फिनाइल / फ्लोर क्लीनर,Bottle,1 L,litre,Regular (Monthly),85,₹80–₹90,Market-Linked (Indicative)
+Household Cleaning Products,Floor & Surface Cleaners,Scented Disinfectant Floor Cleaner,सुगंधित फ्लोर क्लीनर,Citrus / Floral Bottle,200 ml,ml,Regular (Monthly),40,₹35–₹45,Standard MRP
+Household Cleaning Products,Floor & Surface Cleaners,Scented Disinfectant Floor Cleaner,सुगंधित फ्लोर क्लीनर,Citrus / Floral Bottle,500 ml,ml,Regular (Monthly),105,₹95–₹115,Standard MRP
+Household Cleaning Products,Floor & Surface Cleaners,Scented Disinfectant Floor Cleaner,सुगंधित फ्लोर क्लीनर,Citrus / Floral Bottle,1 L,litre,Regular (Monthly),210,₹195–₹225,Standard MRP
+Household Cleaning Products,Toilet & Bathroom Cleaners,Liquid Toilet Cleaner,टॉयलेट क्लीनर,Bottle,200 ml,ml,Regular (Monthly),40,₹35–₹45,Standard MRP
+Household Cleaning Products,Toilet & Bathroom Cleaners,Liquid Toilet Cleaner,टॉयलेट क्लीनर,Bottle,500 ml,ml,Regular (Monthly),100,₹90–₹110,Standard MRP
+Household Cleaning Products,Toilet & Bathroom Cleaners,Liquid Toilet Cleaner,टॉयलेट क्लीनर,Bottle,1 L,litre,Regular (Monthly),195,₹180–₹210,Standard MRP
+Household Cleaning Products,Toilet & Bathroom Cleaners,Toilet Cleaning Acid (Diluted Household),टॉयलेट एसिड,Bottle,500 ml,ml,Regular (Monthly),25,₹20–₹30,Market-Linked (Indicative)
+Household Cleaning Products,Toilet & Bathroom Cleaners,Toilet Cleaning Acid (Diluted Household),टॉयलेट एसिड,Bottle,1 L,litre,Regular (Monthly),50,₹45–₹55,Market-Linked (Indicative)
+Household Cleaning Products,Toilet & Bathroom Cleaners,Bleaching Powder,ब्लीचिंग पाउडर,Pouch,250 g,gram,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Household Cleaning Products,Toilet & Bathroom Cleaners,Bleaching Powder,ब्लीचिंग पाउडर,Pouch,500 g,gram,Seasonal (Monsoon),35,₹30–₹40,Market-Linked (Indicative)
+Household Cleaning Products,Toilet & Bathroom Cleaners,Drain Cleaner Powder,नाली साफ करने का पाउडर,Single Sachet,50 g,gram,Occasional,35,₹30–₹40,Standard MRP
+Household Cleaning Products,Glass & Air Care,Glass Cleaner Spray,शीशा साफ करने का स्प्रे,Bottle,250 ml,ml,Occasional,50,₹45–₹55,Standard MRP
+Household Cleaning Products,Glass & Air Care,Glass Cleaner Spray,शीशा साफ करने का स्प्रे,Bottle,500 ml,ml,Occasional,110,₹100–₹120,Standard MRP
+Household Cleaning Products,Glass & Air Care,Bathroom Air Freshener Block,बाथरूम एयर फ्रेशनर,Hanging Pack,50 g,gram,Regular (Monthly),70,₹65–₹75,Standard MRP
+Household Cleaning Products,Glass & Air Care,Naphthalene Balls (Kapoor Goli),कपूर गोली / फिनाइल गोली,Pack,100 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Household Cleaning Products,Glass & Air Care,Naphthalene Balls (Kapoor Goli),कपूर गोली / फिनाइल गोली,Pack,200 g,gram,Seasonal (Monsoon),65,₹60–₹70,Market-Linked (Indicative)
+Household Cleaning Products,Brooms & Mops,Phool Jhadu (Grass Broom),फूल झाड़ू,Standard Handle,1 piece,piece,Regular (Monthly),90,₹85–₹95,Market-Linked (Indicative)
+Household Cleaning Products,Brooms & Mops,Seek Jhadu (Coconut Stick Broom),सींक झाड़ू / खजूर झाड़ू,Heavy Duty Outdoor,1 piece,piece,Regular (Monthly),45,₹40–₹50,Market-Linked (Indicative)
+Household Cleaning Products,Brooms & Mops,Toilet Brush,टॉयलेट ब्रश,Plastic Handle,1 piece,piece,Occasional,60,₹55–₹65,Market-Linked (Indicative)
+Household Cleaning Products,Brooms & Mops,Floor Wiper,वाइपर,Rubber Blade,1 piece,piece,Occasional,120,₹110–₹130,Market-Linked (Indicative)
+Household Cleaning Products,Brooms & Mops,Cotton Floor Mop Cloth (Pocha),पोछा कपड़ा,Heavy Cotton,1 piece,piece,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Household Cleaning Products,Brooms & Mops,Cobweb Cleaner Brush (Jala Jhadu),जाला झाड़ू,Long Handle,1 piece,piece,Festival,110,₹100–₹120,Market-Linked (Indicative)
+Dishwashing Products,Dishwash Bars,Dishwash Bar Soap,बर्तन धोने का साबुन,Mini Economy Bar,75 g,gram,Essential (Daily),10,₹10,Standard MRP
+Dishwashing Products,Dishwash Bars,Dishwash Bar Soap,बर्तन धोने का साबुन,Mini Economy Bar,135 g,gram,Essential (Daily),15,₹15,Standard MRP
+Dishwashing Products,Dishwash Bars,Dishwash Bar Soap,बर्तन धोने का साबुन,Standard Bar,200 g,gram,Essential (Daily),20,₹20,Standard MRP
+Dishwashing Products,Dishwash Bars,Dishwash Bar Soap,बर्तन धोने का साबुन,Standard Bar,300 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Dishwashing Products,Dishwash Bars,Dishwash Bar Soap,बर्तन धोने का साबुन,Tub Pack,400 g,gram,Regular (Monthly),40,₹35–₹45,Standard MRP
+Dishwashing Products,Dishwash Powder & Liquid,Dishwash Scouring Powder,बर्तन धोने का पाउडर,Pouch,500 g,gram,Regular (Weekly),25,₹25,Standard MRP
+Dishwashing Products,Dishwash Powder & Liquid,Dishwash Scouring Powder,बर्तन धोने का पाउडर,Pouch,1 kg,kg,Regular (Monthly),50,₹45–₹55,Standard MRP
+Dishwashing Products,Dishwash Powder & Liquid,Dishwash Gel / Liquid,बर्तन धोने का लिक्विड,Small Pouch,100 ml,ml,Regular (Weekly),25,₹25,Standard MRP
+Dishwashing Products,Dishwash Powder & Liquid,Dishwash Gel / Liquid,बर्तन धोने का लिक्विड,Small Pouch,250 ml,ml,Regular (Monthly),50,₹45–₹55,Standard MRP
+Dishwashing Products,Dishwash Powder & Liquid,Dishwash Gel / Liquid,बर्तन धोने का लिक्विड,Bottle,500 ml,ml,Regular (Monthly),110,₹100–₹120,Standard MRP
+Dishwashing Products,Scrubbers & Metal Polish,Green Scrub Pad,हरा स्क्रब पैड / जूना,Single Piece,1 piece,piece,Essential (Daily),15,₹15,Standard MRP
+Dishwashing Products,Scrubbers & Metal Polish,Green Scrub Pad,हरा स्क्रब पैड / जूना,Pack of 3,3 piece,piece,Regular (Monthly),45,₹40–₹50,Standard MRP
+Dishwashing Products,Scrubbers & Metal Polish,Stainless Steel Scrubber (Tar Juna),स्टील तार जूना,Single Piece,1 piece,piece,Essential (Daily),15,₹15,Standard MRP
+Dishwashing Products,Scrubbers & Metal Polish,Stainless Steel Scrubber (Tar Juna),स्टील तार जूना,Pack of 3,3 piece,piece,Regular (Monthly),45,₹40–₹50,Standard MRP
+Dishwashing Products,Scrubbers & Metal Polish,Sponge Wipe Scrubber,स्पंज स्क्रब,Single Piece,1 piece,piece,Regular (Monthly),30,₹30,Standard MRP
+Dishwashing Products,Scrubbers & Metal Polish,Brass & Copper Shining Powder (Pitambari),पीतांबरी पाउडर,Pouch,100 g,gram,Regular (Monthly),30,₹30,Standard MRP
+Dishwashing Products,Scrubbers & Metal Polish,Brass & Copper Shining Powder (Pitambari),पीतांबरी पाउडर,Pouch,200 g,gram,Festival,55,₹50–₹60,Standard MRP
+Laundry Products,Detergent Powder,Washing Detergent Powder,सर्फ / डिटर्जेंट पाउडर,Mini Economy Sachet,80 g,gram,Essential (Daily),10,₹10,Standard MRP
+Laundry Products,Detergent Powder,Washing Detergent Powder,सर्फ / डिटर्जेंट पाउडर,Mini Economy Sachet,100 g,gram,Essential (Daily),10,₹10,Standard MRP
+Laundry Products,Detergent Powder,Washing Detergent Powder,सर्फ / डिटर्जेंट पाउडर,Standard Pack,500 g,gram,Essential (Daily),45,₹40–₹50,Standard MRP
+Laundry Products,Detergent Powder,Washing Detergent Powder,सर्फ / डिटर्जेंट पाउडर,Standard Pack,1 kg,kg,Essential (Daily),85,₹80–₹90,Standard MRP
+Laundry Products,Detergent Powder,Washing Detergent Powder,सर्फ / डिटर्जेंट पाउडर,Value Family Pack,2 kg,kg,Regular (Monthly),160,₹145–₹175,Standard MRP
+Laundry Products,Detergent Powder,Washing Detergent Powder,सर्फ / डिटर्जेंट पाउडर,Value Family Pack,3 kg,kg,Regular (Monthly),225,₹205–₹245,Standard MRP
+Laundry Products,Detergent Powder,Washing Detergent Powder,सर्फ / डिटर्जेंट पाउडर,Value Family Pack,5 kg,kg,Regular (Monthly),375,₹345–₹405,Standard MRP
+Laundry Products,Detergent Powder,Machine Wash Detergent Powder,वॉशिंग मशीन सर्फ,Top / Front Load Pack,500 g,gram,Regular (Monthly),110,₹100–₹120,Standard MRP
+Laundry Products,Detergent Powder,Machine Wash Detergent Powder,वॉशिंग मशीन सर्फ,Top / Front Load Pack,1 kg,kg,Regular (Monthly),210,₹195–₹225,Standard MRP
+Laundry Products,Detergent Bars,Laundry Washing Soap Bar,कपड़े धोने का साबुन,Small Bar,100 g,gram,Essential (Daily),10,₹10,Standard MRP
+Laundry Products,Detergent Bars,Laundry Washing Soap Bar,कपड़े धोने का साबुन,Small Bar,125 g,gram,Essential (Daily),10,₹10,Standard MRP
+Laundry Products,Detergent Bars,Laundry Washing Soap Bar,कपड़े धोने का साबुन,Standard Bar,200 g,gram,Essential (Daily),20,₹20,Standard MRP
+Laundry Products,Detergent Bars,Laundry Washing Soap Bar,कपड़े धोने का साबुन,Standard Bar,250 g,gram,Essential (Daily),25,₹25,Standard MRP
+Laundry Products,Detergent Bars,Laundry Washing Soap Bar,कपड़े धोने का साबुन,Value Pack of 4,4 piece,piece,Regular (Monthly),75,₹70–₹80,Standard MRP
+Laundry Products,Detergent Bars,Desi Yellow Washing Soap (Batti),देसी पीला कपड़ा साबुन,Single Cake,200 g,gram,Essential (Daily),15,₹13–₹18,Market-Linked (Indicative)
+Laundry Products,Detergent Bars,Desi Yellow Washing Soap (Batti),देसी पीला कपड़ा साबुन,Single Cake,500 g,gram,Regular (Weekly),35,₹30–₹40,Market-Linked (Indicative)
+Laundry Products,Liquid & Fabric Care,Liquid Detergent,लिक्विड डिटर्जेंट,Small Sachet,40 ml,ml,Regular (Weekly),10,₹10,Standard MRP
+Laundry Products,Liquid & Fabric Care,Liquid Detergent,लिक्विड डिटर्जेंट,Pouch / Bottle,500 ml,ml,Regular (Monthly),100,₹90–₹110,Standard MRP
+Laundry Products,Liquid & Fabric Care,Liquid Detergent,लिक्विड डिटर्जेंट,Pouch / Bottle,1 L,litre,Regular (Monthly),200,₹185–₹215,Standard MRP
+Laundry Products,Liquid & Fabric Care,Woollen Wash Liquid,ऊनी कपड़े धोने का लिक्विड,Bottle,200 ml,ml,Seasonal (Winter),55,₹50–₹60,Standard MRP
+Laundry Products,Liquid & Fabric Care,Woollen Wash Liquid,ऊनी कपड़े धोने का लिक्विड,Bottle,500 ml,ml,Seasonal (Winter),140,₹130–₹150,Standard MRP
+Laundry Products,Liquid & Fabric Care,Liquid Fabric Whitener (Neel),नील (लिक्विड),Small Bottle,30 ml,ml,Regular (Weekly),20,₹20,Standard MRP
+Laundry Products,Liquid & Fabric Care,Liquid Fabric Whitener (Neel),नील (लिक्विड),Small Bottle,75 ml,ml,Regular (Monthly),50,₹45–₹55,Standard MRP
+Laundry Products,Liquid & Fabric Care,Liquid Fabric Whitener (Neel),नील (लिक्विड),Powder Sachet,25 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Laundry Products,Liquid & Fabric Care,Fabric Conditioner,फैब्रिक कंडीशनर,Small Sachet,20 ml,ml,Occasional,10,₹10,Standard MRP
+Laundry Products,Liquid & Fabric Care,Fabric Conditioner,फैब्रिक कंडीशनर,Pouch,200 ml,ml,Occasional,50,₹45–₹55,Standard MRP
+Laundry Products,Liquid & Fabric Care,Stain Remover Liquid / Bleach,दाग हटाने वाला ब्लीच,Bottle,250 ml,ml,Occasional,45,₹40–₹50,Standard MRP
+Laundry Products,Liquid & Fabric Care,Stain Remover Liquid / Bleach,दाग हटाने वाला ब्लीच,Bottle,500 ml,ml,Occasional,90,₹85–₹95,Standard MRP
+Laundry Products,Laundry Accessories,Cloth Washing Brush,कपड़ा धोने का ब्रश,Plastic Handle,1 piece,piece,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Laundry Products,Laundry Accessories,Clothes Clips (Pegs),कपड़े सुखाने की चिमटी,Pack of 12,1 dozen,dozen,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Laundry Products,Laundry Accessories,Nylon Clothesline Rope,कपड़े सुखाने की रस्सी,Bundle,1 piece,piece,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Bathing & Personal Care,Bathing Soaps,Regular Bathing Soap,नहाने का साबुन,Economy Small Bar,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Regular Bathing Soap,नहाने का साबुन,Economy Small Bar,75 g,gram,Essential (Daily),25,₹25,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Regular Bathing Soap,नहाने का साबुन,Standard Bar,100 g,gram,Essential (Daily),35,₹30–₹40,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Regular Bathing Soap,नहाने का साबुन,Standard Bar,125 g,gram,Essential (Daily),42,₹40–₹45,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Regular Bathing Soap,नहाने का साबुन,Multipack of 4,4 piece,piece,Regular (Monthly),140,₹130–₹150,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Antiseptic / Germ-Protection Soap,कीटाणुनाशक साबुन,Small Bar,45 g,gram,Essential (Daily),10,₹10,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Antiseptic / Germ-Protection Soap,कीटाणुनाशक साबुन,Small Bar,75 g,gram,Essential (Daily),30,₹30,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Antiseptic / Germ-Protection Soap,कीटाणुनाशक साबुन,Standard Bar,125 g,gram,Regular (Weekly),48,₹45–₹50,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Antiseptic / Germ-Protection Soap,कीटाणुनाशक साबुन,Standard Bar,4 piece,piece,Regular (Monthly),175,₹160–₹190,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Neem / Herbal Bathing Soap,नीम / आयुर्वेदिक साबुन,Standard Bar,75 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Neem / Herbal Bathing Soap,नीम / आयुर्वेदिक साबुन,Standard Bar,100 g,gram,Regular (Weekly),40,₹35–₹45,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Glycerine Transparent Soap,ग्लिसरीन साबुन,Standard Bar,75 g,gram,Seasonal (Winter),45,₹40–₹50,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Glycerine Transparent Soap,ग्लिसरीन साबुन,Standard Bar,125 g,gram,Seasonal (Winter),70,₹65–₹75,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Sandalwood / Moisturizing Soap,चंदन / क्रीम साबुन,Standard Bar,75 g,gram,Regular (Weekly),35,₹30–₹40,Standard MRP
+Bathing & Personal Care,Bathing Soaps,Sandalwood / Moisturizing Soap,चंदन / क्रीम साबुन,Standard Bar,100 g,gram,Regular (Weekly),50,₹45–₹55,Standard MRP
+Bathing & Personal Care,Handwash & Sanitizer,Liquid Handwash,हैंडवॉश लिक्विड,Refill Pouch,175 ml,ml,Regular (Monthly),40,₹35–₹45,Standard MRP
+Bathing & Personal Care,Handwash & Sanitizer,Liquid Handwash,हैंडवॉश लिक्विड,Refill Pouch,750 ml,ml,Regular (Monthly),180,₹165–₹195,Standard MRP
+Bathing & Personal Care,Handwash & Sanitizer,Liquid Handwash,हैंडवॉश लिक्विड,Pump Bottle,200 ml,ml,Regular (Monthly),50,₹45–₹55,Standard MRP
+Bathing & Personal Care,Handwash & Sanitizer,Hand Sanitizer,हैंड सैनिटाइजर,Pocket Bottle,50 ml,ml,Occasional,30,₹30,Standard MRP
+Bathing & Personal Care,Handwash & Sanitizer,Hand Sanitizer,हैंड सैनिटाइजर,Pocket Bottle,100 ml,ml,Occasional,50,₹45–₹55,Standard MRP
+Bathing & Personal Care,Talcum & Deodorants,Talcum Powder,टैल्कम पाउडर,Small Bottle,50 g,gram,Regular (Monthly),40,₹35–₹45,Standard MRP
+Bathing & Personal Care,Talcum & Deodorants,Talcum Powder,टैल्कम पाउडर,Small Bottle,100 g,gram,Regular (Monthly),75,₹70–₹80,Standard MRP
+Bathing & Personal Care,Talcum & Deodorants,Talcum Powder,टैल्कम पाउडर,Large Bottle,300 g,gram,Seasonal (Summer),205,₹190–₹220,Standard MRP
+Bathing & Personal Care,Talcum & Deodorants,Prickly Heat Powder (Ghamori Powder),घमौरी पाउडर,Small Bottle,50 g,gram,Seasonal (Summer),45,₹40–₹50,Standard MRP
+Bathing & Personal Care,Talcum & Deodorants,Prickly Heat Powder (Ghamori Powder),घमौरी पाउडर,Small Bottle,150 g,gram,Seasonal (Summer),115,₹105–₹125,Standard MRP
+Bathing & Personal Care,Talcum & Deodorants,Deodorant / Pocket Perfume,डीओ / पॉकेट परफ्यूम,Pocket Spray,18 ml,ml,Regular (Weekly),65,₹60–₹75,Standard MRP
+Bathing & Personal Care,Talcum & Deodorants,Deodorant / Pocket Perfume,डीओ / पॉकेट परफ्यूम,Standard Can,150 ml,ml,Occasional,195,₹180–₹210,Standard MRP
+Bathing & Personal Care,Bathing Accessories,Bathing Loofah / Scrub,नहाने का लूफा / झामा,Mesh Loofah,1 piece,piece,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Bathing & Personal Care,Bathing Accessories,Bathing Loofah / Scrub,नहाने का लूफा / झामा,Pumice Foot Stone (Jhama),1 piece,piece,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Bathing & Personal Care,Bathing Accessories,Ear Buds (Cotton Swabs),कान साफ करने की तीली / ईयर बड,Small Pack,50 piece,piece,Regular (Monthly),20,₹18–₹25,Standard MRP
+Bathing & Personal Care,Bathing Accessories,Ear Buds (Cotton Swabs),कान साफ करने की तीली / ईयर बड,Small Pack,100 piece,piece,Regular (Monthly),35,₹30–₹40,Standard MRP
+Hair Care,Shampoo,Daily Anti-Hairfall / Smooth Shampoo,शैम्पू,Single Sachet,6 ml,ml,Essential (Daily),1,₹1,Standard MRP
+Hair Care,Shampoo,Daily Anti-Hairfall / Smooth Shampoo,शैम्पू,Single Sachet,7 ml,ml,Essential (Daily),2,₹2,Standard MRP
+Hair Care,Shampoo,Daily Anti-Hairfall / Smooth Shampoo,शैम्पू,Small Bottle,80 ml,ml,Regular (Weekly),55,₹50–₹60,Standard MRP
+Hair Care,Shampoo,Daily Anti-Hairfall / Smooth Shampoo,शैम्पू,Small Bottle,180 ml,ml,Regular (Monthly),115,₹105–₹125,Standard MRP
+Hair Care,Shampoo,Daily Anti-Hairfall / Smooth Shampoo,शैम्पू,Family Bottle,340 ml,ml,Regular (Monthly),220,₹200–₹240,Standard MRP
+Hair Care,Shampoo,Daily Anti-Hairfall / Smooth Shampoo,शैम्पू,Family Bottle,650 ml,ml,Occasional,420,₹385–₹455,Standard MRP
+Hair Care,Shampoo,Anti-Dandruff Shampoo,एंटी-डैंड्रफ शैम्पू,Single Sachet,6 ml,ml,Essential (Daily),2,₹2,Standard MRP
+Hair Care,Shampoo,Anti-Dandruff Shampoo,एंटी-डैंड्रफ शैम्पू,Bottle,80 ml,ml,Regular (Monthly),75,₹70–₹80,Standard MRP
+Hair Care,Shampoo,Anti-Dandruff Shampoo,एंटी-डैंड्रफ शैम्पू,Bottle,180 ml,ml,Regular (Monthly),160,₹145–₹175,Standard MRP
+Hair Care,Shampoo,Herbal / Shikakai / Reetha Shampoo,हर्बल / शिकाकाई शैम्पू,Single Sachet,6 ml,ml,Essential (Daily),1,₹1,Standard MRP
+Hair Care,Shampoo,Herbal / Shikakai / Reetha Shampoo,हर्बल / शिकाकाई शैम्पू,Bottle,100 ml,ml,Regular (Monthly),65,₹60–₹70,Standard MRP
+Hair Care,Shampoo,Herbal / Shikakai / Reetha Shampoo,हर्बल / शिकाकाई शैम्पू,Bottle,200 ml,ml,Regular (Monthly),115,₹105–₹125,Standard MRP
+Hair Care,Hair Oils,Coconut Hair Oil,नारियल का तेल,Small Sachet,5 ml,ml,Essential (Daily),2,₹2,Standard MRP
+Hair Care,Hair Oils,Coconut Hair Oil,नारियल का तेल,Small Bottle,50 ml,ml,Essential (Daily),25,₹25,Standard MRP
+Hair Care,Hair Oils,Coconut Hair Oil,नारियल का तेल,Small Bottle,100 ml,ml,Essential (Daily),50,₹45–₹55,Standard MRP
+Hair Care,Hair Oils,Coconut Hair Oil,नारियल का तेल,Standard Bottle,200 ml,ml,Regular (Monthly),90,₹85–₹95,Standard MRP
+Hair Care,Hair Oils,Coconut Hair Oil,नारियल का तेल,Standard Bottle,500 ml,ml,Regular (Monthly),220,₹200–₹240,Standard MRP
+Hair Care,Hair Oils,Amla Hair Oil,आंवला केश तेल,Small Bottle,45 ml,ml,Essential (Daily),25,₹25,Standard MRP
+Hair Care,Hair Oils,Amla Hair Oil,आंवला केश तेल,Small Bottle,90 ml,ml,Essential (Daily),45,₹40–₹50,Standard MRP
+Hair Care,Hair Oils,Amla Hair Oil,आंवला केश तेल,Standard Bottle,180 ml,ml,Regular (Monthly),85,₹80–₹90,Standard MRP
+Hair Care,Hair Oils,Amla Hair Oil,आंवला केश तेल,Standard Bottle,450 ml,ml,Regular (Monthly),215,₹200–₹230,Standard MRP
+Hair Care,Hair Oils,Cooling / Herbal Ayurvedic Hair Oil,ठंडा / नवरत्न जैसा तेल,Single Sachet,3 ml,ml,Essential (Daily),2,₹2,Standard MRP
+Hair Care,Hair Oils,Cooling / Herbal Ayurvedic Hair Oil,ठंडा / नवरत्न जैसा तेल,Small Bottle,50 ml,ml,Regular (Weekly),40,₹35–₹45,Standard MRP
+Hair Care,Hair Oils,Cooling / Herbal Ayurvedic Hair Oil,ठंडा / नवरत्न जैसा तेल,Small Bottle,100 ml,ml,Regular (Monthly),80,₹75–₹85,Standard MRP
+Hair Care,Hair Oils,Cooling / Herbal Ayurvedic Hair Oil,ठंडा / नवरत्न जैसा तेल,Small Bottle,200 ml,ml,Seasonal (Summer),145,₹135–₹155,Standard MRP
+Hair Care,Hair Oils,Light Almond / Jasmine Hair Oil,बादाम / चमेली तेल,Small Bottle,50 ml,ml,Regular (Weekly),35,₹30–₹40,Standard MRP
+Hair Care,Hair Oils,Light Almond / Jasmine Hair Oil,बादाम / चमेली तेल,Small Bottle,100 ml,ml,Regular (Monthly),70,₹65–₹75,Standard MRP
+Hair Care,Hair Oils,Light Almond / Jasmine Hair Oil,बादाम / चमेली तेल,Small Bottle,200 ml,ml,Regular (Monthly),130,₹120–₹140,Standard MRP
+Hair Care,Hair Oils,Anti-Lice Hair Oil / Shampoo,जूं मारने का तेल / शैम्पू,Small Bottle,50 ml,ml,Occasional,80,₹75–₹85,Standard MRP
+Hair Care,Hair Colour & Mehndi,Black Hair Dye Powder,काला हेयर डाई पाउडर,Single Sachet,10 g,gram,Regular (Weekly),20,₹20,Standard MRP
+Hair Care,Hair Colour & Mehndi,Black Hair Dye Powder,काला हेयर डाई पाउडर,Box of 3,3 packet,packet,Regular (Monthly),45,₹40–₹50,Standard MRP
+Hair Care,Hair Colour & Mehndi,Crème Hair Colour,क्रीम हेयर कलर,Mini Sachet,20 ml,ml,Regular (Monthly),50,₹45–₹55,Standard MRP
+Hair Care,Hair Colour & Mehndi,Herbal Mehndi / Henna Powder,मेहंदी पाउडर,Small Pack,50 g,gram,Regular (Monthly),20,₹20,Standard MRP
+Hair Care,Hair Colour & Mehndi,Herbal Mehndi / Henna Powder,मेहंदी पाउडर,Small Pack,100 g,gram,Regular (Monthly),35,₹30–₹40,Standard MRP
+Hair Care,Hair Colour & Mehndi,Herbal Mehndi / Henna Powder,मेहंदी पाउडर,Small Pack,250 g,gram,Festival,80,₹75–₹85,Standard MRP
+Hair Care,Hair Accessories,Plastic Hair Comb (Kanghi),कंघी,Pocket / Regular,1 piece,piece,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Hair Care,Hair Accessories,Plastic Hair Comb (Kanghi),कंघी,Fine Tooth Lice Comb (Kankati),1 piece,piece,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Hair Care,Hair Accessories,Hair Rubber Bands & Clips,रबर बैंड / हेयर क्लिप,Rubber Band Pack,1 packet,packet,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+Hair Care,Hair Accessories,Hair Rubber Bands & Clips,रबर बैंड / हेयर क्लिप,Tic-Tac / Clutcher Clip,1 piece,piece,Regular (Weekly),15,₹10–₹20,Market-Linked (Indicative)
+Oral Care,Toothpaste,Regular Cavity Protection Toothpaste,टूथपेस्ट,Mini Economy Tube,20 g,gram,Essential (Daily),10,₹10,Standard MRP
+Oral Care,Toothpaste,Regular Cavity Protection Toothpaste,टूथपेस्ट,Mini Economy Tube,40 g,gram,Essential (Daily),20,₹20,Standard MRP
+Oral Care,Toothpaste,Regular Cavity Protection Toothpaste,टूथपेस्ट,Standard Tube,100 g,gram,Essential (Daily),65,₹60–₹70,Standard MRP
+Oral Care,Toothpaste,Regular Cavity Protection Toothpaste,टूथपेस्ट,Standard Tube,200 g,gram,Regular (Monthly),125,₹115–₹135,Standard MRP
+Oral Care,Toothpaste,Regular Cavity Protection Toothpaste,टूथपेस्ट,Family Saver Pack,300 g,gram,Regular (Monthly),180,₹165–₹195,Standard MRP
+Oral Care,Toothpaste,Ayurvedic / Herbal Red Toothpaste,आयुर्वेदिक लाल टूथपेस्ट,Small Tube,25 g,gram,Essential (Daily),10,₹10,Standard MRP
+Oral Care,Toothpaste,Ayurvedic / Herbal Red Toothpaste,आयुर्वेदिक लाल टूथपेस्ट,Small Tube,50 g,gram,Essential (Daily),25,₹25,Standard MRP
+Oral Care,Toothpaste,Ayurvedic / Herbal Red Toothpaste,आयुर्वेदिक लाल टूथपेस्ट,Standard Tube,100 g,gram,Essential (Daily),65,₹60–₹70,Standard MRP
+Oral Care,Toothpaste,Ayurvedic / Herbal Red Toothpaste,आयुर्वेदिक लाल टूथपेस्ट,Standard Tube,200 g,gram,Regular (Monthly),125,₹115–₹135,Standard MRP
+Oral Care,Toothpaste,Gel Freshness Toothpaste,जेल टूथपेस्ट,Small Tube,40 g,gram,Regular (Weekly),35,₹30–₹40,Standard MRP
+Oral Care,Toothpaste,Gel Freshness Toothpaste,जेल टूथपेस्ट,Small Tube,80 g,gram,Regular (Monthly),60,₹55–₹65,Standard MRP
+Oral Care,Toothpaste,Gel Freshness Toothpaste,जेल टूथपेस्ट,Small Tube,150 g,gram,Regular (Monthly),110,₹100–₹120,Standard MRP
+Oral Care,Toothpaste,Sensitivity Relief Toothpaste,सेंसिटिविटी टूथपेस्ट,Standard Tube,40 g,gram,Occasional,70,₹65–₹75,Standard MRP
+Oral Care,Toothpaste,Sensitivity Relief Toothpaste,सेंसिटिविटी टूथपेस्ट,Standard Tube,80 g,gram,Occasional,130,₹120–₹140,Standard MRP
+Oral Care,Toothpowder,Lal Dant Manjan (Herbal Toothpowder),लाल दंत मंजन,Small Pouch,20 g,gram,Essential (Daily),15,₹15,Standard MRP
+Oral Care,Toothpowder,Lal Dant Manjan (Herbal Toothpowder),लाल दंत मंजन,Small Pouch,50 g,gram,Essential (Daily),30,₹30,Standard MRP
+Oral Care,Toothpowder,Lal Dant Manjan (Herbal Toothpowder),लाल दंत मंजन,Tin / Jar,100 g,gram,Essential (Daily),55,₹50–₹60,Standard MRP
+Oral Care,Toothpowder,Lal Dant Manjan (Herbal Toothpowder),लाल दंत मंजन,Tin / Jar,200 g,gram,Regular (Monthly),105,₹95–₹115,Standard MRP
+Oral Care,Toothpowder,White / Clove Toothpowder,सफेद दंत मंजन,Tin / Pack,50 g,gram,Regular (Weekly),30,₹30,Standard MRP
+Oral Care,Toothpowder,White / Clove Toothpowder,सफेद दंत मंजन,Tin / Pack,100 g,gram,Regular (Monthly),60,₹55–₹65,Standard MRP
+Oral Care,Toothbrush & Accessories,Adult Toothbrush,टूथब्रश (बड़ों के लिए),Soft Bristle,1 piece,piece,Essential (Daily),25,₹25,Standard MRP
+Oral Care,Toothbrush & Accessories,Adult Toothbrush,टूथब्रश (बड़ों के लिए),Medium Bristle,1 piece,piece,Essential (Daily),25,₹25,Standard MRP
+Oral Care,Toothbrush & Accessories,Adult Toothbrush,टूथब्रश (बड़ों के लिए),Value Pack of 4,4 piece,piece,Regular (Monthly),85,₹80–₹95,Standard MRP
+Oral Care,Toothbrush & Accessories,Kids Toothbrush,बच्चों का टूथब्रश,Extra Soft,1 piece,piece,Regular (Monthly),25,₹25,Standard MRP
+Oral Care,Toothbrush & Accessories,Tongue Cleaner (Jibhi),जीभी / टंग क्लीनर,Stainless Steel,1 piece,piece,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Oral Care,Toothbrush & Accessories,Tongue Cleaner (Jibhi),जीभी / टंग क्लीनर,Plastic,1 piece,piece,Regular (Monthly),10,₹8–₹13,Market-Linked (Indicative)
+Oral Care,Oral Hygiene,Mouthwash,माउथवॉश,Small Bottle,80 ml,ml,Occasional,75,₹70–₹80,Standard MRP
+Skin Care,Face Wash & Cleansers,Neem / Herbal Face Wash,नीम फेस वॉश,Small Tube,15 ml,ml,Regular (Weekly),25,₹25,Standard MRP
+Skin Care,Face Wash & Cleansers,Neem / Herbal Face Wash,नीम फेस वॉश,Small Tube,50 ml,ml,Regular (Monthly),85,₹80–₹90,Standard MRP
+Skin Care,Face Wash & Cleansers,Neem / Herbal Face Wash,नीम फेस वॉश,Small Tube,100 ml,ml,Regular (Monthly),155,₹145–₹165,Standard MRP
+Skin Care,Face Wash & Cleansers,Oil Control / Brightening Face Wash,फेस वॉश,Small Tube,15 ml,ml,Regular (Weekly),30,₹30,Standard MRP
+Skin Care,Face Wash & Cleansers,Oil Control / Brightening Face Wash,फेस वॉश,Small Tube,50 ml,ml,Regular (Monthly),85,₹80–₹90,Standard MRP
+Skin Care,Face Wash & Cleansers,Oil Control / Brightening Face Wash,फेस वॉश,Small Tube,100 ml,ml,Regular (Monthly),160,₹145–₹175,Standard MRP
+Skin Care,Face Wash & Cleansers,Rose Water (Gulab Jal),गुलाब जल,Bottle,60 ml,ml,Regular (Monthly),25,₹25,Standard MRP
+Skin Care,Face Wash & Cleansers,Rose Water (Gulab Jal),गुलाब जल,Bottle,120 ml,ml,Regular (Monthly),50,₹45–₹55,Standard MRP
+Skin Care,Face Wash & Cleansers,Rose Water (Gulab Jal),गुलाब जल,Bottle,250 ml,ml,Occasional,95,₹85–₹105,Standard MRP
+Skin Care,Face Wash & Cleansers,Multani Mitti (Fuller's Earth),मुल्तानी मिट्टी,Loose / Powder Pack,100 g,gram,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Skin Care,Face Wash & Cleansers,Multani Mitti (Fuller's Earth),मुल्तानी मिट्टी,Loose / Powder Pack,200 g,gram,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Skin Care,Creams & Lotions,Daily Glow Face Cream,चेहरे की क्रीम,Single Sachet,9 g,gram,Essential (Daily),10,₹10,Standard MRP
+Skin Care,Creams & Lotions,Daily Glow Face Cream,चेहरे की क्रीम,Small Tube,25 g,gram,Essential (Daily),55,₹50–₹60,Standard MRP
+Skin Care,Creams & Lotions,Daily Glow Face Cream,चेहरे की क्रीम,Small Tube,50 g,gram,Regular (Monthly),105,₹95–₹115,Standard MRP
+Skin Care,Creams & Lotions,Cold Cream (Winter Moisturizing),कोल्ड क्रीम,Small Tub,25 ml,ml,Seasonal (Winter),50,₹45–₹55,Standard MRP
+Skin Care,Creams & Lotions,Cold Cream (Winter Moisturizing),कोल्ड क्रीम,Small Tub,50 ml,ml,Seasonal (Winter),90,₹85–₹95,Standard MRP
+Skin Care,Creams & Lotions,Cold Cream (Winter Moisturizing),कोल्ड क्रीम,Small Tub,100 ml,ml,Seasonal (Winter),175,₹160–₹190,Standard MRP
+Skin Care,Creams & Lotions,Body Lotion,बॉडी लोशन,Small Bottle,50 ml,ml,Seasonal (Winter),65,₹60–₹70,Standard MRP
+Skin Care,Creams & Lotions,Body Lotion,बॉडी लोशन,Small Bottle,100 ml,ml,Seasonal (Winter),120,₹110–₹130,Standard MRP
+Skin Care,Creams & Lotions,Body Lotion,बॉडी लोशन,Small Bottle,200 ml,ml,Seasonal (Winter),220,₹200–₹240,Standard MRP
+Skin Care,Creams & Lotions,Petroleum Jelly (Vaseline Type),पेट्रोलियम जेली / वैसलीन,Pocket Tin / Tub,10 g,gram,Essential (Daily),10,₹10,Standard MRP
+Skin Care,Creams & Lotions,Petroleum Jelly (Vaseline Type),पेट्रोलियम जेली / वैसलीन,Pocket Tin / Tub,20 g,gram,Seasonal (Winter),25,₹25,Standard MRP
+Skin Care,Creams & Lotions,Petroleum Jelly (Vaseline Type),पेट्रोलियम जेली / वैसलीन,Pocket Tin / Tub,50 g,gram,Seasonal (Winter),55,₹50–₹60,Standard MRP
+Skin Care,Creams & Lotions,Antiseptic Moisturizing Cream (Boro Type),एंटीसेप्टिक क्रीम (बोरो),Small Tube,20 ml,ml,Essential (Daily),45,₹40–₹50,Standard MRP
+Skin Care,Creams & Lotions,Antiseptic Moisturizing Cream (Boro Type),एंटीसेप्टिक क्रीम (बोरो),Small Tube,40 ml,ml,Seasonal (Winter),85,₹80–₹95,Standard MRP
+Skin Care,Creams & Lotions,Cracked Heel Cream,फटी एड़ियों की क्रीम,Tube,25 g,gram,Seasonal (Winter),70,₹65–₹75,Standard MRP
+Skin Care,Creams & Lotions,Lip Balm,लिप बाम,Stick / Tub,1 piece,piece,Seasonal (Winter),40,₹35–₹45,Standard MRP
+Skin Care,Creams & Lotions,Glycerine Liquid,ग्लिसरीन,Small Bottle,50 g,gram,Seasonal (Winter),45,₹40–₹50,Standard MRP
+Skin Care,Creams & Lotions,Glycerine Liquid,ग्लिसरीन,Small Bottle,100 g,gram,Seasonal (Winter),80,₹75–₹85,Standard MRP
+Skin Care,Creams & Lotions,Aloe Vera Gel,एलोवेरा जेल,Tube / Jar,60 ml,ml,Occasional,50,₹45–₹55,Standard MRP
+Skin Care,Creams & Lotions,Aloe Vera Gel,एलोवेरा जेल,Tube / Jar,150 ml,ml,Occasional,110,₹100–₹120,Standard MRP
+Skin Care,Creams & Lotions,Sunscreen Lotion,सनस्क्रीन लोशन,Small Tube,50 ml,ml,Seasonal (Summer),140,₹130–₹150,Standard MRP
+Baby Care,Baby Diapers,Pant-Style Baby Diaper,बेबी डायपर (पैंट),Small (S) Single Piece,1 piece,piece,Essential (Daily),10,₹10,Standard MRP
+Baby Care,Baby Diapers,Pant-Style Baby Diaper,बेबी डायपर (पैंट),Medium (M) Single Piece,1 piece,piece,Essential (Daily),12,₹12,Standard MRP
+Baby Care,Baby Diapers,Pant-Style Baby Diaper,बेबी डायपर (पैंट),Large (L) Single Piece,1 piece,piece,Essential (Daily),14,₹14,Standard MRP
+Baby Care,Baby Diapers,Pant-Style Baby Diaper,बेबी डायपर (पैंट),Extra Large (XL) Single Piece,1 piece,piece,Regular (Weekly),16,₹16,Standard MRP
+Baby Care,Baby Diapers,Pant-Style Baby Diaper,बेबी डायपर (पैंट),Small Pack (S/M/L),5 piece,piece,Regular (Weekly),55,₹50–₹60,Standard MRP
+Baby Care,Baby Diapers,Pant-Style Baby Diaper,बेबी डायपर (पैंट),Small Pack (S/M/L),10 piece,piece,Regular (Weekly),110,₹100–₹120,Standard MRP
+Baby Care,Baby Diapers,Pant-Style Baby Diaper,बेबी डायपर (पैंट),Monthly Value Pack (M/L),30 piece,piece,Regular (Monthly),320,₹295–₹345,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Soap,बेबी साबुन,Gentle Bar,50 g,gram,Essential (Daily),40,₹35–₹45,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Soap,बेबी साबुन,Gentle Bar,75 g,gram,Regular (Weekly),60,₹55–₹65,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Talcum Powder,बेबी पाउडर,Small Bottle,50 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Talcum Powder,बेबी पाउडर,Small Bottle,100 g,gram,Regular (Monthly),100,₹90–₹110,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Talcum Powder,बेबी पाउडर,Small Bottle,200 g,gram,Regular (Monthly),185,₹170–₹200,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Massage Oil,बेबी मालिश तेल,Small Bottle,50 ml,ml,Regular (Weekly),60,₹55–₹65,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Massage Oil,बेबी मालिश तेल,Small Bottle,100 ml,ml,Regular (Monthly),115,₹105–₹125,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Massage Oil,बेबी मालिश तेल,Small Bottle,200 ml,ml,Regular (Monthly),210,₹195–₹225,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Shampoo,बेबी शैम्पू,No-Tears Bottle,50 ml,ml,Regular (Monthly),65,₹60–₹70,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Shampoo,बेबी शैम्पू,No-Tears Bottle,100 ml,ml,Regular (Monthly),125,₹115–₹135,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Cream / Lotion,बेबी क्रीम,Tube,50 g,gram,Seasonal (Winter),105,₹95–₹115,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Wet Wipes,बेबी वाइप्स,Small Pack,20 piece,piece,Occasional,45,₹40–₹50,Standard MRP
+Baby Care,Baby Bath & Skin,Baby Wet Wipes,बेबी वाइप्स,Small Pack,72 piece,piece,Occasional,160,₹145–₹175,Standard MRP
+Baby Care,Baby Feeding & Essentials,Infant Cereal Mix,बेबी सेरेलैक / शिशु आहार,Stage 1 / 2 Pack,300 g,gram,Regular (Monthly),295,₹270–₹320,Standard MRP
+Baby Care,Baby Feeding & Essentials,Baby Feeding Bottle,दूध की बोतल (निप्पल सहित),Plastic BPA-Free,125 ml,ml,Occasional,75,₹70–₹80,Standard MRP
+Baby Care,Baby Feeding & Essentials,Baby Feeding Bottle,दूध की बोतल (निप्पल सहित),Plastic BPA-Free,250 ml,ml,Occasional,105,₹95–₹115,Standard MRP
+Baby Care,Baby Feeding & Essentials,Replacement Feeding Nipple,बोतल की निप्पल,Silicone,1 piece,piece,Regular (Monthly),25,₹25,Standard MRP
+Baby Care,Baby Feeding & Essentials,Traditional Baby Kajal,बच्चों का काजल,Stick / Dibbi,1 piece,piece,Regular (Monthly),45,₹40–₹50,Standard MRP
+Women's Hygiene,Sanitary Pads,Sanitary Napkins (Pads),सैनिटरी पैड,Regular Pack,6 piece,piece,Essential (Daily),35,₹30–₹40,Standard MRP
+Women's Hygiene,Sanitary Pads,Sanitary Napkins (Pads),सैनिटरी पैड,Regular Pack,7 piece,piece,Essential (Daily),40,₹35–₹45,Standard MRP
+Women's Hygiene,Sanitary Pads,Sanitary Napkins (Pads),सैनिटरी पैड,XL Wings Pack,6 piece,piece,Essential (Daily),45,₹40–₹50,Standard MRP
+Women's Hygiene,Sanitary Pads,Sanitary Napkins (Pads),सैनिटरी पैड,XL Wings Pack,15 piece,piece,Regular (Monthly),115,₹105–₹125,Standard MRP
+Women's Hygiene,Sanitary Pads,Sanitary Napkins (Pads),सैनिटरी पैड,XL Wings Pack,30 piece,piece,Regular (Monthly),225,₹205–₹245,Standard MRP
+Women's Hygiene,Sanitary Pads,Sanitary Napkins (Pads),सैनिटरी पैड,XXL Overnight Pack,6 piece,piece,Regular (Monthly),65,₹60–₹70,Standard MRP
+Women's Hygiene,Daily Grooming & Shringaar,Bindi Packet,बिंदी पैकेट,Plain Red / Maroon,1 packet,packet,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Bindi Packet,बिंदी पैकेट,Fancy Stone / Assorted,1 packet,packet,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Sindoor (Vermilion),सिंदूर,Dry Powder Dibbi (Orange / Red),1 piece,piece,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Sindoor (Vermilion),सिंदूर,Liquid Sindoor Bottle,1 piece,piece,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Alta (Red Dye for Feet),आलता / महावर,Small Bottle,30 ml,ml,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Alta (Red Dye for Feet),आलता / महावर,Small Bottle,50 ml,ml,Festival,35,₹30–₹40,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Kajal Pencil / Stick,काजल,Smudge-Proof Stick,1 piece,piece,Regular (Monthly),65,₹60–₹70,Standard MRP
+Women's Hygiene,Daily Grooming & Shringaar,Nail Polish,नेल पॉलिश,Assorted Colours,1 piece,piece,Occasional,30,₹25–₹35,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Nail Polish Remover,नेल पॉलिश रिमूवर,Small Bottle,30 ml,ml,Occasional,35,₹30–₹40,Standard MRP
+Women's Hygiene,Daily Grooming & Shringaar,Mehndi Cone (Ready-to-Use),मेहंदी कोन,Single Cone,1 piece,piece,Festival,15,₹13–₹18,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Hair Removal Cream,हेयर रिमूवल क्रीम,Small Tube,30 g,gram,Occasional,85,₹80–₹90,Standard MRP
+Women's Hygiene,Daily Grooming & Shringaar,Safety Pins (Bunch),सेफ्टी पिन,Assorted Sizes Card,1 packet,packet,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Women's Hygiene,Daily Grooming & Shringaar,Hair Pins / Juda Pins,जूड़ा पिन / बॉबी पिन,Card Pack,1 packet,packet,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Men's Grooming,Shaving Blades & Razors,Double-Edge Shaving Blade,शेविंग ब्लेड (पत्ती),Single Tuck (5 Blades),5 piece,piece,Essential (Daily),15,₹15,Standard MRP
+Men's Grooming,Shaving Blades & Razors,Double-Edge Shaving Blade,शेविंग ब्लेड (पत्ती),Economy Tuck (10 Blades),10 piece,piece,Essential (Daily),25,₹25,Standard MRP
+Men's Grooming,Shaving Blades & Razors,Disposable Twin-Blade Razor,डिस्पोजेबल रेजर,Single Piece,1 piece,piece,Essential (Daily),20,₹20,Standard MRP
+Men's Grooming,Shaving Blades & Razors,Disposable Twin-Blade Razor,डिस्पोजेबल रेजर,Pack of 5,5 piece,piece,Regular (Monthly),90,₹85–₹95,Standard MRP
+Men's Grooming,Shaving Blades & Razors,Reusable Safety Razor,सेफ्टी रेजर (उस्तरा / मशीन),Plastic / Metal Handle,1 piece,piece,Occasional,65,₹60–₹70,Standard MRP
+Men's Grooming,Shaving Creams & Gels,Shaving Cream,शेविंग क्रीम,Small Tube,30 g,gram,Regular (Weekly),40,₹35–₹45,Standard MRP
+Men's Grooming,Shaving Creams & Gels,Shaving Cream,शेविंग क्रीम,Small Tube,70 g,gram,Regular (Monthly),85,₹80–₹90,Standard MRP
+Men's Grooming,Shaving Creams & Gels,Shaving Foam,शेविंग फोम,Can,200 ml,ml,Occasional,230,₹210–₹250,Standard MRP
+Men's Grooming,Shaving Creams & Gels,Shaving Brush,शेविंग ब्रश,Standard Nylon,1 piece,piece,Occasional,45,₹40–₹50,Standard MRP
+Men's Grooming,Aftershave & Skin,Fitkari (Alum Block),फिटकरी,Aftershave Piece,50 g,gram,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Men's Grooming,Aftershave & Skin,Fitkari (Alum Block),फिटकरी,Aftershave Piece,100 g,gram,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Men's Grooming,Aftershave & Skin,Aftershave Lotion,आफ्टरशेव लोशन,Small Bottle,50 ml,ml,Occasional,90,₹85–₹95,Standard MRP
+Men's Grooming,Aftershave & Skin,Aftershave Lotion,आफ्टरशेव लोशन,Small Bottle,100 ml,ml,Occasional,175,₹160–₹190,Standard MRP
+Men's Grooming,Hair & Shoe Care,Hair Gel / Cream,हेयर जेल / क्रीम,Small Pouch,10 g,gram,Regular (Weekly),10,₹10,Standard MRP
+Men's Grooming,Hair & Shoe Care,Hair Gel / Cream,हेयर जेल / क्रीम,Tube,50 g,gram,Occasional,70,₹65–₹75,Standard MRP
+Men's Grooming,Hair & Shoe Care,Shoe Polish (Black / Brown),जूता पॉलिश,Wax Tin,15 g,gram,Regular (Monthly),25,₹25,Standard MRP
+Men's Grooming,Hair & Shoe Care,Shoe Polish (Black / Brown),जूता पॉलिश,Wax Tin,40 g,gram,Regular (Monthly),65,₹60–₹70,Standard MRP
+Men's Grooming,Hair & Shoe Care,Shoe Polish (Black / Brown),जूता पॉलिश,Liquid Instant Shine,75 ml,ml,Occasional,85,₹80–₹95,Standard MRP
+Men's Grooming,Hair & Shoe Care,Shoe Polish Brush,जूता पॉलिश ब्रश,Wooden Handle,1 piece,piece,Occasional,40,₹35–₹45,Market-Linked (Indicative)
+Puja & Religious Items,Incense & Dhoop,Agarbatti (Incense Sticks),अगरबत्ती,Small Economy Pack,1 packet,packet,Essential (Daily),10,₹10,Standard MRP
+Puja & Religious Items,Incense & Dhoop,Agarbatti (Incense Sticks),अगरबत्ती,Standard Fragrance Pack,1 packet,packet,Essential (Daily),15,₹15,Standard MRP
+Puja & Religious Items,Incense & Dhoop,Agarbatti (Incense Sticks),अगरबत्ती,Economy Zipper Pouch,100 g,gram,Regular (Monthly),50,₹45–₹60,Standard MRP
+Puja & Religious Items,Incense & Dhoop,Dhoop Batti / Cones,धूपबत्ती / धूप कोन,Dry Sticks / Cones Box,1 packet,packet,Essential (Daily),20,₹20,Standard MRP
+Puja & Religious Items,Incense & Dhoop,Dhoop Batti / Cones,धूपबत्ती / धूप कोन,Guggul / Loban Cup,12 piece,piece,Regular (Monthly),50,₹45–₹60,Standard MRP
+Puja & Religious Items,Camphor & Wicks,Kapoor (Camphor),कपूर,Small Pouch,10 g,gram,Essential (Daily),15,₹13–₹18,Market-Linked (Indicative)
+Puja & Religious Items,Camphor & Wicks,Kapoor (Camphor),कपूर,Small Pouch,25 g,gram,Essential (Daily),35,₹30–₹40,Market-Linked (Indicative)
+Puja & Religious Items,Camphor & Wicks,Kapoor (Camphor),कपूर,Box / Jar,50 g,gram,Regular (Monthly),70,₹65–₹75,Market-Linked (Indicative)
+Puja & Religious Items,Camphor & Wicks,Kapoor (Camphor),कपूर,Box / Jar,100 g,gram,Festival,130,₹120–₹140,Market-Linked (Indicative)
+Puja & Religious Items,Camphor & Wicks,Cotton Wicks (Rui Batti),रूई की बाती,Long (Lambi Batti),1 packet,packet,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Camphor & Wicks,Cotton Wicks (Rui Batti),रूई की बाती,Round (Gol / Phool Batti),1 packet,packet,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Camphor & Wicks,Raw Cotton Roll (Puja Rui),पूजा की रूई,Small Pack,25 g,gram,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Camphor & Wicks,Raw Cotton Roll (Puja Rui),पूजा की रूई,Small Pack,50 g,gram,Regular (Monthly),25,₹20–₹30,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Roli / Kumkum,रोली / कुमकुम,Small Pouch,10 g,gram,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Roli / Kumkum,रोली / कुमकुम,Small Pouch,25 g,gram,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Chandan Powder / Tikka,चंदन पाउडर / टीका,Yellow / White Small Pack,20 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Chandan Powder / Tikka,चंदन पाउडर / टीका,Yellow / White Small Pack,50 g,gram,Regular (Monthly),45,₹40–₹50,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Sindoor (Hanuman / Puja Orange),पूजा सिंदूर (भखरा),Small Pouch,20 g,gram,Regular (Weekly),10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Sindoor (Hanuman / Puja Orange),पूजा सिंदूर (भखरा),Small Pouch,50 g,gram,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Kalawa / Mauli (Sacred Red Thread),कलावा / मौली / रक्षासूत्र,Small Roll,1 piece,piece,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Kalawa / Mauli (Sacred Red Thread),कलावा / मौली / रक्षासूत्र,Large Roll,1 piece,piece,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Puja & Religious Items,Sacred Powders & Threads,Janeu (Sacred Thread),जनेऊ,Single Piece,1 piece,piece,Occasional,10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Havan Samagri,हवन सामग्री,Standard Pack,100 g,gram,Regular (Monthly),25,₹20–₹30,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Havan Samagri,हवन सामग्री,Standard Pack,250 g,gram,Festival,50,₹45–₹55,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Havan Samagri,हवन सामग्री,Standard Pack,500 g,gram,Festival,110,₹100–₹120,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Jau (Barley for Puja),जौ (पूजा के लिए),Small Pack,100 g,gram,Festival,10,₹8–₹13,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Jau (Barley for Puja),जौ (पूजा के लिए),Small Pack,250 g,gram,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Black Sesame (Kala Til),काला तिल,Puja Pack,50 g,gram,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Black Sesame (Kala Til),काला तिल,Puja Pack,100 g,gram,Festival,30,₹25–₹35,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Puja Supari (Betel Nut),पूजा सुपारी (कसेली),Whole Small,50 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Puja Supari (Betel Nut),पूजा सुपारी (कसेली),Whole Small,100 g,gram,Festival,65,₹60–₹70,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Ganga Jal,गंगाजल,Sealed Bottle,100 ml,ml,Occasional,15,₹13–₹18,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Ganga Jal,गंगाजल,Sealed Bottle,250 ml,ml,Festival,30,₹25–₹35,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Matchbox (Puja / Regular),माचिस,Single Box,1 piece,piece,Essential (Daily),2,₹2,Standard MRP
+Puja & Religious Items,Havan & Offering Items,Matchbox (Puja / Regular),माचिस,Pack of 10,10 piece,piece,Essential (Daily),20,₹20,Standard MRP
+Puja & Religious Items,Havan & Offering Items,Puja Red / Yellow Cloth (Chunari),लाल / पीला पूजा कपड़ा व चुनरी,Small Chunari,1 piece,piece,Festival,30,₹25–₹35,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Puja Red / Yellow Cloth (Chunari),लाल / पीला पूजा कपड़ा व चुनरी,1 Metre Cloth,1 piece,piece,Festival,45,₹40–₹50,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Puja Diya Oil,पूजा का तेल,Bottle,200 ml,ml,Regular (Weekly),35,₹30–₹40,Standard MRP
+Puja & Religious Items,Havan & Offering Items,Puja Diya Oil,पूजा का तेल,Bottle,500 ml,ml,Regular (Monthly),80,₹75–₹85,Standard MRP
+Puja & Religious Items,Havan & Offering Items,Itra (Puja Attar),इत्र,Mini Vial,3 ml,ml,Festival,20,₹15–₹25,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Kamalgatta / Dhoona / Loban,लोबान / धूना,Small Pack,50 g,gram,Occasional,20,₹18–₹23,Market-Linked (Indicative)
+Puja & Religious Items,Havan & Offering Items,Kamalgatta / Dhoona / Loban,लोबान / धूना,Small Pack,100 g,gram,Festival,40,₹35–₹45,Market-Linked (Indicative)
+Stationery & School Supplies,Writing Instruments,Ballpoint Pen (Blue / Black),बॉल पेन (नीला / काला),Economy Use-and-Throw,1 piece,piece,Essential (Daily),5,₹5,Standard MRP
+Stationery & School Supplies,Writing Instruments,Ballpoint Pen (Blue / Black),बॉल पेन (नीला / काला),Standard Refillable,1 piece,piece,Essential (Daily),10,₹10,Standard MRP
+Stationery & School Supplies,Writing Instruments,Ballpoint Pen (Blue / Black),बॉल पेन (नीला / काला),Pack of 5,5 piece,piece,Regular (Weekly),25,₹25,Standard MRP
+Stationery & School Supplies,Writing Instruments,Gel Pen (Blue / Black / Red),जेल पेन,Single Piece,1 piece,piece,Regular (Weekly),10,₹10,Standard MRP
+Stationery & School Supplies,Writing Instruments,Wooden Graphite Pencil,पेंसिल,Single Piece,1 piece,piece,Essential (Daily),5,₹5,Standard MRP
+Stationery & School Supplies,Writing Instruments,Wooden Graphite Pencil,पेंसिल,Box of 10,10 piece,piece,Regular (Monthly),50,₹45–₹55,Standard MRP
+Stationery & School Supplies,Writing Instruments,Eraser (Rubber),रबर / इरेजर,Dust-Free White,1 piece,piece,Essential (Daily),5,₹5,Standard MRP
+Stationery & School Supplies,Writing Instruments,Pencil Sharpener,कटर / शार्पनर,Standard,1 piece,piece,Essential (Daily),5,₹5,Standard MRP
+Stationery & School Supplies,Writing Instruments,Slate Chalk / Slate Pencil (Batti),स्लेट बत्ती / चॉक,Slate Pencil Box,1 packet,packet,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Stationery & School Supplies,Writing Instruments,Slate Chalk / Slate Pencil (Batti),स्लेट बत्ती / चॉक,White Chalk Box,1 packet,packet,Occasional,15,₹13–₹18,Market-Linked (Indicative)
+Stationery & School Supplies,Writing Instruments,Permanent / Whiteboard Marker,मार्कर पेन,Black / Blue,1 piece,piece,Occasional,25,₹25,Standard MRP
+Stationery & School Supplies,Notebooks & Paper,Ruled School Copy (Single Line),सिंगल लाइन कॉपी,Small (72 Pages),1 piece,piece,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,Ruled School Copy (Single Line),सिंगल लाइन कॉपी,Medium (120 Pages),1 piece,piece,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,Ruled School Copy (Single Line),सिंगल लाइन कॉपी,Thick Register (172+ Pages),1 piece,piece,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,Hindi Two-Line / English Four-Line Copy,हिंदी / अंग्रेजी कॉपी,Standard School Copy,1 piece,piece,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,Maths Box-Line Copy,गणित कॉपी (खाना वाली),Standard School Copy,1 piece,piece,Essential (Daily),20,₹18–₹23,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,Drawing Book,ड्राइंग कॉपी,Plain Sketch Book,1 piece,piece,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,Brown Book Cover Roll,कॉपी चढ़ाने का कवर,Single Sheet / Roll,1 piece,piece,Seasonal (Summer),20,₹18–₹23,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,Chart Paper,चार्ट पेपर,White / Coloured Sheet,1 piece,piece,Occasional,10,₹8–₹13,Market-Linked (Indicative)
+Stationery & School Supplies,Notebooks & Paper,A4 Plain White Paper,ए4 सादा कागज,Loose Sheet,10 piece,piece,Occasional,10,₹8–₹13,Market-Linked (Indicative)
+Stationery & School Supplies,School Tools & Art,Plastic Ruler (Scale),पटरी / स्केल,15 cm (Small),1 piece,piece,Regular (Monthly),10,₹10,Standard MRP
+Stationery & School Supplies,School Tools & Art,Plastic Ruler (Scale),पटरी / स्केल,30 cm (Large),1 piece,piece,Occasional,10,₹10,Standard MRP
+Stationery & School Supplies,School Tools & Art,Geometry Box,ज्योमेट्री बॉक्स,Complete Set,1 piece,piece,Occasional,85,₹80–₹90,Standard MRP
+Stationery & School Supplies,School Tools & Art,Wax Crayons / Sketch Pens,मोम कलर / स्केच पेन,12 Shades Pack,1 packet,packet,Occasional,30,₹30,Standard MRP
+Stationery & School Supplies,School Tools & Art,Pencil Pouch / Box,पेंसिल बॉक्स,Plastic / Zip Pouch,1 piece,piece,Occasional,40,₹35–₹45,Market-Linked (Indicative)
+Stationery & School Supplies,School Tools & Art,White Liquid Glue (Fevicol Type),गोंद / फेविकोल,Small Squeeze Tube,20 g,gram,Regular (Monthly),15,₹15,Standard MRP
+Stationery & School Supplies,School Tools & Art,White Liquid Glue (Fevicol Type),गोंद / फेविकोल,Small Squeeze Tube,50 g,gram,Occasional,30,₹30,Standard MRP
+Stationery & School Supplies,School Tools & Art,Cello Tape (Transparent),सेलो टेप,Small Roll,1 piece,piece,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Stationery & School Supplies,School Tools & Art,Exam Cardboard Pad,दफ्ती / एग्जाम पैड,Standard A4,1 piece,piece,Occasional,50,₹45–₹55,Market-Linked (Indicative)
+Kitchen Utilities,Gas & Cooking Utilities,Gas Lighter,गैस लाइटर,Stainless Steel Spark,1 piece,piece,Occasional,95,₹85–₹105,Market-Linked (Indicative)
+Kitchen Utilities,Gas & Cooking Utilities,Tea Strainer (Chai Chhanni),चाय छानने की छन्नी,Steel / Plastic Mesh,1 piece,piece,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+Kitchen Utilities,Gas & Cooking Utilities,Vegetable Peeler (Chheelni),सब्जी छीलनी,Steel Blade,1 piece,piece,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Kitchen Utilities,Gas & Cooking Utilities,Kitchen Knife (Chaku),सब्जी काटने का चाकू,Stainless Steel,1 piece,piece,Occasional,45,₹40–₹50,Market-Linked (Indicative)
+Kitchen Utilities,Gas & Cooking Utilities,Pressure Cooker Rubber Gasket,कुकर रबर / गास्केट,3 L / 5 L Size,1 piece,piece,Occasional,40,₹35–₹45,Market-Linked (Indicative)
+Kitchen Utilities,Gas & Cooking Utilities,Pressure Cooker Safety Valve,कुकर सेफ्टी वाल्व,Standard,1 piece,piece,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Aluminium Foil Roll,एल्युमीनियम फॉयल,Small Roll (9 m),1 piece,piece,Regular (Monthly),75,₹70–₹80,Standard MRP
+Kitchen Utilities,Wraps & Disposables,Food Wrapping Paper Roll,रोटी रैप पेपर,Standard Roll,1 piece,piece,Occasional,85,₹80–₹90,Standard MRP
+Kitchen Utilities,Wraps & Disposables,Paper Plates & Dona (Pattal),पत्तल / दोना,Small Dona Pack,25 piece,piece,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Paper Plates & Dona (Pattal),पत्तल / दोना,Small Dona Pack,50 piece,piece,Festival,40,₹35–₹45,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Paper Plates & Dona (Pattal),पत्तल / दोना,Buffet Plate Pack,25 piece,piece,Festival,35,₹30–₹40,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Paper Plates & Dona (Pattal),पत्तल / दोना,Buffet Plate Pack,50 piece,piece,Festival,70,₹65–₹75,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Disposable Paper Cups (Tea/Water),डिस्पोजेबल चाय गिलास,Small Tea Cup Pack,50 piece,piece,Regular (Weekly),35,₹30–₹40,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Disposable Paper Cups (Tea/Water),डिस्पोजेबल चाय गिलास,Small Tea Cup Pack,100 piece,piece,Festival,70,₹65–₹75,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Disposable Paper Cups (Tea/Water),डिस्पोजेबल चाय गिलास,Water Glass Pack,50 piece,piece,Festival,50,₹45–₹55,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Disposable Spoons,डिस्पोजेबल चम्मच,Pack of 50,50 piece,piece,Festival,30,₹25–₹35,Market-Linked (Indicative)
+Kitchen Utilities,Wraps & Disposables,Paper Napkins / Tissue Pack,पेपर नैपकिन,Standard Pack,50 piece,piece,Occasional,40,₹35–₹45,Standard MRP
+Kitchen Utilities,Kitchen Cloths,Cotton Kitchen Duster (Angochha / Jhadan),किचन झाड़न / कपड़ा,Checkered Cotton,1 piece,piece,Regular (Monthly),30,₹25–₹35,Market-Linked (Indicative)
+Plastic & Household Items,Bath & Water Containers,Plastic Bucket (Balti),प्लास्टिक बाल्टी,15 L / 20 L Heavy,1 piece,piece,Occasional,150,₹140–₹160,Market-Linked (Indicative)
+Plastic & Household Items,Bath & Water Containers,Plastic Bath Mug,प्लास्टिक मग,1 L / 1.5 L,1 piece,piece,Occasional,35,₹30–₹40,Market-Linked (Indicative)
+Plastic & Household Items,Bath & Water Containers,Plastic Water Bottle,प्लास्टिक पानी की बोतल,1 L Fridge / School,1 piece,piece,Regular (Monthly),45,₹40–₹50,Market-Linked (Indicative)
+Plastic & Household Items,Bath & Water Containers,Plastic Tub (Tagari / Tub),प्लास्टिक टब,Medium / Large,1 piece,piece,Occasional,140,₹130–₹150,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Plastic Storage Jar (Dibba),प्लास्टिक डिब्बा,500 ml / 1 L Kitchen Jar,1 piece,piece,Occasional,40,₹35–₹45,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Plastic Lunch Box (Tiffin),टिफिन बॉक्स,Kids School Box,1 piece,piece,Occasional,60,₹55–₹65,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Soap Case (Sabundani),साबुनदानी,Plastic With Lid,1 piece,piece,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Plastic Dustpan (Supali),कूड़ा उठाने वाला सूप / डस्टपैन,Standard,1 piece,piece,Occasional,40,₹35–₹45,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Plastic Dustbin,कूड़ादान / डस्टबिन,Small / Medium,1 piece,piece,Occasional,90,₹85–₹95,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Plastic Cloth Hangers,कपड़े का हैंगर,Pack of 6,6 piece,piece,Occasional,90,₹85–₹95,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Reusable Woven Shopping Bag (Jhola),बाजार झोला / थैला,Heavy Plastic / Cloth,1 piece,piece,Regular (Weekly),25,₹20–₹30,Market-Linked (Indicative)
+Plastic & Household Items,Storage & Utility,Garbage Bags,कूड़े की थैली,Medium Roll,15 piece,piece,Occasional,45,₹40–₹50,Standard MRP
+Plastic & Household Items,Storage & Utility,Plastic Funnel (Kupi),कुप्पी (तेल भरने की),Small / Medium,1 piece,piece,Occasional,15,₹13–₹18,Market-Linked (Indicative)
+Mosquito & Insect Protection,Mosquito Repellents,Mosquito Coil (Kachhua Chhap Type),मच्छर कॉइल / कछुआ छाप,Single Coil,1 piece,piece,Essential (Daily),5,₹5,Standard MRP
+Mosquito & Insect Protection,Mosquito Repellents,Mosquito Coil (Kachhua Chhap Type),मच्छर कॉइल / कछुआ छाप,Box of 10 Coils,10 piece,piece,Essential (Daily),45,₹40–₹50,Standard MRP
+Mosquito & Insect Protection,Mosquito Repellents,Mosquito Repellent Agarbatti (Fast Card / Stick),मच्छर अगरबत्ती / कार्ड,Single Pack (10 Sticks / Cards),1 packet,packet,Essential (Daily),15,₹15,Standard MRP
+Mosquito & Insect Protection,Mosquito Repellents,Liquid Vaporizer Refill,मच्छर लिक्विड रिफिल,45-Night Bottle,45 ml,ml,Essential (Daily),85,₹80–₹90,Standard MRP
+Mosquito & Insect Protection,Mosquito Repellents,Liquid Vaporizer Refill,मच्छर लिक्विड रिफिल,Twin Pack,2 piece,piece,Regular (Monthly),160,₹145–₹175,Standard MRP
+Mosquito & Insect Protection,Mosquito Repellents,Liquid Vaporizer Machine + Refill,मच्छर मशीन और रिफिल,Combi Pack,1 piece,piece,Occasional,115,₹105–₹125,Standard MRP
+Mosquito & Insect Protection,Mosquito Repellents,Mosquito Repellent Cream,मच्छर भगाने की क्रीम,Small Tube,25 g,gram,Regular (Monthly),50,₹45–₹55,Standard MRP
+Mosquito & Insect Protection,Mosquito Repellents,Mosquito Repellent Cream,मच्छर भगाने की क्रीम,Small Tube,50 g,gram,Regular (Monthly),90,₹85–₹95,Standard MRP
+Mosquito & Insect Protection,Pest Control,Cockroach / Mosquito Aerosol Spray,मच्छर / कॉकरोच स्प्रे,Small Can,200 ml,ml,Occasional,110,₹100–₹120,Standard MRP
+Mosquito & Insect Protection,Pest Control,Cockroach / Mosquito Aerosol Spray,मच्छर / कॉकरोच स्प्रे,Small Can,400 ml,ml,Occasional,220,₹200–₹240,Standard MRP
+Mosquito & Insect Protection,Pest Control,Ant & Cockroach Chalk (Lakshman Rekha),चींटी / कॉकरोच चॉक (लक्ष्मण रेखा),Single Stick,1 piece,piece,Regular (Monthly),20,₹20,Standard MRP
+Mosquito & Insect Protection,Pest Control,Rat Trap Glue Pad / Cake,चूहा पकड़ने वाला पैड / दवाई,Glue Board,1 piece,piece,Occasional,30,₹30,Standard MRP
+Mosquito & Insect Protection,Pest Control,Rat Trap Glue Pad / Cake,चूहा पकड़ने वाला पैड / दवाई,Bait Cake,1 packet,packet,Occasional,25,₹20–₹30,Standard MRP
+Mosquito & Insect Protection,Pest Control,Grain Preservation Tablets / Neem Powder,अनाज बचाने की गोली / नीम पाउडर,Small Pack,1 packet,packet,Seasonal (Summer),25,₹20–₹30,Market-Linked (Indicative)
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Antiseptic Liquid,एंटीसेप्टिक लिक्विड (डेटॉल जैसा),Small Bottle,60 ml,ml,Essential (Daily),45,₹40–₹50,Standard MRP
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Antiseptic Liquid,एंटीसेप्टिक लिक्विड (डेटॉल जैसा),Small Bottle,125 ml,ml,Regular (Monthly),80,₹75–₹85,Standard MRP
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Antiseptic Liquid,एंटीसेप्टिक लिक्विड (डेटॉल जैसा),Small Bottle,250 ml,ml,Occasional,155,₹145–₹165,Standard MRP
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Adhesive Bandage Strips (Band-Aid),बैंड-एड पट्टी,Single Strip,1 piece,piece,Essential (Daily),3,₹3,Standard MRP
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Adhesive Bandage Strips (Band-Aid),बैंड-एड पट्टी,Pack of 10,10 piece,piece,Regular (Monthly),25,₹25,Standard MRP
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Absorbent Medical Cotton,मेडिकल रूई,Small Roll,15 g,gram,Regular (Monthly),10,₹10,Standard MRP
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Absorbent Medical Cotton,मेडिकल रूई,Small Roll,50 g,gram,Regular (Monthly),30,₹30,Standard MRP
+First Aid & Basic Healthcare Essentials,Wound Care & Antiseptics,Gauze Bandage Roll,पट्टी रोल,Standard Roll,1 piece,piece,Occasional,15,₹15,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,Instant Antacid Fruit Salt (Eno Type),इनो / गैस पाचक पाउच,Lemon / Regular Sachet,5 g,gram,Essential (Daily),10,₹10,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,Instant Antacid Fruit Salt (Eno Type),इनो / गैस पाचक पाउच,Bottle,100 g,gram,Occasional,165,₹150–₹180,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,ORS Oral Rehydration Powder,ओआरएस घोल पैकेट,Single Sachet,21 g,gram,Essential (Daily),22,₹20–₹25,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,ORS Oral Rehydration Powder,ओआरएस घोल पैकेट,Ready-to-Drink Tetra,200 ml,ml,Seasonal (Summer),35,₹30–₹40,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,Digestive Tablets (Hajmola Type),पाचक गोली / हाजमोला,Small Sachet,1 packet,packet,Essential (Daily),5,₹5,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,Digestive Tablets (Hajmola Type),पाचक गोली / हाजमोला,Bottle,120 piece,piece,Regular (Monthly),65,₹60–₹70,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,Isabgol Husk,ईसबगोल की भूसी,Small Pack,50 g,gram,Occasional,80,₹75–₹85,Standard MRP
+First Aid & Basic Healthcare Essentials,Digestive & Hydration,Isabgol Husk,ईसबगोल की भूसी,Small Pack,100 g,gram,Occasional,150,₹140–₹160,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Pain Relief Balm (Headache / Joint),दर्द निवारक बाम / झंडू बाम जैसा,Mini Bottle,8 ml,ml,Essential (Daily),45,₹40–₹50,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Pain Relief Balm (Headache / Joint),दर्द निवारक बाम / झंडू बाम जैसा,Mini Bottle,25 ml,ml,Regular (Monthly),105,₹95–₹115,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Cold & Congestion Rub (Vaporub Type),सर्दी जुकाम बाम,Mini Tin / Jar,5 ml,ml,Essential (Daily),25,₹22–₹30,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Cold & Congestion Rub (Vaporub Type),सर्दी जुकाम बाम,Mini Tin / Jar,25 ml,ml,Seasonal (Winter),25,₹22–₹30,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Nasal Inhaler,नाक का इनहेलर,Single Tube,1 piece,piece,Regular (Monthly),65,₹60–₹70,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Throat Soothing Lozenges,गले की खराश की गोली,Single Lozenge,1 piece,piece,Essential (Daily),2,₹2,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Throat Soothing Lozenges,गले की खराश की गोली,Strip of 8,8 piece,piece,Regular (Weekly),15,₹15,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Muscle Pain Relief Gel / Spray,कमर / मांसपेशी दर्द जेल,Small Tube,15 g,gram,Regular (Monthly),85,₹80–₹90,Standard MRP
+First Aid & Basic Healthcare Essentials,"Cold, Cough & Pain Relief",Muscle Pain Relief Gel / Spray,कमर / मांसपेशी दर्द जेल,Small Tube,30 g,gram,Occasional,155,₹145–₹165,Standard MRP
+First Aid & Basic Healthcare Essentials,Immunity & Tonics,Chyawanprash,च्यवनप्राश,Jar,250 g,gram,Seasonal (Winter),105,₹95–₹115,Standard MRP
+First Aid & Basic Healthcare Essentials,Immunity & Tonics,Chyawanprash,च्यवनप्राश,Jar,500 g,gram,Seasonal (Winter),210,₹195–₹225,Standard MRP
+First Aid & Basic Healthcare Essentials,Immunity & Tonics,Chyawanprash,च्यवनप्राश,Jar,1 kg,kg,Seasonal (Winter),420,₹385–₹455,Standard MRP
+Seasonal Products,Summer Essentials,Glucose Energy Powder,ग्लूकोज पाउडर (ग्लूकॉन-डी जैसा),Regular Plain,100 g,gram,Seasonal (Summer),35,₹30–₹40,Standard MRP
+Seasonal Products,Summer Essentials,Glucose Energy Powder,ग्लूकोज पाउडर (ग्लूकॉन-डी जैसा),Regular Plain,250 g,gram,Seasonal (Summer),80,₹75–₹85,Standard MRP
+Seasonal Products,Summer Essentials,Glucose Energy Powder,ग्लूकोज पाउडर (ग्लूकॉन-डी जैसा),Regular Plain,500 g,gram,Seasonal (Summer),160,₹145–₹175,Standard MRP
+Seasonal Products,Summer Essentials,Glucose Energy Powder,ग्लूकोज पाउडर (ग्लूकॉन-डी जैसा),Tangy Orange,100 g,gram,Seasonal (Summer),35,₹30–₹40,Standard MRP
+Seasonal Products,Summer Essentials,Glucose Energy Powder,ग्लूकोज पाउडर (ग्लूकॉन-डी जैसा),Tangy Orange,250 g,gram,Seasonal (Summer),80,₹75–₹85,Standard MRP
+Seasonal Products,Summer Essentials,Glucose Energy Powder,ग्लूकोज पाउडर (ग्लूकॉन-डी जैसा),Tangy Orange,500 g,gram,Seasonal (Summer),160,₹145–₹175,Standard MRP
+Seasonal Products,Summer Essentials,Aam Panna Concentrate / Powder,आम पन्ना पाउडर / सिरप,Sachet / Bottle,100 g,gram,Seasonal (Summer),50,₹45–₹55,Standard MRP
+Seasonal Products,Summer Essentials,Cooling Ice Pop Sticks (Pepsi / Chuski),पेप्सी / बर्फ चुस्की,Single Stick,1 piece,piece,Seasonal (Summer),2,₹2,Market-Linked (Indicative)
+Seasonal Products,Summer Essentials,Hand Fan (Pankha / Beniya),हाथ का पंखा / बेनिया,Plastic / Bamboo,1 piece,piece,Seasonal (Summer),30,₹25–₹35,Market-Linked (Indicative)
+Seasonal Products,Monsoon Essentials,Folding Umbrella (Chhata),छाता,Standard Black / Coloured,1 piece,piece,Seasonal (Monsoon),180,₹165–₹195,Market-Linked (Indicative)
+Seasonal Products,Monsoon Essentials,Plastic Raincoat (Barsati),प्लास्टिक बरसाती / रेनकोट,Adult Free Size,1 piece,piece,Seasonal (Monsoon),120,₹110–₹130,Market-Linked (Indicative)
+Seasonal Products,Monsoon Essentials,Plastic Raincoat (Barsati),प्लास्टिक बरसाती / रेनकोट,Kids Size,1 piece,piece,Seasonal (Monsoon),90,₹85–₹95,Market-Linked (Indicative)
+Seasonal Products,Monsoon Essentials,Plastic Tarpaulin Sheet (Tirpal),प्लास्टिक तिरपाल / पन्नी,Small / Medium Sheet,1 piece,piece,Seasonal (Monsoon),220,₹200–₹240,Market-Linked (Indicative)
+Seasonal Products,Monsoon Essentials,Anti-Fungal Dusting Powder,दाद-खुजली / एंटी-फंगल पाउडर,Bottle,50 g,gram,Seasonal (Monsoon),75,₹70–₹80,Standard MRP
+Seasonal Products,Monsoon Essentials,Anti-Fungal Dusting Powder,दाद-खुजली / एंटी-फंगल पाउडर,Bottle,100 g,gram,Seasonal (Monsoon),140,₹130–₹150,Standard MRP
+Seasonal Products,Winter Essentials,White Sesame Seeds (Safed Til),सफेद तिल,Loose / Pack,100 g,gram,Seasonal (Winter),30,₹25–₹35,Market-Linked (Indicative)
+Seasonal Products,Winter Essentials,White Sesame Seeds (Safed Til),सफेद तिल,Loose / Pack,250 g,gram,Seasonal (Winter),65,₹60–₹70,Market-Linked (Indicative)
+Seasonal Products,Winter Essentials,White Sesame Seeds (Safed Til),सफेद तिल,Loose / Pack,500 g,gram,Festival,130,₹120–₹140,Market-Linked (Indicative)
+Seasonal Products,Winter Essentials,Til Gajak / Rewari,तिल गजक / रेवड़ी,Pack,200 g,gram,Seasonal (Winter),60,₹55–₹65,Market-Linked (Indicative)
+Seasonal Products,Winter Essentials,Til Gajak / Rewari,तिल गजक / रेवड़ी,Pack,400 g,gram,Seasonal (Winter),120,₹110–₹130,Market-Linked (Indicative)
+Seasonal Products,Winter Essentials,Flax Seeds (Alsi / Tisi),अलसी / तीसी,Winter Ladoo Use,250 g,gram,Seasonal (Winter),40,₹35–₹45,Market-Linked (Indicative)
+Seasonal Products,Winter Essentials,Flax Seeds (Alsi / Tisi),अलसी / तीसी,Winter Ladoo Use,500 g,gram,Seasonal (Winter),80,₹75–₹85,Market-Linked (Indicative)
+Seasonal Products,Winter Essentials,Mustard Body Massage Oil (Winter Use),मालिश का सरसों तेल,Bottle,200 ml,ml,Seasonal (Winter),45,₹40–₹50,Standard MRP
+Festival & Special Occasion Products,Holi Essentials,Herbal Gulal (Holi Colour),गुलाल (अबीर),Small Pouch,50 g,gram,Festival,10,₹8–₹13,Market-Linked (Indicative)
+Festival & Special Occasion Products,Holi Essentials,Herbal Gulal (Holi Colour),गुलाल (अबीर),Small Pouch,100 g,gram,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Festival & Special Occasion Products,Holi Essentials,Herbal Gulal (Holi Colour),गुलाल (अबीर),Small Pouch,250 g,gram,Festival,50,₹45–₹55,Market-Linked (Indicative)
+Festival & Special Occasion Products,Holi Essentials,Wet Holi Colour (Pakka / Kachcha Rang),होली का रंग,Small Sachet,10 g,gram,Festival,10,₹8–₹13,Market-Linked (Indicative)
+Festival & Special Occasion Products,Holi Essentials,Water Balloons (Gubbara),होली गुब्बारा पैकेट,Pack of 50,50 piece,piece,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Festival & Special Occasion Products,Holi Essentials,Pichkari (Water Gun),पिचकारी,Small / Medium Plastic,1 piece,piece,Festival,60,₹55–₹65,Market-Linked (Indicative)
+Festival & Special Occasion Products,Diwali Essentials,Wax Candles (Mombatti),मोमबत्ती,Small White Pack,6 piece,piece,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+Festival & Special Occasion Products,Diwali Essentials,Wax Candles (Mombatti),मोमबत्ती,Small White Pack,12 piece,piece,Festival,50,₹45–₹55,Market-Linked (Indicative)
+Festival & Special Occasion Products,Diwali Essentials,Wax Candles (Mombatti),मोमबत्ती,Coloured Decorative Pack,10 piece,piece,Festival,50,₹45–₹55,Market-Linked (Indicative)
+Festival & Special Occasion Products,Diwali Essentials,Clay Diyas (Mitti ka Diya),मिट्टी का दीया,Pack of 12,1 dozen,dozen,Festival,25,₹20–₹30,Market-Linked (Indicative)
+Festival & Special Occasion Products,Diwali Essentials,Rangoli Colour Powder,रंगोली रंग,Single Colour Pouch,100 g,gram,Festival,15,₹13–₹18,Market-Linked (Indicative)
+Festival & Special Occasion Products,Diwali Essentials,Decorative Toran / Jhalar,बंदरवार / तोरण / झालर,Door Hanging,1 piece,piece,Festival,60,₹55–₹65,Market-Linked (Indicative)
+Festival & Special Occasion Products,Diwali Essentials,Sugar Toys (Khilona / Gatta),चीनी का खिलौना / गट्टा,Diwali Puja Pack,250 g,gram,Festival,30,₹25–₹35,Market-Linked (Indicative)
+Festival & Special Occasion Products,Chhath Puja Essentials (Purvanchal),Dry Turmeric Root (Khadi Haldi),गांठ हल्दी (छठ पूजा),Whole Root,100 g,gram,Festival,30,₹25–₹35,Market-Linked (Indicative)
+Festival & Special Occasion Products,Chhath Puja Essentials (Purvanchal),Whole Wheat (Chhath Thekua Grade),छठ पूजा का गेहूं,Cleaned Pack,2 kg,kg,Festival,75,₹70–₹80,Market-Linked (Indicative)
+Festival & Special Occasion Products,Chhath Puja Essentials (Purvanchal),Whole Wheat (Chhath Thekua Grade),छठ पूजा का गेहूं,Cleaned Pack,5 kg,kg,Festival,180,₹165–₹195,Market-Linked (Indicative)
+Festival & Special Occasion Products,Chhath Puja Essentials (Purvanchal),Desi Jaggery (Chhath Special Gur),छठ पूजा का देसी गुड़,Fresh Season Bheli,1 kg,kg,Festival,65,₹60–₹70,Market-Linked (Indicative)
+Festival & Special Occasion Products,Chhath Puja Essentials (Purvanchal),Desi Jaggery (Chhath Special Gur),छठ पूजा का देसी गुड़,Fresh Season Bheli,2 kg,kg,Festival,130,₹120–₹140,Market-Linked (Indicative)
+Festival & Special Occasion Products,Chhath Puja Essentials (Purvanchal),Kosi / Chhath Sindoor (Peela Sindoor),पीला / भखरा सिंदूर (छठ),Puja Pack,25 g,gram,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Festival & Special Occasion Products,Makar Sankranti (Khichdi),Til-Gur Ladoo (Tilkut / Lai),तिलवा / तिलकुट / लाई लड्डू,Festive Pack,250 g,gram,Festival,65,₹60–₹70,Market-Linked (Indicative)
+Festival & Special Occasion Products,Makar Sankranti (Khichdi),Til-Gur Ladoo (Tilkut / Lai),तिलवा / तिलकुट / लाई लड्डू,Festive Pack,500 g,gram,Festival,130,₹120–₹140,Market-Linked (Indicative)
+Festival & Special Occasion Products,Raksha Bandhan,Rakhi (Thread / Designer),राखी,Simple / Kids / Bhaiya-Bhabhi,1 piece,piece,Festival,20,₹18–₹23,Market-Linked (Indicative)
+Festival & Special Occasion Products,Raksha Bandhan,Roli-Chawal Tikka Pack,रोली-चावल पैक,Mini Combo,1 packet,packet,Festival,10,₹8–₹13,Market-Linked (Indicative)
+Festival & Special Occasion Products,Celebration & Birthday,Party Balloons,गुब्बारा (जन्मदिन),Pack of 25,25 piece,piece,Occasional,30,₹25–₹35,Market-Linked (Indicative)
+Festival & Special Occasion Products,Celebration & Birthday,Birthday Candles,बर्थडे मोमबत्ती,Pack of 12,1 dozen,dozen,Occasional,20,₹18–₹23,Market-Linked (Indicative)
+Other Common Kirana Store Items,Batteries & Lighting,AA Pencil Battery Cell,पेंसिल सेल (AA),Single Piece,1 piece,piece,Essential (Daily),15,₹15,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,AA Pencil Battery Cell,पेंसिल सेल (AA),Pack of 2,2 piece,piece,Regular (Monthly),30,₹30,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,AAA Remote Battery Cell,रिमोट सेल (AAA),Single Piece,1 piece,piece,Essential (Daily),15,₹15,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,AAA Remote Battery Cell,रिमोट सेल (AAA),Pack of 2,2 piece,piece,Regular (Monthly),30,₹30,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,D-Size Torch Battery Cell,टॉर्च का बड़ा सेल,Single Piece,1 piece,piece,Regular (Monthly),35,₹30–₹40,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,LED Bulb,एलईडी बल्ब,9 Watt White,1 piece,piece,Regular (Monthly),85,₹80–₹90,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,LED Bulb,एलईडी बल्ब,12 Watt White,1 piece,piece,Occasional,115,₹105–₹125,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,LED Bulb,एलईडी बल्ब,0.5 Watt Zero Night Bulb,1 piece,piece,Regular (Monthly),30,₹30,Standard MRP
+Other Common Kirana Store Items,Batteries & Lighting,Small Rechargeable LED Torch,छोटी चार्जिंग टॉर्च,Pocket Model,1 piece,piece,Occasional,130,₹120–₹140,Market-Linked (Indicative)
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Instant Super Glue (Fevikwik Type),फेविक्विक / चिपकाने वाला गोंद,Single Drop Tube,1 piece,piece,Essential (Daily),5,₹5,Standard MRP
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Footwear Repair Glue (Dendrite / Bond),चप्पल चिपकाने वाला गोंद,Small Tube,20 ml,ml,Occasional,35,₹30–₹40,Standard MRP
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Nail Cutter,नेल कटर,Small / Medium Steel,1 piece,piece,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Pocket Mirror (Sheesha),छोटा शीशा,Plastic Frame,1 piece,piece,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Padlock (Tala),ताला,Small / Medium Iron Lock,1 piece,piece,Occasional,65,₹60–₹70,Market-Linked (Indicative)
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Toothpicks,टूथपिक,Small Pack,100 piece,piece,Occasional,20,₹20,Standard MRP
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Gift / Shagun Envelope (Lifafa),शगुन लिफाफा,Single Piece,1 piece,piece,Regular (Weekly),5,₹5,Market-Linked (Indicative)
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Gift / Shagun Envelope (Lifafa),शगुन लिफाफा,Pack of 10,10 piece,piece,Festival,50,₹45–₹55,Market-Linked (Indicative)
+Other Common Kirana Store Items,Adhesives & Daily Smalls,Rubber Bands (Multipurpose),रबर बैंड,Small Pack,50 g,gram,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Mouth Fresheners,Sweet Coated Fennel (Meethi Saunf),मीठी सौंफ,Small Pouch,20 g,gram,Essential (Daily),10,₹8–₹13,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Mouth Fresheners,Sweet Coated Fennel (Meethi Saunf),मीठी सौंफ,Small Pouch,100 g,gram,Regular (Weekly),40,₹35–₹45,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Mouth Fresheners,Roasted Salted Saunf-Dhaniya Mix,सौंफ-धनिया मुखवास,Small Pouch,50 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Mouth Fresheners,Roasted Salted Saunf-Dhaniya Mix,सौंफ-धनिया मुखवास,Small Pouch,100 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Mouth Fresheners,Silver-Coated Elaichi Seeds,इलायची दाना मुखवास,Single Sachet,1 packet,packet,Essential (Daily),5,₹5,Standard MRP
+"Paan, Mouth Freshener & Digestives",Mouth Fresheners,Sweet Supari (Meethi Supari),मीठी सुपारी,Single Sachet,1 packet,packet,Essential (Daily),2,₹2,Standard MRP
+"Paan, Mouth Freshener & Digestives",Traditional Paan Ingredients,Cutting Supari (Betel Nut Pieces),कटी सुपारी,Loose,50 g,gram,Essential (Daily),35,₹30–₹40,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Paan Ingredients,Cutting Supari (Betel Nut Pieces),कटी सुपारी,Loose,100 g,gram,Regular (Weekly),70,₹65–₹75,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Paan Ingredients,Edible Lime Paste (Chuna),खाने वाला चूना,Small Tube / Dibbi,1 piece,piece,Essential (Daily),5,₹5,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Paan Ingredients,Kattha (Catechu),कत्था,Small Pack,25 g,gram,Regular (Weekly),45,₹40–₹50,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Paan Ingredients,Kattha (Catechu),कत्था,Small Pack,50 g,gram,Regular (Monthly),80,₹75–₹85,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Paan Ingredients,Gulkand (Rose Petal Preserve),गुलकंद,Jar,200 g,gram,Seasonal (Summer),65,₹60–₹70,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Digestives,Amla Candy / Pachak,आंवला कैंडी / पाचक,Small Pouch,50 g,gram,Regular (Weekly),20,₹18–₹23,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Digestives,Amla Candy / Pachak,आंवला कैंडी / पाचक,Small Pouch,100 g,gram,Regular (Monthly),35,₹30–₹40,Market-Linked (Indicative)
+"Paan, Mouth Freshener & Digestives",Traditional Digestives,Churan (Hing / Anardana),हींग / अनारदाना चूरन,Small Pouch,1 packet,packet,Essential (Daily),5,₹5,Standard MRP
+"Paan, Mouth Freshener & Digestives",Traditional Digestives,Churan (Hing / Anardana),हींग / अनारदाना चूरन,Bottle,100 g,gram,Regular (Monthly),45,₹40–₹55,Standard MRP
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Mustard Oil Cake (Sarson Khali),सरसों की खली,Loose,1 kg,kg,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Mustard Oil Cake (Sarson Khali),सरसों की खली,Loose,5 kg,kg,Regular (Weekly),150,₹140–₹160,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Mustard Oil Cake (Sarson Khali),सरसों की खली,Loose,10 kg,kg,Regular (Monthly),305,₹280–₹330,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Wheat Bran (Choker),चोकर,Loose,1 kg,kg,Essential (Daily),25,₹20–₹30,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Wheat Bran (Choker),चोकर,Loose,5 kg,kg,Regular (Weekly),125,₹115–₹135,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Wheat Bran (Choker),चोकर,Loose,10 kg,kg,Regular (Monthly),245,₹225–₹265,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Pulse Husk (Chuni / Bhusi),दाल चुनी,Loose,1 kg,kg,Essential (Daily),30,₹25–₹35,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Pulse Husk (Chuni / Bhusi),दाल चुनी,Loose,5 kg,kg,Regular (Weekly),140,₹130–₹150,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Cattle Feed Pellets (Dana),पशु आहार दाना,Loose / Bag,5 kg,kg,Regular (Weekly),140,₹130–₹150,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Cattle Feed Pellets (Dana),पशु आहार दाना,Loose / Bag,25 kg,kg,Regular (Monthly),710,₹655–₹765,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Cattle Feed (Pashu Aahar),Cattle Salt (Khada Namak),पशुओं का खड़ा नमक,Loose Lump,1 kg,kg,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Farm & Packing Utilities,Jute Twine (Sutli),सुतली,Small Roll,100 g,gram,Regular (Weekly),15,₹13–₹18,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Farm & Packing Utilities,Jute Twine (Sutli),सुतली,Small Roll,250 g,gram,Regular (Monthly),40,₹35–₹45,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Farm & Packing Utilities,Nylon / Plastic Rope (Rassi),प्लास्टिक रस्सी,Cattle Tying / Utility Bundle,1 piece,piece,Regular (Monthly),60,₹55–₹65,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Farm & Packing Utilities,Empty Woven Sack (Plastic Bora),प्लास्टिक बोरा,50 kg Capacity,1 piece,piece,Regular (Monthly),20,₹18–₹23,Market-Linked (Indicative)
+Rural Farm & Cattle Essentials,Farm & Packing Utilities,Jute Gunny Bag (Tat Bora),जूट बोरा,50 kg Capacity,1 piece,piece,Occasional,45,₹40–₹50,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Tailoring Essentials,Sewing Thread Reel (Dhaga Gitti),सिलाई धागा गिट्टी,Black / White / Assorted,1 piece,piece,Essential (Daily),5,₹5,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Tailoring Essentials,Hand Sewing Needles (Sui),हाथ सिलाई सुई,Small Pack,1 packet,packet,Regular (Monthly),10,₹8–₹13,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Tailoring Essentials,Shirt Buttons,शर्ट के बटन,Card of 12,1 dozen,dozen,Occasional,20,₹18–₹23,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Tailoring Essentials,Blouse Hooks (Huk-Aai),ब्लाउज हुक,Card Pack,1 packet,packet,Regular (Monthly),10,₹8–₹13,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Tailoring Essentials,Elastic Band (Nara / Pajama Elastic),इलास्टिक / नाड़ा,1 Metre Strip,1 piece,piece,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Tailoring Essentials,Cotton Drawstring (Nara),सूती नाड़ा,Single Piece,1 piece,piece,Regular (Monthly),10,₹8–₹13,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Tailoring Essentials,Small Tailoring Scissors (Kainchi),छोटी कैंची,Metal,1 piece,piece,Occasional,45,₹40–₹50,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Small Electrical & Repair,Black Electrical Insulation Tape,बिजली का काला टेप,Small Roll,1 piece,piece,Regular (Monthly),15,₹13–₹18,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Small Electrical & Repair,2-Pin / 3-Pin Plug Top,बिजली प्लग,6 Amp Standard,1 piece,piece,Occasional,25,₹20–₹30,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Small Electrical & Repair,Bulb Holder (Pendant / Batten),बल्ब होल्डर,Standard,1 piece,piece,Occasional,30,₹25–₹35,Market-Linked (Indicative)
+Tailoring & Small Repair Items,Small Electrical & Repair,Sewing Machine / Bicycle Oil,मशीन का तेल,Small Dropper Bottle,50 ml,ml,Occasional,25,₹25,Standard MRP
+Tailoring & Small Repair Items,Small Electrical & Repair,Sewing Machine / Bicycle Oil,मशीन का तेल,Small Dropper Bottle,100 ml,ml,Occasional,45,₹40–₹50,Standard MRP
+Tailoring & Small Repair Items,Small Electrical & Repair,Steel Nails (Keel) Assorted,लोहे की कील,Small Pack,100 g,gram,Occasional,15,₹13–₹18,Market-Linked (Indicative)

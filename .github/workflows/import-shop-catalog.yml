@@ -1,0 +1,90 @@
+name: Import Shop Catalog (Firestore + CDN)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write products & media to Firestore (false = dry-run only)'
+        required: false
+        default: true
+        type: boolean
+      release_tag:
+        description: 'GitHub Release tag holding subcat_images.tar.gz'
+        required: false
+        default: 'catalog-assets-v1'
+        type: string
+      shop_id:
+        description: 'Target shopId in Firestore'
+        required: false
+        default: 'WK8PvZlS18LLiIRAGVgE'
+        type: string
+      area_id:
+        description: 'Target areaId in Firestore'
+        required: false
+        default: 'naurangia'
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  import-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout feat/spark-new-project
+        uses: actions/checkout@v4
+        with:
+          ref: feat/spark-new-project
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install ephemeral firebase-admin & sharp
+        run: npm install --no-save firebase-admin sharp
+
+      - name: Download subcategory AI images bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          mkdir -p scripts/data/subcat_images
+          gh release download "$TAG" --pattern "subcat_images.tar.gz" --dir /tmp
+          tar -xzf /tmp/subcat_images.tar.gz -C scripts/data/subcat_images
+          ls -1 scripts/data/subcat_images | wc -l
+
+      - name: Write service account credential to runner temp
+        run: |
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/firebase-sa.json"
+          chmod 600 "$RUNNER_TEMP/firebase-sa.json"
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+
+      - name: Run CSV Catalog Importer
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
+          FIRESTORE_DATABASE_ID: '(default)'
+          TARGET_SHOP_ID: ${{ inputs.shop_id }}
+          TARGET_AREA_ID: ${{ inputs.area_id }}
+          CDN_BASE_URL: ${{ vars.CDN_BASE_URL || 'https://naurangia-bazaar.pages.dev' }}
+          APPLY_FLAG: ${{ inputs.apply }}
+        run: |
+          if [ "$APPLY_FLAG" = "true" ]; then
+            node scripts/import_csv_catalog.mjs --apply
+          else
+            node scripts/import_csv_catalog.mjs
+          fi
+
+      - name: Trigger Publish Static CDN (Cloudflare Pages) after apply
+        if: inputs.apply == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run publish-cdn.yml --ref feat/spark-new-project -f reconcile=false -f force=false
+
+      - name: Always wipe service account temp file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
