@@ -3,6 +3,11 @@ name: Build Naurangia Admin APK (Private Artifact)
 on:
   workflow_dispatch:
     inputs:
+      ref:
+        description: 'Branch or SHA to build Naurangia Admin APK from'
+        required: false
+        type: string
+        default: 'feat/admin-app-and-delivery-boy'
       publish_apk:
         description: 'Keep false (private workflow artifact only)'
         required: false
@@ -17,6 +22,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
