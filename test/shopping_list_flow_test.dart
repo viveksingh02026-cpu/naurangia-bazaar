@@ -225,6 +225,7 @@ void main() {
       email: 'test@example.com',
       displayName: 'Test User',
       role: UserRole.customer,
+      shopId: null,
       isActive: true,
       areaId: 'naurangia',
       phone: '9628447343',
