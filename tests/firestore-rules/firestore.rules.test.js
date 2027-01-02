@@ -3160,5 +3160,130 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
   });
+
+  test('Multi-shop split checkout: 2 sequential orders for shopA (fee=15) and shopB (fee=0)', async () => {
+    await seedBaseData();
+    const custDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+
+    // 1st split order: shopA (deliveryFee: 15, total: 160)
+    const order1 = {
+      orderId: 'ord-split-shopA',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      customerPhone: '9876543216',
+      shopId: 'shopA',
+      shopName: 'Sharma Kirana Store',
+      deliveryAreaId: 'naurangia',
+      deliveryAreaName: 'Naurangia',
+      deliveryAddress: 'Kali Mandir Road',
+      landmark: 'Kali Mandir',
+      deliverySlot: 'Morning 11 AM–1 PM',
+      deliveryNote: 'Slot: Morning 11 AM–1 PM',
+      items: [{
+        productId: 'prodA1',
+        productName: 'Mustard Oil',
+        productNameHi: 'सरसों का तेल',
+        brand: 'Fortune',
+        unitLabel: '1 Litre',
+        quantity: 1,
+        unitPrice: 145,
+        mrp: 165,
+        lineTotal: 145,
+        imageUrl: '',
+      }],
+      subtotalAmount: 145,
+      totalSavings: 20,
+      deliveryFee: 15,
+      totalAmount: 160,
+      status: 'pending',
+      paymentMethod: 'upi',
+      paymentStatus: 'pending',
+      upiTransactionRef: '',
+      estimatedDeliveryMinutes: 45,
+      deliveryBoyId: null,
+      statusHistory: [{
+        status: 'pending',
+        note: 'Order placed via Shopping List (Morning 11 AM–1 PM)',
+        updatedByUid: 'active-cust-uid',
+        at: '2027-01-02T09:00:00.000Z',
+      }],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    const batch1 = writeBatch(custDb);
+    batch1.set(doc(custDb, 'orders/ord-split-shopA'), order1);
+    batch1.set(
+      doc(custDb, 'payments/ord-split-shopA'),
+      buildPaymentPayload({
+        orderId: 'ord-split-shopA',
+        customerUid: 'active-cust-uid',
+        shopId: 'shopA',
+        amount: 160,
+        method: 'upi',
+        status: 'pending',
+      }),
+    );
+    await assertSucceeds(batch1.commit());
+
+    // 2nd split order: shopB (deliveryFee: 0, total: 142)
+    const order2 = {
+      orderId: 'ord-split-shopB',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      customerPhone: '9876543216',
+      shopId: 'shopB',
+      shopName: 'Verma General Store',
+      deliveryAreaId: 'naurangia',
+      deliveryAreaName: 'Naurangia',
+      deliveryAddress: 'Kali Mandir Road',
+      landmark: 'Kali Mandir',
+      deliverySlot: 'Morning 11 AM–1 PM',
+      deliveryNote: 'Slot: Morning 11 AM–1 PM',
+      items: [{
+        productId: 'prodB1',
+        productName: 'Mustard Oil',
+        productNameHi: '',
+        brand: 'Fortune',
+        unitLabel: '1 Litre',
+        quantity: 1,
+        unitPrice: 142,
+        mrp: 165,
+        lineTotal: 142,
+        imageUrl: '',
+      }],
+      subtotalAmount: 142,
+      totalSavings: 23,
+      deliveryFee: 0,
+      totalAmount: 142,
+      status: 'pending',
+      paymentMethod: 'upi',
+      paymentStatus: 'pending',
+      upiTransactionRef: '',
+      estimatedDeliveryMinutes: 45,
+      deliveryBoyId: null,
+      statusHistory: [{
+        status: 'pending',
+        note: 'Order placed via Shopping List (Morning 11 AM–1 PM)',
+        updatedByUid: 'active-cust-uid',
+        at: '2027-01-02T09:00:01.000Z',
+      }],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    const batch2 = writeBatch(custDb);
+    batch2.set(doc(custDb, 'orders/ord-split-shopB'), order2);
+    batch2.set(
+      doc(custDb, 'payments/ord-split-shopB'),
+      buildPaymentPayload({
+        orderId: 'ord-split-shopB',
+        customerUid: 'active-cust-uid',
+        shopId: 'shopB',
+        amount: 142,
+        method: 'upi',
+        status: 'pending',
+      }),
+    );
+    await assertSucceeds(batch2.commit());
+  });
 });
 

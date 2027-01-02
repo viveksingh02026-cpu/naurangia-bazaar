@@ -23,14 +23,36 @@ class OrderConfirmationScreen extends ConsumerStatefulWidget {
 }
 
 class _OrderConfirmationScreenState
-    extends ConsumerState<OrderConfirmationScreen> {
+    extends ConsumerState<OrderConfirmationScreen>
+    with WidgetsBindingObserver {
   final _utrCtrl = TextEditingController();
+  int _selectedUpiTab = 0; // 0 = Scan QR Code, 1 = Pay with UPI Apps
+  bool _upiTabInitialized = false;
+  bool _launchedUpiApp = false;
+  bool _returnedFromUpiApp = false;
   bool _submittingUtr = false;
   bool _utrSubmitted = false;
   String? _utrError;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _launchedUpiApp &&
+        !_utrSubmitted &&
+        mounted) {
+      setState(() => _returnedFromUpiApp = true);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _utrCtrl.dispose();
     super.dispose();
   }
@@ -47,6 +69,7 @@ class _OrderConfirmationScreenState
       );
       return;
     }
+    setState(() => _launchedUpiApp = true);
     try {
       final launched = await ContactLauncher.launchUpiPayment(
         upiId: upiConfig.upiId,
@@ -54,16 +77,19 @@ class _OrderConfirmationScreenState
         amount: amount,
         orderId: orderId,
       );
-      if (!launched && mounted) {
+      if (!mounted) return;
+      if (launched) {
+        setState(() => _returnedFromUpiApp = true);
+      } else {
         _showSnack(
-          'Koi UPI app (GPay / PhonePe / Paytm) nahi mila. QR scan karein ya UPI ID copy karein.',
+          'Koi UPI app (PhonePe / GPay / Paytm / BHIM) nahi mila. Scan QR Code ya UPI ID copy karein.',
           isError: true,
         );
       }
     } catch (_) {
       if (!mounted) return;
       _showSnack(
-        'UPI app launch nahi ho saka. Kripya QR scan karein ya UPI ID copy karein.',
+        'UPI app launch nahi ho saka. Kripya Scan QR Code tab use karein ya UPI ID copy karein.',
         isError: true,
       );
     }
@@ -73,7 +99,8 @@ class _OrderConfirmationScreenState
     final utr = _utrCtrl.text.trim();
     if (utr.length < 6) {
       setState(() {
-        _utrError = 'Kripya sahi 12-digit UTR / Reference No. dalein.';
+        _utrError =
+            'Kripya 12-digit UTR / Reference No. dalein (PhonePe / GPay / Paytm history se).';
       });
       return;
     }
@@ -100,8 +127,9 @@ class _OrderConfirmationScreenState
       setState(() {
         _submittingUtr = false;
         _utrSubmitted = true;
+        _returnedFromUpiApp = false;
       });
-      _showSnack('UTR save ho gaya! Admin payment verify karenge.');
+      _showSnack('Payment submitted! Admin verify karke order confirm karenge.');
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -130,6 +158,12 @@ class _OrderConfirmationScreenState
     final settings = ref.watch(publicSettingsProvider).value;
     final upiConfig = ref.watch(appUpiConfigProvider);
 
+    if (!_upiTabInitialized) {
+      _upiTabInitialized = true;
+      // Default to QR tab when QR image exists, otherwise UPI Apps tab.
+      _selectedUpiTab = upiConfig.upiQrUrl.trim().isNotEmpty ? 0 : 1;
+    }
+
     final supportWa = (settings?.supportWhatsapp.trim().isNotEmpty ?? false)
         ? settings!.supportWhatsapp.trim()
         : AppConfig.publicSupportWhatsapp;
@@ -141,6 +175,8 @@ class _OrderConfirmationScreenState
     final slot = args?.deliverySlot ?? 'Morning 11 AM–1 PM';
     final amount = args?.grandTotal ?? 0.0;
     final isUpi = args?.paymentMethod == PaymentMethod.upi;
+    final hasAnyUpi =
+        upiConfig.isConfigured || upiConfig.upiQrUrl.trim().isNotEmpty;
     final totalText = args != null ? AppFormatters.formatPrice(amount) : '';
     final waMsg =
         'Namaste Naurangia Bazaar, mera order #$orderId ($slot${totalText.isNotEmpty ? ", $totalText" : ""}) confirm ho gaya hai.';
@@ -192,7 +228,7 @@ class _OrderConfirmationScreenState
                 Text(
                   isUpi
                       ? (_utrSubmitted
-                          ? 'Payment Verification Pending!'
+                          ? 'Payment Submitted!'
                           : 'Order Placed! Ab UPI Payment Karein')
                       : 'Dhanyawad! Aapka Order Confirm Ho Gaya',
                   textAlign: TextAlign.center,
@@ -205,7 +241,9 @@ class _OrderConfirmationScreenState
                 const SizedBox(height: 6),
                 Text(
                   isUpi
-                      ? 'Exact bill amount pay karke UTR number enter karein (optional) taaki Admin verify kar sakein.'
+                      ? (_utrSubmitted
+                          ? 'Hamari team jald hi aapka UTR verify karke delivery process karegi.'
+                          : 'Neeche 2 options mein se koi bhi chunein: QR Code scan karein ya UPI App se direct pay karein.')
                       : 'Hamari team jald hi aapke diye gaye time slot par delivery karegi.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -216,181 +254,279 @@ class _OrderConfirmationScreenState
 
                 if (isUpi && args != null) ...[
                   const SizedBox(height: 18),
-                  Card(
-                    child: Padding(
+                  if (_utrSubmitted)
+                    Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondarySoft,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.inStock.withValues(alpha: 0.4),
+                          width: 1.4,
+                        ),
+                      ),
                       child: Column(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              'Pay $totalText',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.primaryDark,
-                              ),
+                          const Icon(
+                            Icons.verified_rounded,
+                            color: AppColors.inStock,
+                            size: 38,
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Payment Submitted / Successful (Verification Pending)',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.inStock,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14.5,
                             ),
                           ),
-                          const SizedBox(height: 14),
-                          if (upiConfig.upiQrUrl.trim().isNotEmpty) ...[
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: BazaarImage(
-                                imageUrl: upiConfig.upiQrUrl,
-                                width: 200,
-                                height: 200,
-                                borderRadius: 10,
-                                fit: BoxFit.contain,
-                                fallbackIcon: Icons.qr_code_2_rounded,
-                              ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Amount: $totalText • UTR: ${_utrCtrl.text.trim()}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
                             ),
-                            const SizedBox(height: 10),
-                          ],
-                          if (upiConfig.isConfigured) ...[
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            // Exact Amount Badge
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                                horizontal: 16,
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceMuted,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.border),
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(999),
                               ),
-                              child: Row(
+                              child: Text(
+                                'Pay $totalText',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.primaryDark,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+
+                            if (hasAnyUpi) ...[
+                              // 2 Clear Interactive Choice Cards
+                              Row(
                                 children: [
-                                  const Icon(
-                                    Icons.account_balance_wallet_outlined,
-                                    size: 18,
-                                    color: AppColors.primary,
-                                  ),
-                                  const SizedBox(width: 8),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          upiConfig.upiName,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.textSecondary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        Text(
-                                          upiConfig.upiId,
-                                          style: const TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                      ],
+                                    child: _UpiChoiceCard(
+                                      icon: Icons.qr_code_scanner_rounded,
+                                      title: 'Scan QR Code',
+                                      subtitle: 'QR scan karein',
+                                      selected: _selectedUpiTab == 0,
+                                      onTap: () =>
+                                          setState(() => _selectedUpiTab = 0),
                                     ),
                                   ),
-                                  TextButton.icon(
-                                    onPressed: () {
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _UpiChoiceCard(
+                                      icon: Icons.phone_android_rounded,
+                                      title: 'Pay with UPI Apps',
+                                      subtitle: 'PhonePe, GPay & More',
+                                      selected: _selectedUpiTab == 1,
+                                      onTap: () =>
+                                          setState(() => _selectedUpiTab = 1),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+
+                              if (_selectedUpiTab == 0) ...[
+                                // Option 1: Scan QR Code
+                                if (upiConfig.upiQrUrl.trim().isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border:
+                                          Border.all(color: AppColors.border),
+                                    ),
+                                    child: BazaarImage(
+                                      imageUrl: upiConfig.upiQrUrl,
+                                      width: 210,
+                                      height: 210,
+                                      borderRadius: 10,
+                                      fit: BoxFit.contain,
+                                      fallbackIcon: Icons.qr_code_2_rounded,
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text(
+                                      'Admin QR photo abhi upload nahi hai. Neeche UPI ID copy karein ya "Pay with UPI Apps" tab chunein.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                if (upiConfig.isConfigured) ...[
+                                  const SizedBox(height: 12),
+                                  _UpiIdCopyRow(
+                                    upiConfig: upiConfig,
+                                    onCopy: () {
                                       Clipboard.setData(
                                         ClipboardData(text: upiConfig.upiId),
                                       );
                                       _showSnack('UPI ID copied!');
                                     },
-                                    icon: const Icon(Icons.copy_rounded, size: 16),
-                                    label: const Text('Copy'),
                                   ),
                                 ],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                              ] else ...[
+                                // Option 2: Pay with UPI Apps
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  alignment: WrapAlignment.center,
+                                  children: const [
+                                    _UpiAppChip(
+                                      icon: Icons.account_balance_wallet_rounded,
+                                      label: 'PhonePe',
+                                      color: Color(0xFF5F259F),
+                                    ),
+                                    _UpiAppChip(
+                                      icon: Icons.g_mobiledata_rounded,
+                                      label: 'GPay',
+                                      color: Color(0xFF1A73E8),
+                                    ),
+                                    _UpiAppChip(
+                                      icon: Icons.payments_rounded,
+                                      label: 'Paytm',
+                                      color: Color(0xFF00BAF2),
+                                    ),
+                                    _UpiAppChip(
+                                      icon: Icons.currency_rupee_rounded,
+                                      label: 'BHIM & More',
+                                      color: Color(0xFF059669),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 50,
+                                  child: FilledButton.icon(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.primary,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    onPressed: () => _launchUpi(
+                                      upiConfig: upiConfig,
+                                      amount: amount,
+                                      orderId: orderId,
+                                    ),
+                                    icon: const Icon(Icons.open_in_new_rounded),
+                                    label: Text(
+                                      'Pay $totalText via UPI App',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14.5,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                onPressed: () => _launchUpi(
-                                  upiConfig: upiConfig,
-                                  amount: amount,
-                                  orderId: orderId,
+                                if (upiConfig.isConfigured) ...[
+                                  const SizedBox(height: 10),
+                                  _UpiIdCopyRow(
+                                    upiConfig: upiConfig,
+                                    onCopy: () {
+                                      Clipboard.setData(
+                                        ClipboardData(text: upiConfig.upiId),
+                                      );
+                                      _showSnack('UPI ID copied!');
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ] else
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.orangeSoft,
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                icon: const Icon(Icons.open_in_new_rounded),
-                                label: Text(
-                                  'Pay $totalText via UPI App (GPay / PhonePe / Paytm)',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                child: const Text(
+                                  'Admin UPI QR/ID abhi configure nahi hua hai. Kripya order confirm rakhne ke liye WhatsApp Support par message karein.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.orangeDark,
+                                    fontWeight: FontWeight.w600,
                                     fontSize: 12.5,
                                   ),
                                 ),
                               ),
-                            ),
-                          ] else
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.orangeSoft,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text(
-                                'Admin UPI QR/ID abhi configure nahi hua hai. Kripya order confirm rakhne ke liye WhatsApp Support par message karein.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: AppColors.orangeDark,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ),
-                          const Divider(height: 24),
-                          if (_utrSubmitted)
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.secondarySoft,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.verified_rounded,
-                                    color: AppColors.inStock,
+
+                            const Divider(height: 24),
+
+                            // Highlighted prompt when returning from UPI app
+                            if (_returnedFromUpiApp) ...[
+                              Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.only(bottom: 12),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.orangeSoft,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color:
+                                        AppColors.orange.withValues(alpha: 0.5),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Payment verification pending (UTR: ${_utrCtrl.text.trim()})',
-                                      style: const TextStyle(
-                                        color: AppColors.inStock,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12.5,
+                                ),
+                                child: const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline_rounded,
+                                      color: AppColors.orangeDark,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Payment complete ho gaya? UTR daalein ya Confirm karein',
+                                        style: TextStyle(
+                                          color: AppColors.orangeDark,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12.5,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            )
-                          else ...[
+                            ],
+
                             TextField(
                               controller: _utrCtrl,
                               maxLength: 40,
@@ -439,10 +575,9 @@ class _OrderConfirmationScreenState
                               ),
                             ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
 
                 const SizedBox(height: 16),
@@ -535,6 +670,171 @@ class _OrderConfirmationScreenState
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _UpiChoiceCard extends StatelessWidget {
+  const _UpiChoiceCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primarySoft : AppColors.surfaceMuted,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 1.8 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 24,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
+            ),
+            const SizedBox(height: 5),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: selected ? AppColors.primaryDark : AppColors.textPrimary,
+              ),
+            ),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _UpiAppChip extends StatelessWidget {
+  const _UpiAppChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UpiIdCopyRow extends StatelessWidget {
+  const _UpiIdCopyRow({
+    required this.upiConfig,
+    required this.onCopy,
+  });
+
+  final AppUpiConfig upiConfig;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.account_balance_wallet_outlined,
+            size: 18,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  upiConfig.upiName,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  upiConfig.upiId,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: onCopy,
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text('Copy'),
+          ),
+        ],
       ),
     );
   }

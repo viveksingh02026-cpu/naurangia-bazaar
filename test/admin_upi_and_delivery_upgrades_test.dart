@@ -270,8 +270,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pay ₹265'), findsOneWidget);
+    expect(find.text('Scan QR Code'), findsOneWidget);
+    expect(find.text('Pay with UPI Apps'), findsOneWidget);
     expect(find.text('naurangiabazaar@ybl'), findsOneWidget);
-    expect(find.text('Pay ₹265 via UPI App (GPay / PhonePe / Paytm)'), findsOneWidget);
+    expect(find.text('PhonePe'), findsOneWidget);
+    expect(find.text('GPay'), findsOneWidget);
+    expect(find.text('Paytm'), findsOneWidget);
+    expect(find.text('BHIM & More'), findsOneWidget);
+    expect(find.text('Pay ₹265 via UPI App'), findsOneWidget);
+
+    await tester.tap(find.text('Scan QR Code'));
+    await tester.pumpAndSettle();
+    expect(find.text('naurangiabazaar@ybl'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '401234567890');
     final paidBtn = find.text('I have paid');
@@ -280,7 +290,10 @@ void main() {
     await tester.tap(paidBtn);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Payment verification pending'), findsOneWidget);
+    expect(
+      find.text('Payment Submitted / Successful (Verification Pending)'),
+      findsOneWidget,
+    );
     final saved = await fakeOrders.watchOrderById('ord-upi-ui').first;
     expect(saved?.upiTransactionRef, '401234567890');
     expect(saved?.paymentStatus, PaymentStatus.submitted);

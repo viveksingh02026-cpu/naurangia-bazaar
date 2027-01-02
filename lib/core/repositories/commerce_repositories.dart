@@ -729,6 +729,22 @@ class FirestoreOrderRepository implements OrderRepository {
         return t.length <= maxLen ? t : t.substring(0, maxLen);
       }
 
+      String safeOrderImage(String raw) {
+        final t = raw.trim();
+        if (t.isEmpty) return '';
+        if ((t.startsWith('https://') || t.startsWith('http://')) &&
+            t.length <= 500 &&
+            !RegExp(r'\s').hasMatch(t)) {
+          return t;
+        }
+        if (t.startsWith('data:image/') && t.length <= 140000) {
+          return t;
+        }
+        return '';
+      }
+
+      double round2(double v) => double.parse(v.toStringAsFixed(2));
+
       final now = DateTime.now();
       final safeFee = deliveryFee < 0 ? 0.0 : (deliveryFee > 500 ? 500.0 : deliveryFee);
 
@@ -742,13 +758,60 @@ class FirestoreOrderRepository implements OrderRepository {
         groupedByShop.putIfAbsent(sid, () => <ShoppingListItem>[]).add(item);
       }
 
-      final createdOrderIds = <String>[];
-      var shopIndex = 0;
+      final isMultiShop = groupedByShop.length > 1;
+      final preparedOrders = <({
+        String shopId,
+        String shopName,
+        String? sellerUid,
+        List<OrderItem> items,
+        double subtotal,
+        double savings,
+        double deliveryFee,
+        double total,
+      })>[];
 
+      var shopIndex = 0;
       for (final entry in groupedByShop.entries) {
         final shopId = entry.key;
         final shopItems = entry.value;
-        final shop = liveShopsById[shopId];
+        Shop? shop = liveShopsById[shopId];
+
+        // For multi-shop checkouts or shops outside the currently selected area's
+        // CDN cache, fetch the exact live Firestore shop doc before writing any
+        // order so we never hit shopName/approval/paused mismatches mid-loop.
+        if (isMultiShop || shop == null) {
+          try {
+            final snap = await _firestore.collection('shops').doc(shopId).get();
+            if (!snap.exists) {
+              throw ShopOrderCheckoutException(
+                shopId: shopId,
+                shopName: shopItems.first.shopName.isNotEmpty
+                    ? shopItems.first.shopName
+                    : shopId,
+                message:
+                    'Shop "${shopItems.first.shopName.isNotEmpty ? shopItems.first.shopName : shopId}" abhi available nahi hai. Kripya is shop ke items list se hatayein.',
+              );
+            }
+            final liveShop = Shop.fromDocument(snap);
+            final rawData = snap.data() ?? const <String, dynamic>{};
+            if (!liveShop.isApproved ||
+                !liveShop.isActive ||
+                rawData['storefrontPaused'] == true) {
+              throw ShopOrderCheckoutException(
+                shopId: shopId,
+                shopName: liveShop.name,
+                message:
+                    'Shop "${liveShop.name}" abhi temporarily closed/paused hai. Kripya is shop ke items list se hatayein.',
+              );
+            }
+            shop = liveShop;
+          } on ShopOrderCheckoutException {
+            rethrow;
+          } catch (_) {
+            // Fall back to cached shop metadata if offline/read blocked.
+          }
+        }
+
         final shopName = (shop != null && shop.name.isNotEmpty)
             ? shop.name
             : (shopItems.first.shopName.trim().isNotEmpty
@@ -759,12 +822,55 @@ class FirestoreOrderRepository implements OrderRepository {
         double subtotal = 0;
         double savings = 0;
 
-        for (final item in shopItems) {
-          final live = liveProductsById[item.productId];
+        for (var i = 0; i < shopItems.length; i++) {
+          final item = shopItems[i];
+          Product? live = liveProductsById[item.productId];
+
+          // Always verify live price/status for items[0..1] on multi-shop orders
+          // or any item absent from the current area's CDN catalog cache.
+          if ((isMultiShop && i < 2) || live == null) {
+            try {
+              final snap = await _firestore
+                  .collection('products')
+                  .doc(item.productId)
+                  .get();
+              if (snap.exists) {
+                final raw = snap.data() ?? const <String, dynamic>{};
+                final liveProd = Product.fromDocument(snap);
+                if (liveProd.shopId != shopId) {
+                  throw ShopOrderCheckoutException(
+                    shopId: shopId,
+                    shopName: shopName,
+                    message:
+                        '"${item.productName}" shop "$shopName" se match nahi karta. Kripya ise list se hata kar dobara add karein.',
+                  );
+                }
+                if (!liveProd.isActive ||
+                    raw['isModeratedBlocked'] == true ||
+                    liveProd.approvalStatus != ProductApprovalStatus.approved) {
+                  throw ShopOrderCheckoutException(
+                    shopId: shopId,
+                    shopName: shopName,
+                    message:
+                        'Item "${liveProd.name}" ($shopName) abhi order ke liye available nahi hai.',
+                  );
+                }
+                live = liveProd;
+              }
+            } on ShopOrderCheckoutException {
+              rethrow;
+            } catch (_) {
+              // Fall back to cached product info if read fails.
+            }
+          }
+
           final unitPrice = live?.price ?? item.unitPrice;
           if (unitPrice <= 0) {
-            throw ArgumentError(
-              'Item "${item.productName}" ka price valid nahi hai. Kripya ise list se hata kar dobara try karein.',
+            throw ShopOrderCheckoutException(
+              shopId: shopId,
+              shopName: shopName,
+              message:
+                  'Item "${item.productName}" ($shopName) ka price valid nahi hai. Kripya ise list se hata kar dobara try karein.',
             );
           }
           final rawMrp = live?.effectiveMrp ?? item.effectiveMrp;
@@ -778,9 +884,11 @@ class FirestoreOrderRepository implements OrderRepository {
             quantity: item.quantity.clamp(1, 999),
             unitPrice: unitPrice,
             mrp: mrp,
-            imageUrl: (live?.imageUrl.trim().isNotEmpty ?? false)
-                ? live!.imageUrl.trim()
-                : item.imageUrl.trim(),
+            imageUrl: safeOrderImage(
+              (live?.imageUrl.trim().isNotEmpty ?? false)
+                  ? live!.imageUrl
+                  : item.imageUrl,
+            ),
           );
           orderItems.add(orderItem);
           subtotal += orderItem.lineTotal;
@@ -788,30 +896,46 @@ class FirestoreOrderRepository implements OrderRepository {
         }
 
         // Charge the delivery fee once (on the first shop order in this checkout).
-        double round2(double v) => double.parse(v.toStringAsFixed(2));
         final safeSubtotal = round2(subtotal);
         final safeSavings = round2(savings);
         final orderDeliveryFee = shopIndex == 0 ? round2(safeFee) : 0.0;
         final orderTotal = round2(safeSubtotal + orderDeliveryFee);
-        final safeCustomerName = clip(
-          customer.displayName.trim().isNotEmpty
-              ? customer.displayName.trim()
-              : 'Customer',
-          120,
-        );
-        final safeLandmark = clip(landmark, 200);
-        final safeAddress = clip(landmark, 240);
-        final safeSlot = clip(deliverySlot, 80);
-        final safeAreaId = clip(
-          deliveryAreaId.trim().isNotEmpty ? deliveryAreaId.trim() : 'naurangia',
-          80,
-        );
-        final safeAreaName = clip(
-          deliveryAreaName.trim().isNotEmpty ? deliveryAreaName.trim() : 'Naurangia',
-          80,
-        );
-        final safeNote = clip('Slot: $safeSlot', 300);
 
+        preparedOrders.add((
+          shopId: shopId,
+          shopName: shopName,
+          sellerUid: shop?.sellerUid,
+          items: orderItems,
+          subtotal: safeSubtotal,
+          savings: safeSavings,
+          deliveryFee: orderDeliveryFee,
+          total: orderTotal,
+        ));
+        shopIndex++;
+      }
+
+      final createdOrderIds = <String>[];
+      final safeCustomerName = clip(
+        customer.displayName.trim().isNotEmpty
+            ? customer.displayName.trim()
+            : 'Customer',
+        120,
+      );
+      final safeLandmark = clip(landmark, 200);
+      final safeAddress = clip(landmark, 240);
+      final safeSlot = clip(deliverySlot, 80);
+      final safeAreaId = clip(
+        deliveryAreaId.trim().isNotEmpty ? deliveryAreaId.trim() : 'naurangia',
+        80,
+      );
+      final safeAreaName = clip(
+        deliveryAreaName.trim().isNotEmpty ? deliveryAreaName.trim() : 'Naurangia',
+        80,
+      );
+      final safeNote = clip('Slot: $safeSlot', 300);
+
+      for (var idx = 0; idx < preparedOrders.length; idx++) {
+        final draft = preparedOrders[idx];
         final batch = _firestore.batch();
         final orderRef = _orders.doc();
 
@@ -820,19 +944,19 @@ class FirestoreOrderRepository implements OrderRepository {
           customerUid: customer.uid,
           customerName: safeCustomerName,
           customerPhone: clip(contactPhone, 20),
-          shopId: shopId,
-          shopName: shopName,
+          shopId: draft.shopId,
+          shopName: draft.shopName,
           deliveryAreaId: safeAreaId,
           deliveryAreaName: safeAreaName,
           deliveryAddress: safeAddress,
           landmark: safeLandmark,
           deliverySlot: safeSlot,
           deliveryNote: safeNote,
-          items: orderItems,
-          subtotalAmount: safeSubtotal,
-          totalSavings: safeSavings,
-          deliveryFee: orderDeliveryFee,
-          totalAmount: orderTotal,
+          items: draft.items,
+          subtotalAmount: draft.subtotal,
+          totalSavings: draft.savings,
+          deliveryFee: draft.deliveryFee,
+          totalAmount: draft.total,
           status: OrderStatus.pending,
           paymentMethod: paymentMethod,
           paymentStatus: PaymentStatus.pending,
@@ -857,25 +981,25 @@ class FirestoreOrderRepository implements OrderRepository {
             paymentId: orderRef.id,
             orderId: orderRef.id,
             customerUid: customer.uid,
-            shopId: shopId,
-            amount: orderTotal,
+            shopId: draft.shopId,
+            amount: draft.total,
             method: paymentMethod,
             status: PaymentStatus.pending,
           ).toCreateFirestoreMap(),
         );
 
-        if (shop?.sellerUid != null && shop!.sellerUid!.trim().isNotEmpty) {
+        if (draft.sellerUid != null && draft.sellerUid!.trim().isNotEmpty) {
           final notifRef = _notifications.doc();
           batch.set(
             notifRef,
             AppNotification(
               notificationId: notifRef.id,
-              recipientUid: shop.sellerUid,
+              recipientUid: draft.sellerUid,
               recipientRole: 'seller',
-              shopId: shopId,
+              shopId: draft.shopId,
               title: clip('New Order (${order.totalItemCount} items)', 120),
               body: clip(
-                '$safeCustomerName ordered ₹${orderTotal.toStringAsFixed(0)} for $safeAreaName ($safeSlot).',
+                '$safeCustomerName ordered ₹${draft.total.toStringAsFixed(0)} for $safeAreaName ($safeSlot).',
                 300,
               ),
               type: 'order',
@@ -884,12 +1008,30 @@ class FirestoreOrderRepository implements OrderRepository {
           );
         }
 
-        await batch.commit();
-        createdOrderIds.add(orderRef.id);
-        shopIndex++;
+        try {
+          await batch.commit();
+          createdOrderIds.add(orderRef.id);
+        } catch (err) {
+          final itemSummary = draft.items
+              .take(2)
+              .map((i) => '${i.productName} (₹${i.unitPrice.toStringAsFixed(0)})')
+              .join(', ');
+          final partialNote = createdOrderIds.isNotEmpty
+              ? ' Note: Pehle ${createdOrderIds.length} order(s) save ho chuke hain (#${createdOrderIds.join(", #")}).'
+              : '';
+          throw ShopOrderCheckoutException(
+            shopId: draft.shopId,
+            shopName: draft.shopName,
+            createdOrderIds: List<String>.unmodifiable(createdOrderIds),
+            message:
+                'Shop "${draft.shopName}" (${idx + 1}/${preparedOrders.length}) ka order save nahi hua [$itemSummary].$partialNote Error: $err',
+          );
+        }
       }
 
       return createdOrderIds.first;
+    } on ShopOrderCheckoutException {
+      rethrow;
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,

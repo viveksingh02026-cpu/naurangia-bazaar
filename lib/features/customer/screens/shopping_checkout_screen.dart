@@ -134,6 +134,9 @@ class _ShoppingCheckoutScreenState
               : 'Cash on Delivery',
         ),
       );
+    } on ShopOrderCheckoutException catch (e) {
+      if (mounted) setState(() => _submitting = false);
+      _showError(e.message);
     } catch (e) {
       if (mounted) setState(() => _submitting = false);
       _showError('Order save nahi ho saka: $e');

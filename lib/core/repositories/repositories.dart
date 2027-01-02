@@ -444,6 +444,24 @@ class OrderAlreadyAssignedException implements Exception {
   String toString() => message;
 }
 
+/// Thrown when a specific shop or product rejects order creation during checkout.
+class ShopOrderCheckoutException implements Exception {
+  const ShopOrderCheckoutException({
+    required this.shopId,
+    required this.shopName,
+    required this.message,
+    this.createdOrderIds = const <String>[],
+  });
+
+  final String shopId;
+  final String shopName;
+  final String message;
+  final List<String> createdOrderIds;
+
+  @override
+  String toString() => message;
+}
+
 abstract class ReviewRepository {
   Stream<List<Review>> watchPublicReviews();
   Stream<List<Review>> watchPublicShopReviews(String shopId);
