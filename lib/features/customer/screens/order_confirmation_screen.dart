@@ -156,7 +156,8 @@ class _OrderConfirmationScreenState
     final args = widget.args;
     ref.watch(currentUserProfileProvider);
     final settings = ref.watch(publicSettingsProvider).value;
-    final upiConfig = ref.watch(appUpiConfigProvider);
+    final upiConfig = ref.watch(liveUpiConfigProvider).value ??
+        ref.watch(appUpiConfigProvider);
 
     if (!_upiTabInitialized) {
       _upiTabInitialized = true;
@@ -195,6 +196,18 @@ class _OrderConfirmationScreenState
             onPressed: () => context.go('/'),
           ),
           title: Text(isUpi ? 'Complete UPI Payment' : 'Order Confirmed'),
+          actions: [
+            if (isUpi)
+              IconButton(
+                tooltip: 'Refresh UPI',
+                onPressed: () {
+                  ref.invalidate(liveUpiConfigProvider);
+                  ref.invalidate(uiControlsProvider);
+                  _showSnack('Refreshing latest UPI details...');
+                },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+          ],
         ),
         body: Center(
           child: ConstrainedBox(

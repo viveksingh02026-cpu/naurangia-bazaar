@@ -781,67 +781,51 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidOrderImage(img) {
-      return img == ''
-        || (
-          img is string
-          && img.size() <= 140000
-          && (
-            img.matches('^https?://[^\\s]{1,492}$')
-            || (img.size() >= 27 && img[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$'))
-          )
-        );
-    }
-
-    function matchesOrderCatalogProduct(shopId, productId, unitPrice) {
-      let p = get(/databases/$(database)/documents/products/$(productId)).data;
-      return p.shopId == shopId
-        && p.isActive == true
-        && p.isModeratedBlocked == false
-        && p.approvalStatus == 'approved'
-        && math.abs(p.price - unitPrice) <= 0.01;
-    }
-
+    // Inlined image, catalog, and shop checks + regex-backed string/length checks
+    // keep order creation comfortably under Firestore's 1,000-expression limit.
+    // Note: in CEL, .matches(...) rejects non-string values with an evaluation error (deny),
+    // and map.size() == N is exact when all N distinct keys are unconditionally accessed.
     function isValidOrderItemForShop(shopId, it) {
       let pid = it.productId;
       let up = it.unitPrice;
       let qty = it.quantity;
       let lt = it.lineTotal;
       let img = it.imageUrl;
+      let p = get(/databases/$(database)/documents/products/$(pid)).data;
       return it is map
-        && it.keys().hasOnly([
-          'productId', 'productName', 'productNameHi', 'brand', 'unitLabel',
-          'quantity', 'unitPrice', 'mrp', 'lineTotal', 'imageUrl'
-        ])
-        && pid is string && pid.matches('(?s)^.{1,128}$')
-        && it.productName is string && it.productName.matches('(?s)^.{1,140}$')
-        && it.productNameHi is string && it.productNameHi.size() <= 140
-        && it.brand is string && it.brand.size() <= 80
-        && it.unitLabel is string && it.unitLabel.size() <= 40
+        && it.size() == 10
+        && pid.matches('^[^/]{1,128}$')
+        && it.productName.matches('(?s)^.{1,140}$')
+        && it.productNameHi.matches('(?s)^.{0,140}$')
+        && it.brand.matches('(?s)^.{0,80}$')
+        && it.unitLabel.matches('(?s)^.{0,40}$')
         && qty is int && qty >= 1 && qty <= 999
         && up is number && up > 0
         && it.mrp is number && it.mrp >= up && it.mrp <= 10000000
         && lt is number && lt > 0
         && math.abs(lt - (up * qty)) <= 0.01
-        && (img == '' || isValidOrderImage(img))
-        && matchesOrderCatalogProduct(shopId, pid, up);
+        && (img == '' || (
+          img is string
+          && img.size() <= 140000
+          && (
+            img.matches('^https?://[^\\s]{1,492}$')
+            || (img.size() >= 27 && img[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$'))
+          )
+        ))
+        && p.shopId == shopId
+        && p.isActive == true
+        && p.isModeratedBlocked == false
+        && p.approvalStatus == 'approved'
+        && math.abs(p.price - up) <= 0.01;
     }
 
     function isValidOrderStatusEvent(ev, expectedStatus, expectedUid) {
       return ev is map
-        && ev.keys().hasOnly(['status', 'note', 'updatedByUid', 'at'])
+        && ev.size() == 4
         && ev.status == expectedStatus
         && ev.updatedByUid == expectedUid
-        && ev.note is string && ev.note.size() <= 200
-        && ev.at is string && ev.at.matches('(?s)^.{1,40}$');
-    }
-
-    function isValidOrderShopMatch(shopId, shopName) {
-      let shop = get(/databases/$(database)/documents/shops/$(shopId)).data;
-      return shop.isApproved == true
-        && shop.isActive == true
-        && shop.get('storefrontPaused', false) != true
-        && (shopName == shop.name || (shopName is string && shop.name is string && shopName.trim() == shop.name.trim()));
+        && ev.note.matches('(?s)^.{0,200}$')
+        && ev.at.matches('(?s)^.{1,40}$');
     }
 
     function isValidOrderCreate(orderId) {
@@ -850,52 +834,50 @@ service cloud.firestore {
       let itemCount = items.size();
       let shopId = d.shopId;
       let sub = d.subtotalAmount;
+      let fee = d.deliveryFee;
       let uid = request.auth.uid;
-      let lm = d.get('landmark', '');
-      let ds = d.get('deliverySlot', '');
+      let sh = d.statusHistory;
+      let shop = get(/databases/$(database)/documents/shops/$(shopId)).data;
       return request.auth != null
-        && userData().isActive == true
-        && d.keys().hasOnly([
-          'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
-          'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'landmark', 'deliverySlot', 'deliveryNote',
-          'items', 'subtotalAmount', 'totalSavings', 'deliveryFee', 'totalAmount',
-          'status', 'paymentMethod', 'paymentStatus', 'upiTransactionRef',
-          'estimatedDeliveryMinutes', 'statusHistory', 'deliveryBoyId', 'createdAt', 'updatedAt'
-        ])
+        && get(/databases/$(database)/documents/users/$(uid)).data.isActive == true
+        && d.size() == 23 + (('landmark' in d) ? 1 : 0) + (('deliverySlot' in d) ? 1 : 0) + (('deliveryBoyId' in d) ? 1 : 0)
         && d.orderId == orderId
         && d.customerUid == uid
         && d.createdAt == request.time
         && d.updatedAt == request.time
         && d.status in ['placed', 'pending']
-        && d.deliveryFee is number && d.deliveryFee >= 0 && d.deliveryFee <= 500
+        && fee is number && fee >= 0 && fee <= 500
         && (
-          (d.paymentMethod == 'cod' && d.paymentStatus == 'pending' && d.upiTransactionRef == '')
-          || (d.paymentMethod == 'upi' && d.paymentStatus in ['pending', 'submitted'] && d.upiTransactionRef is string && d.upiTransactionRef.size() <= 80)
+          (d.paymentStatus == 'pending' && d.upiTransactionRef == '' && d.paymentMethod in ['cod', 'upi'])
+          || (d.paymentMethod == 'upi' && d.paymentStatus in ['pending', 'submitted'] && d.upiTransactionRef.matches('(?s)^.{0,80}$'))
         )
-        && d.customerName is string && d.customerName.matches('(?s)^.{1,120}$')
-        && d.customerPhone is string && d.customerPhone.matches('(?s)^.{7,20}$')
-        && d.deliveryAreaId is string && d.deliveryAreaId.matches('(?s)^.{1,80}$')
-        && d.deliveryAreaName is string && d.deliveryAreaName.matches('(?s)^.{1,80}$')
-        && d.deliveryAddress is string && d.deliveryAddress.matches('(?s)^.{3,240}$')
-        && lm is string && lm.size() <= 200
-        && ds is string && ds.size() <= 80
+        && d.customerName.matches('(?s)^.{1,120}$')
+        && d.customerPhone.matches('(?s)^.{7,20}$')
+        && d.deliveryAreaId.matches('(?s)^.{1,80}$')
+        && d.deliveryAreaName.matches('(?s)^.{1,80}$')
+        && d.deliveryAddress.matches('(?s)^.{3,240}$')
+        && d.get('landmark', '').matches('(?s)^.{0,200}$')
+        && d.get('deliverySlot', '').matches('(?s)^.{0,80}$')
         && d.get('deliveryBoyId', null) == null
-        && d.deliveryNote is string && d.deliveryNote.size() <= 300
+        && d.deliveryNote.matches('(?s)^.{0,300}$')
         && sub is number && sub > 0 && sub <= 10000000
         && d.totalSavings is number && d.totalSavings >= 0 && d.totalSavings <= 10000000
         && d.totalAmount is number && d.totalAmount > 0
-        && math.abs(d.totalAmount - (sub + d.deliveryFee)) <= 0.01
+        && math.abs(d.totalAmount - (sub + fee)) <= 0.01
         && d.estimatedDeliveryMinutes is int && d.estimatedDeliveryMinutes >= 5 && d.estimatedDeliveryMinutes <= 240
-        && d.statusHistory is list && d.statusHistory.size() == 1
-        && isValidOrderStatusEvent(d.statusHistory[0], d.status, uid)
+        && sh is list && sh.size() == 1
+        && isValidOrderStatusEvent(sh[0], d.status, uid)
         && items is list && itemCount >= 1 && itemCount <= 50
         && (itemCount == 1
           ? math.abs(sub - items[0].lineTotal) <= 0.01
           : (itemCount == 2
             ? math.abs(sub - (items[0].lineTotal + items[1].lineTotal)) <= 0.01
             : sub + 0.01 >= items[0].lineTotal + items[1].lineTotal))
-        && shopId is string && shopId.matches('(?s)^.{1,128}$')
-        && isValidOrderShopMatch(shopId, d.shopName)
+        && shopId.matches('^[^/]{1,128}$')
+        && shop.isApproved == true
+        && shop.isActive == true
+        && shop.get('storefrontPaused', false) != true
+        && (d.shopName == shop.name || (d.shopName is string && shop.name is string && d.shopName.trim() == shop.name.trim()))
         && isValidOrderItemForShop(shopId, items[0])
         && (itemCount < 2 || isValidOrderItemForShop(shopId, items[1]))
         && existsAfter(/databases/$(database)/documents/payments/$(orderId));

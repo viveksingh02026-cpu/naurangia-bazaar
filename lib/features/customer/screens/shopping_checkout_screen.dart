@@ -5,6 +5,7 @@ import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/providers/checkout_preferences_provider.dart';
 import 'package:naurangia_bazaar/core/providers/shopping_list_provider.dart';
 import 'package:naurangia_bazaar/core/repositories/repositories.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
@@ -29,6 +30,13 @@ class _ShoppingCheckoutScreenState
   PaymentMethod _paymentMethod = PaymentMethod.cod;
   bool _submitting = false;
   bool _prefilledPhone = false;
+  bool _autoFilledFromSaved = false;
+  bool _userEditedLandmark = false;
+  bool _userEditedMobile = false;
+  bool _userEditedArea = false;
+  bool _userEditedSlot = false;
+  bool _userEditedPayment = false;
+  String? _loadedPrefsForUid;
 
   @override
   void initState() {
@@ -44,6 +52,67 @@ class _ShoppingCheckoutScreenState
     }
     final slots = ref.read(appDeliveryConfigProvider).effectiveDeliverySlots;
     _selectedSlot = slots.first;
+    _loadSavedPrefs(profile?.uid);
+  }
+
+  Future<void> _loadSavedPrefs(String? uid) async {
+    final key = (uid ?? '').trim().isNotEmpty ? uid!.trim() : 'guest';
+    if (_loadedPrefsForUid == key) return;
+    _loadedPrefsForUid = key;
+    final saved = await CheckoutPreferencesStorage.load(uid);
+    if (!mounted || saved == null) return;
+    final slots = ref.read(appDeliveryConfigProvider).effectiveDeliverySlots;
+    var appliedAny = false;
+    setState(() {
+      if (!_userEditedArea && saved.areaId.isNotEmpty) {
+        _selectedAreaId = saved.areaId;
+        appliedAny = true;
+      }
+      if (!_userEditedLandmark && saved.landmark.isNotEmpty) {
+        _landmarkCtrl.text = saved.landmark;
+        appliedAny = true;
+      }
+      if (!_userEditedMobile && saved.mobileNumber.isNotEmpty) {
+        _mobileCtrl.text = saved.mobileNumber;
+        _prefilledPhone = true;
+        appliedAny = true;
+      }
+      if (!_userEditedSlot &&
+          saved.deliverySlot.isNotEmpty &&
+          slots.contains(saved.deliverySlot)) {
+        _selectedSlot = saved.deliverySlot;
+        appliedAny = true;
+      }
+      if (!_userEditedPayment) {
+        _paymentMethod = saved.paymentMethod;
+        appliedAny = true;
+      }
+      if (appliedAny) {
+        _autoFilledFromSaved = true;
+      }
+    });
+  }
+
+  Future<void> _persistCheckoutPrefs({
+    required String? uid,
+    required String areaId,
+    required String areaName,
+    required String landmark,
+    required String mobile,
+    required String slot,
+    required PaymentMethod paymentMethod,
+  }) async {
+    await CheckoutPreferencesStorage.save(
+      uid,
+      SavedCheckoutPreferences(
+        areaId: areaId,
+        areaName: areaName,
+        landmark: landmark,
+        mobileNumber: mobile,
+        deliverySlot: slot,
+        paymentMethod: paymentMethod,
+      ),
+    );
   }
 
   @override
@@ -118,6 +187,17 @@ class _ShoppingCheckoutScreenState
             estimatedDeliveryMinutes: selectedArea?.deliveryMinutes ?? 45,
           );
 
+      // Save customer checkout & payment details for 1-tap repeat orders.
+      await _persistCheckoutPrefs(
+        uid: profile.uid,
+        areaId: effectiveAreaId,
+        areaName: areaName,
+        landmark: landmark,
+        mobile: normalizedPhone,
+        slot: slot,
+        paymentMethod: _paymentMethod,
+      );
+
       ref.read(shoppingListProvider.notifier).clear();
       if (!mounted) return;
       context.go(
@@ -172,6 +252,9 @@ class _ShoppingCheckoutScreenState
         _mobileCtrl.text.trim().isEmpty) {
       _mobileCtrl.text = profile.phone.trim();
       _prefilledPhone = true;
+    }
+    if (profile != null && _loadedPrefsForUid != profile.uid.trim()) {
+      Future<void>.microtask(() => _loadSavedPrefs(profile.uid));
     }
 
     final slots = config.effectiveDeliverySlots;
@@ -250,6 +333,42 @@ class _ShoppingCheckoutScreenState
                         ),
                       ),
 
+                    if (_autoFilledFromSaved)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Pichli baar ka pata aur payment details auto-fill ho gayi hain (tap karke badal sakte hain)',
+                                style: TextStyle(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
                     // 1. Area / Village Dropdown
                     _SectionCard(
                       title: '1. Area / Village',
@@ -278,7 +397,10 @@ class _ShoppingCheckoutScreenState
                                   .toList(),
                               onChanged: (v) {
                                 if (v != null) {
-                                  setState(() => _selectedAreaId = v);
+                                  setState(() {
+                                    _userEditedArea = true;
+                                    _selectedAreaId = v;
+                                  });
                                 }
                               },
                             ),
@@ -294,6 +416,7 @@ class _ShoppingCheckoutScreenState
                             controller: _landmarkCtrl,
                             maxLines: 2,
                             textInputAction: TextInputAction.next,
+                            onChanged: (_) => _userEditedLandmark = true,
                             decoration: const InputDecoration(
                               labelText: 'Landmark / Mohalla / Pata *',
                               hintText: 'e.g. Kali Mandir ke paas, Ward 4',
@@ -305,6 +428,7 @@ class _ShoppingCheckoutScreenState
                             controller: _mobileCtrl,
                             keyboardType: TextInputType.phone,
                             maxLength: 13,
+                            onChanged: (_) => _userEditedMobile = true,
                             decoration: const InputDecoration(
                               labelText: 'Mobile Number *',
                               hintText: '10-digit mobile number',
@@ -345,8 +469,10 @@ class _ShoppingCheckoutScreenState
                                     ? AppColors.primaryDark
                                     : AppColors.textPrimary,
                               ),
-                              onSelected: (_) =>
-                                  setState(() => _selectedSlot = slot),
+                              onSelected: (_) => setState(() {
+                                _userEditedSlot = true;
+                                _selectedSlot = slot;
+                              }),
                             ),
                         ],
                       ),
@@ -363,8 +489,10 @@ class _ShoppingCheckoutScreenState
                             subtitle: 'Order milne par cash dein',
                             icon: Icons.payments_outlined,
                             selected: _paymentMethod == PaymentMethod.cod,
-                            onTap: () => setState(
-                                () => _paymentMethod = PaymentMethod.cod),
+                            onTap: () => setState(() {
+                              _userEditedPayment = true;
+                              _paymentMethod = PaymentMethod.cod;
+                            }),
                           ),
                           const SizedBox(height: 8),
                           _PaymentOptionTile(
@@ -373,8 +501,10 @@ class _ShoppingCheckoutScreenState
                                 'Exact bill amount ke saath QR ya GPay / PhonePe / Paytm se pay karein',
                             icon: Icons.qr_code_2_rounded,
                             selected: _paymentMethod == PaymentMethod.upi,
-                            onTap: () => setState(
-                                () => _paymentMethod = PaymentMethod.upi),
+                            onTap: () => setState(() {
+                              _userEditedPayment = true;
+                              _paymentMethod = PaymentMethod.upi;
+                            }),
                           ),
                         ],
                       ),

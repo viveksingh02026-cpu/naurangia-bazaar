@@ -3285,5 +3285,220 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     );
     await assertSucceeds(batch2.commit());
   });
+
+  test('4-item Home Delivery UPI order (₹250 + ₹15 = ₹265) with real HTTPS imageUrls & 67KB adminUpiQrUrl save/readback', async () => {
+    await seedBaseData();
+    const custDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+    const admDb = adminContext().firestore();
+
+    // Seed Home Delivery shop + exact live products (including real HTTPS thumbnail URLs).
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'shops/WK8PvZlS18LLiIRAGVgE'), {
+        shopId: 'WK8PvZlS18LLiIRAGVgE',
+        name: 'Home Delivery',
+        nameHi: 'घर बैठे सामान मंगाए',
+        ownerName: 'Naurangia Bazaar',
+        phone: '9628447343',
+        whatsapp: '7237042303',
+        address: 'Naurangiabazaar',
+        isOpen: true,
+        isApproved: true,
+        isActive: true,
+        sellerUid: null,
+        areaId: 'naurangia',
+        areaName: 'NAURANGIA',
+        verificationStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'products/hd_46b1ed450e69081dab'), {
+        productId: 'hd_46b1ed450e69081dab',
+        shopId: 'WK8PvZlS18LLiIRAGVgE',
+        name: 'Hair Rubber Bands & Clips - Tic-Tac / Clutcher Clip',
+        nameHi: 'रबर बैंड / हेयर क्लिप (Tic-Tac / Clutcher Clip)',
+        brand: 'Local',
+        categoryId: 'cat-grocery',
+        price: 15,
+        mrp: 20,
+        quantity: 1,
+        unit: 'pcs',
+        stockStatus: 'in_stock',
+        imageUrl: 'https://naurangia-bazaar.pages.dev/images/thumb/subcat_hair_accessories.jpg',
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        approvalStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'products/hd_56ebca9a6b666dae7c'), {
+        productId: 'hd_56ebca9a6b666dae7c',
+        shopId: 'WK8PvZlS18LLiIRAGVgE',
+        name: '2-Pin / 3-Pin Plug Top - 6 Amp Standard',
+        nameHi: 'बिजली प्लग (6 Amp Standard)',
+        brand: 'Local',
+        categoryId: 'cat-hardware',
+        price: 25,
+        mrp: 30,
+        quantity: 1,
+        unit: 'pcs',
+        stockStatus: 'in_stock',
+        imageUrl: 'https://naurangia-bazaar.pages.dev/images/thumb/subcat_small_electrical_repair.jpg',
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        approvalStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    // 1. Exact 4-item Home Delivery UPI order (₹250 + ₹15 = ₹265) with real HTTPS imageUrls MUST SUCCEED.
+    const hdUpiOrder = {
+      orderId: 'ord-hd-4item-upi',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      customerPhone: '9628447343',
+      shopId: 'WK8PvZlS18LLiIRAGVgE',
+      shopName: 'Home Delivery',
+      deliveryAreaId: 'naurangia',
+      deliveryAreaName: 'Naurangia',
+      deliveryAddress: 'Kali Mandir ke paas, Ward 4',
+      landmark: 'Kali Mandir ke paas, Ward 4',
+      deliverySlot: 'Morning 11 AM–1 PM',
+      deliveryNote: 'Slot: Morning 11 AM–1 PM',
+      items: [
+        {
+          productId: 'hd_46b1ed450e69081dab',
+          productName: 'Hair Rubber Bands & Clips - Tic-Tac / Clutcher Clip',
+          productNameHi: 'रबर बैंड / हेयर क्लिप (Tic-Tac / Clutcher Clip)',
+          brand: 'Local',
+          unitLabel: '1 pcs',
+          quantity: 1,
+          unitPrice: 15,
+          mrp: 20,
+          lineTotal: 15,
+          imageUrl: 'https://naurangia-bazaar.pages.dev/images/thumb/subcat_hair_accessories.jpg',
+        },
+        {
+          productId: 'hd_56ebca9a6b666dae7c',
+          productName: '2-Pin / 3-Pin Plug Top - 6 Amp Standard',
+          productNameHi: 'बिजली प्लग (6 Amp Standard)',
+          brand: 'Local',
+          unitLabel: '1 pcs',
+          quantity: 1,
+          unitPrice: 25,
+          mrp: 30,
+          lineTotal: 25,
+          imageUrl: 'https://naurangia-bazaar.pages.dev/images/thumb/subcat_small_electrical_repair.jpg',
+        },
+        {
+          productId: 'hd_extra_3',
+          productName: 'Detergent Bar',
+          productNameHi: '',
+          brand: 'Local',
+          unitLabel: '1 pcs',
+          quantity: 1,
+          unitPrice: 100,
+          mrp: 110,
+          lineTotal: 100,
+          imageUrl: 'https://naurangia-bazaar.pages.dev/images/thumb/subcat_detergent.jpg',
+        },
+        {
+          productId: 'hd_extra_4',
+          productName: 'Cooking Oil',
+          productNameHi: '',
+          brand: 'Local',
+          unitLabel: '1 litre',
+          quantity: 1,
+          unitPrice: 110,
+          mrp: 120,
+          lineTotal: 110,
+          imageUrl: 'https://naurangia-bazaar.pages.dev/images/thumb/subcat_oil.jpg',
+        },
+      ],
+      subtotalAmount: 250,
+      totalSavings: 30,
+      deliveryFee: 15,
+      totalAmount: 265,
+      status: 'pending',
+      paymentMethod: 'upi',
+      paymentStatus: 'pending',
+      upiTransactionRef: '',
+      estimatedDeliveryMinutes: 45,
+      deliveryBoyId: null,
+      statusHistory: [{
+        status: 'pending',
+        note: 'Order placed via Shopping List (Morning 11 AM–1 PM)',
+        updatedByUid: 'active-cust-uid',
+        at: '2027-01-02T10:30:00.000Z',
+      }],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    const hdBatch = writeBatch(custDb);
+    hdBatch.set(doc(custDb, 'orders/ord-hd-4item-upi'), hdUpiOrder);
+    hdBatch.set(
+      doc(custDb, 'payments/ord-hd-4item-upi'),
+      buildPaymentPayload({
+        orderId: 'ord-hd-4item-upi',
+        customerUid: 'active-cust-uid',
+        shopId: 'WK8PvZlS18LLiIRAGVgE',
+        amount: 265,
+        method: 'upi',
+        status: 'pending',
+      }),
+    );
+    await assertSucceeds(hdBatch.commit());
+
+    // 2. Super Admin saves adminUpiId + adminUpiName + ~67KB JPEG base64 QR to BOTH
+    //    settings/public and settings/ui_controls; Customer can read both back.
+    const qrBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(66900);
+    await assertSucceeds(
+      setDoc(
+        doc(admDb, 'settings/public'),
+        {
+          marketName: 'NAURANGIA BAZAAR',
+          tagline: 'Your Local Market, Now Digital.',
+          supportPhone: '9628447343',
+          supportWhatsapp: '9628447343',
+          maintenanceMode: false,
+          minOrderAmount: 250,
+          deliveryFee: 15,
+          adminUpiId: '9628447343-1@mbkns',
+          adminUpiName: 'Naurangia Bazaar',
+          adminUpiQrUrl: qrBase64,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      ),
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(admDb, 'settings/ui_controls'),
+        {
+          configVersion: 12,
+          updatedByUid: 'admin-uid',
+          global: {
+            minOrderAmount: 250,
+            deliveryFee: 15,
+            adminUpiId: '9628447343-1@mbkns',
+            adminUpiName: 'Naurangia Bazaar',
+            adminUpiQrUrl: qrBase64,
+          },
+          customer: {},
+          seller: {},
+          overrides: {},
+          updatedAt: serverTimestamp(),
+        },
+      ),
+    );
+    const pubSnap = await assertSucceeds(getDoc(doc(custDb, 'settings/public')));
+    expect(pubSnap.data().adminUpiId).toBe('9628447343-1@mbkns');
+    expect(pubSnap.data().adminUpiQrUrl.length).toBe(qrBase64.length);
+    const uiSnap = await assertSucceeds(getDoc(doc(custDb, 'settings/ui_controls')));
+    expect(uiSnap.data().global.adminUpiId).toBe('9628447343-1@mbkns');
+  });
 });
 

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
+import 'package:naurangia_bazaar/core/config/app_variant.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/repositories/ai_listing_repository.dart';
 import 'package:naurangia_bazaar/core/repositories/cdn_catalog_repository.dart';
@@ -241,7 +242,10 @@ final userTicketsProvider = StreamProvider<List<SupportTicket>>((ref) {
 });
 
 final publicSettingsProvider = StreamProvider<AppSettings>((ref) {
-  if (ref.watch(useCdnCatalogProvider)) {
+  final user = ref.watch(currentUserProfileProvider).value;
+  final isAdminApp = ref.watch(appVariantProvider) == AppVariant.admin;
+  final allowLive = isAdminApp || (user != null && user.isAdmin);
+  if (ref.watch(useCdnCatalogProvider) && !allowLive) {
     return Stream<AppSettings>.value(const AppSettings());
   }
   return ref.watch(settingsRepositoryProvider).watchPublicSettings();

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -257,4 +259,52 @@ final appUpiConfigProvider = Provider<AppUpiConfig>((ref) {
     upiName: upiName,
     upiQrUrl: upiQrUrl,
   );
+});
+
+/// Fetches live Admin UPI config directly from Firestore (`settings/public` with
+/// `settings/ui_controls` fallback) ONLY when the customer opens the UPI payment
+/// screen or taps Refresh UPI. Falls back cleanly to `appUpiConfigProvider` so
+/// offline/test environments never break.
+final liveUpiConfigProvider = FutureProvider.autoDispose<AppUpiConfig>((ref) async {
+  final cached = ref.watch(appUpiConfigProvider);
+  if (Firebase.apps.isEmpty) {
+    return cached;
+  }
+  try {
+    final snap =
+        await AppConfig.getFirestore().collection('settings').doc('public').get();
+    if (snap.exists) {
+      final s = AppSettings.fromDocument(snap);
+      if (s.adminUpiId.trim().isNotEmpty || s.adminUpiQrUrl.trim().isNotEmpty) {
+        return AppUpiConfig(
+          upiId: s.adminUpiId.trim(),
+          upiName: s.adminUpiName.trim().isNotEmpty
+              ? s.adminUpiName.trim()
+              : 'Naurangia Bazaar',
+          upiQrUrl: s.adminUpiQrUrl.trim(),
+        );
+      }
+    }
+  } catch (_) {
+    // Fall back to ui_controls below.
+  }
+  try {
+    final controls = await ref.read(uiControlsRepositoryProvider).fetchUiControls(
+          forceRefresh: true,
+          preferLiveFirestore: true,
+        );
+    final g = controls.global;
+    if (g.adminUpiId.trim().isNotEmpty || g.adminUpiQrUrl.trim().isNotEmpty) {
+      return AppUpiConfig(
+        upiId: g.adminUpiId.trim(),
+        upiName: g.adminUpiName.trim().isNotEmpty
+            ? g.adminUpiName.trim()
+            : 'Naurangia Bazaar',
+        upiQrUrl: g.adminUpiQrUrl.trim(),
+      );
+    }
+  } catch (_) {
+    // Return cached fallback below.
+  }
+  return cached;
 });

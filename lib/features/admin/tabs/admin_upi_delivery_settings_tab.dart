@@ -29,8 +29,10 @@ class _AdminUpiDeliverySettingsTabState
   final _etaCtrl = TextEditingController();
   final _announcementCtrl = TextEditingController();
   bool _deliveryEnabled = true;
-  bool _hydrated = false;
+  String? _hydratedSignature;
   bool _saving = false;
+  bool _reloading = false;
+  String? _saveError;
 
   @override
   void dispose() {
@@ -44,9 +46,13 @@ class _AdminUpiDeliverySettingsTabState
     super.dispose();
   }
 
-  void _hydrateOnce(AppSettings s) {
-    if (_hydrated) return;
-    _hydrated = true;
+  String _signatureFor(AppSettings s) =>
+      '${s.adminUpiId}|${s.adminUpiName}|${s.adminUpiQrUrl.length}|${s.minOrderAmount}|${s.deliveryFee}|${s.defaultDeliveryMinutes}|${s.announcementText}|${s.deliveryEnabled}';
+
+  void _syncFromSettings(AppSettings s, {bool force = false}) {
+    final sig = _signatureFor(s);
+    if (!force && _hydratedSignature == sig) return;
+    _hydratedSignature = sig;
     _upiIdCtrl.text = s.adminUpiId;
     _upiNameCtrl.text =
         s.adminUpiName.trim().isNotEmpty ? s.adminUpiName : 'Naurangia Bazaar';
@@ -60,6 +66,28 @@ class _AdminUpiDeliverySettingsTabState
     _etaCtrl.text = s.defaultDeliveryMinutes.toString();
     _announcementCtrl.text = s.announcementText;
     _deliveryEnabled = s.deliveryEnabled;
+  }
+
+  Future<void> _reloadLive() async {
+    setState(() {
+      _reloading = true;
+      _saveError = null;
+      _hydratedSignature = null;
+    });
+    ref.invalidate(publicSettingsProvider);
+    ref.invalidate(uiControlsProvider);
+    try {
+      final fresh = await ref.read(publicSettingsProvider.future);
+      if (mounted) {
+        _syncFromSettings(fresh, force: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saveError = 'Reload failed: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _reloading = false);
+    }
   }
 
   Future<void> _save(AppUser actor, AppSettings current) async {
@@ -77,7 +105,18 @@ class _AdminUpiDeliverySettingsTabState
     final eta = (int.tryParse(_etaCtrl.text.trim()) ?? 45).clamp(15, 240);
     final announcement = _announcementCtrl.text.trim();
 
-    setState(() => _saving = true);
+    if (upiQr.isNotEmpty && upiQr.startsWith('data:image/') && upiQr.length > 100000) {
+      setState(() {
+        _saveError =
+            'QR image size too large (${(upiQr.length / 1024).toStringAsFixed(0)} KB). Please pick a smaller image (under 95 KB).';
+      });
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
     try {
       final updated = current.copyWith(
         adminUpiId: upiId,
@@ -90,51 +129,56 @@ class _AdminUpiDeliverySettingsTabState
         announcementText: announcement,
       );
 
+      // 1. Save to primary settings/public doc (throws on failure — never silent).
       await ref.read(settingsRepositoryProvider).updateSettings(
             adminUid: actor.uid,
             settings: updated,
           );
 
-      // Mirror cleanly into settings/ui_controls so customer CDN mode stays in sync too.
-      try {
-        final uiRepo = ref.read(uiControlsRepositoryProvider);
-        final prevControls = await uiRepo.fetchUiControls(
-          forceRefresh: true,
-          preferLiveFirestore: true,
-        );
-        final nextControls = prevControls.copyWith(
-          global: prevControls.global.copyWith(
-            minOrderAmount: updated.minOrderAmount,
-            deliveryFee: updated.deliveryFee,
-            adminUpiId: updated.adminUpiId,
-            adminUpiName: updated.adminUpiName,
-            adminUpiQrUrl: updated.adminUpiQrUrl,
-          ),
-        );
-        await uiRepo.saveUiControls(
-          actor: actor,
-          nextConfig: nextControls,
-          previousConfig: prevControls,
-          changedKeys: const <String>[
-            'adminUpiId',
-            'adminUpiName',
-            'adminUpiQrUrl',
-            'minOrderAmount',
-            'deliveryFee',
-          ],
-        );
-      } catch (_) {
-        // Non-fatal: primary settings/public save already succeeded.
-      }
+      // 2. Mirror into settings/ui_controls so customer CDN mode stays synced.
+      //    Do NOT swallow errors — surface exact failure so Admin knows!
+      final uiRepo = ref.read(uiControlsRepositoryProvider);
+      final prevControls = await uiRepo.fetchUiControls(
+        forceRefresh: true,
+        preferLiveFirestore: true,
+      );
+      final nextControls = prevControls.copyWith(
+        global: prevControls.global.copyWith(
+          minOrderAmount: updated.minOrderAmount,
+          deliveryFee: updated.deliveryFee,
+          adminUpiId: updated.adminUpiId,
+          adminUpiName: updated.adminUpiName,
+          adminUpiQrUrl: updated.adminUpiQrUrl,
+        ),
+      );
+      await uiRepo.saveUiControls(
+        actor: actor,
+        nextConfig: nextControls,
+        previousConfig: prevControls,
+        changedKeys: const <String>[
+          'adminUpiId',
+          'adminUpiName',
+          'adminUpiQrUrl',
+          'minOrderAmount',
+          'deliveryFee',
+        ],
+      );
+
+      // 3. Refresh providers immediately and sync controllers to persisted state.
+      _syncFromSettings(updated, force: true);
+      ref.invalidate(publicSettingsProvider);
+      ref.invalidate(uiControlsProvider);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('UPI & Delivery Settings saved successfully.'),
+          backgroundColor: AppColors.inStock,
+          content: Text('UPI & Delivery Settings saved and synced live.'),
         ),
       );
     } catch (e) {
       if (!mounted) return;
+      setState(() => _saveError = 'Save failed: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.redDark,
@@ -167,7 +211,9 @@ class _AdminUpiDeliverySettingsTabState
         onRetry: () => ref.invalidate(publicSettingsProvider),
       ),
       data: (settings) {
-        _hydrateOnce(settings);
+        if (!_saving) {
+          _syncFromSettings(settings);
+        }
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Center(
@@ -178,20 +224,41 @@ class _AdminUpiDeliverySettingsTabState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_saveError != null) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.redSoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.red.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          _saveError!,
+                          style: const TextStyle(
+                            color: AppColors.redDark,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                    ],
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.qr_code_2_rounded,
                                   color: AppColors.primary,
                                 ),
-                                SizedBox(width: 8),
-                                Expanded(
+                                const SizedBox(width: 8),
+                                const Expanded(
                                   child: Text(
                                     'UPI Payment Settings',
                                     style: TextStyle(
@@ -199,6 +266,21 @@ class _AdminUpiDeliverySettingsTabState
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Reload Live Settings',
+                                  onPressed: _reloading || _saving
+                                      ? null
+                                      : _reloadLive,
+                                  icon: _reloading
+                                      ? const SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.refresh_rounded),
                                 ),
                               ],
                             ),
