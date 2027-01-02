@@ -185,8 +185,9 @@ void main() {
     expect(find.text('Apna Bazaar, Ab Apne Mobile Par.'), findsOneWidget);
     expect(find.text('Trending Products'), findsOneWidget);
     expect(find.text('UPGRADE YOUR SHOP'), findsNothing);
-    expect(find.byTooltip('Refresh'), findsOneWidget);
-    // Directory mode (ENABLE_ORDERS=false): Cart, Add +, My Orders, Checkout must be hidden.
+    expect(find.byTooltip('Shopping List'), findsOneWidget);
+    expect(find.byTooltip('Refresh'), findsNothing);
+    // Directory mode (ENABLE_ORDERS=false): legacy Cart, Add +, My Orders, Checkout stay hidden.
     expect(find.byTooltip('Cart'), findsNothing);
     expect(find.text('Add +'), findsNothing);
     expect(find.text('My Orders'), findsNothing);

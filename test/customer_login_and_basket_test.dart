@@ -6,10 +6,15 @@ import 'package:naurangia_bazaar/app.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
 import 'package:naurangia_bazaar/features/auth/login_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_repositories.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   test('UserRole.customer & BasketItem serialize and parse cleanly', () {
     expect(UserRole.tryParse('customer'), UserRole.customer);
     expect(UserRole.customer.value, 'customer');
@@ -160,27 +165,23 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Add +'),
+      find.text('+ Add'),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text('Add +').first);
+    await tester.ensureVisible(find.text('+ Add').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add +').first);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('Sign in or create a free customer account to add items, place orders, and track delivery.'),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('+ Add').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Cart'));
+    // Floating mini-bar appears locally even while signed out.
+    expect(find.text('List Dekhein →'), findsOneWidget);
+    expect(find.text('1 Item • ₹155'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Shopping List'));
     await tester.pumpAndSettle();
-    expect(find.text('Sign in to use Cart & Orders'), findsOneWidget);
-    expect(find.text('Sign In / Create Account'), findsOneWidget);
+    expect(find.text('Order ke liye ₹95 ka saman aur jodein'), findsOneWidget);
+    expect(find.text('Min. Order ₹250 zaroori hai'), findsOneWidget);
   });
 
   testWidgets(
@@ -267,32 +268,28 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Add item from Home grid.
+    // Add item from Home grid into persistent Shopping List.
     await tester.scrollUntilVisible(
-      find.text('Add +'),
+      find.text('+ Add'),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text('Add +').first);
+    await tester.ensureVisible(find.text('+ Add').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add +').first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Added to your Cart'), findsOneWidget);
-    ScaffoldMessenger.of(
-      tester.element(find.text('Added to your Cart')),
-    ).hideCurrentSnackBar();
+    await tester.tap(find.text('+ Add').first);
     await tester.pumpAndSettle();
 
-    // Navigate to Cart tab.
-    await tester.tap(find.byTooltip('Cart'));
+    expect(find.text('1 Item • ₹155'), findsOneWidget);
+
+    // Open Shopping List via top bar badge icon.
+    await tester.tap(find.byTooltip('Shopping List'));
     await tester.pumpAndSettle();
 
     expect(find.text('Fortune Mustard Oil'), findsOneWidget);
-    expect(find.text('Order Subtotal'), findsOneWidget);
-    expect(find.text('₹155'), findsWidgets);
+    expect(find.text('Order ke liye ₹95 ka saman aur jodein'), findsOneWidget);
+    expect(find.text('Min. Order ₹250 zaroori hai'), findsOneWidget);
 
-    // Increment qty (+), verify ₹310.
+    // Increment qty (+), verify ₹310 subtotal + ₹15 fee = ₹325 grand total.
     final plusBtn = find
         .descendant(
           of: find.byType(Card),
@@ -302,59 +299,25 @@ void main() {
     await tester.ensureVisible(plusBtn);
     await tester.tap(plusBtn);
     await tester.pumpAndSettle();
-    expect(find.text('₹310'), findsWidgets);
+    expect(find.text('Badhai ho! Aapka order ready hai'), findsOneWidget);
+    expect(find.text('Order Now • ₹325'), findsOneWidget);
 
-    // Add note to Cart item.
-    await tester.ensureVisible(find.text('Add Note'));
-    await tester.tap(find.text('Add Note'));
+    // Navigate to 1-Page Checkout screen.
+    await tester.tap(find.text('Order Now • ₹325'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      ),
-      '2 sealed tins',
-    );
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 sealed tins'), findsWidgets);
-
-    // Mark checklist item.
-    await tester.ensureVisible(find.byType(Checkbox).first);
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Marked: 1/1'), findsOneWidget);
-
-    // Place Order via Checkout Sheet with Seller UPI QR / Reference.
-    final placeOrderTrigger = find.text('Place Order (1)');
-    await Scrollable.ensureVisible(
-      tester.element(placeOrderTrigger),
-      alignment: 0.4,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(placeOrderTrigger);
-    await tester.pumpAndSettle();
-    expect(find.text('Checkout & Place Order'), findsOneWidget);
+    expect(find.text('Checkout'), findsOneWidget);
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Full Delivery Address / Landmark *'),
+      find.widgetWithText(TextField, 'Landmark / Mohalla / Pata *'),
       'Near Old Hospital Road, Naurangia',
     );
-    await tester.tap(find.text('UPI QR / Ref'));
+    final upiTile = find.text('UPI on Delivery');
+    await Scrollable.ensureVisible(tester.element(upiTile), alignment: 0.4);
     await tester.pumpAndSettle();
-    expect(find.textContaining('vermakirana@okaxis'), findsOneWidget);
+    await tester.tap(upiTile);
+    await tester.pumpAndSettle();
 
-    final utrField = find.widgetWithText(
-      TextField,
-      'UPI Transaction / UTR Reference (Optional)',
-    );
-    await Scrollable.ensureVisible(
-      tester.element(utrField),
-      alignment: 0.3,
-    );
-    await tester.pumpAndSettle();
-    await tester.enterText(utrField, 'UTR9988776655');
-    final submitOrderBtn = find.widgetWithText(FilledButton, 'Place Order');
+    final submitOrderBtn = find.text('Confirm Order • ₹325');
     await Scrollable.ensureVisible(
       tester.element(submitOrderBtn),
       alignment: 0.5,
@@ -363,15 +326,16 @@ void main() {
     await tester.tap(submitOrderBtn);
     await tester.pumpAndSettle();
 
+    // Order Confirmation screen displays ID & Support buttons.
+    expect(find.text('Order Confirmed'), findsOneWidget);
+    expect(find.text('WhatsApp Support'), findsOneWidget);
+
     final createdOrders = await fakeOrders.watchAllOrders().first;
     expect(createdOrders, hasLength(1));
-    expect(createdOrders.first.totalAmount, 310);
+    expect(createdOrders.first.status, OrderStatus.pending);
+    expect(createdOrders.first.deliveryFee, 15);
+    expect(createdOrders.first.totalAmount, 325);
     expect(createdOrders.first.paymentMethod, PaymentMethod.upi);
-    expect(createdOrders.first.paymentStatus, PaymentStatus.submitted);
-    expect(createdOrders.first.upiTransactionRef, 'UTR9988776655');
-
-    // Cart should be cleared after successful order placement.
-    final remainingCart = await fakeBasket.watchBasket('cust-1').first;
-    expect(remainingCart, isEmpty);
+    expect(createdOrders.first.landmark, 'Near Old Hospital Road, Naurangia');
   });
 }

@@ -463,9 +463,16 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
 
-    // 5. Refresh button invalidates CDN freshness & re-fetches from CDN.
+    // 5. Pull-to-refresh invalidates CDN freshness & re-fetches from CDN.
     final prevRequestCount = requestedPaths.length;
-    await tester.tap(find.byTooltip('Refresh'));
+    await tester.fling(
+      find.descendant(
+        of: find.byType(CustomerHomeScreen),
+        matching: find.byType(ListView),
+      ).first,
+      const Offset(0, 320),
+      1000,
+    );
     await tester.pumpAndSettle();
     expect(requestedPaths.length, greaterThan(prevRequestCount));
 
