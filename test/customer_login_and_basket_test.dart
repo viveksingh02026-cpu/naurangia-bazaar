@@ -328,6 +328,11 @@ void main() {
 
     // Order Confirmation screen displays UPI Payment step & Support buttons.
     expect(find.text('Complete UPI Payment'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('WhatsApp Support'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('WhatsApp Support'), findsOneWidget);
 
     final createdOrders = await fakeOrders.watchAllOrders().first;

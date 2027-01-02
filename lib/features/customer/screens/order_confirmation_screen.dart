@@ -77,7 +77,9 @@ class _OrderConfirmationScreenState
       });
       return;
     }
-    final customerUid = ref.read(currentUserProfileProvider).value?.uid ?? '';
+    final customerUid = ref.read(currentUserProfileProvider).value?.uid ??
+        (await ref.read(currentUserProfileProvider.future))?.uid ??
+        '';
     if (customerUid.isEmpty) {
       setState(() {
         _utrError = 'Payment verify karne ke liye login zaroori hai.';
@@ -124,6 +126,7 @@ class _OrderConfirmationScreenState
   @override
   Widget build(BuildContext context) {
     final args = widget.args;
+    ref.watch(currentUserProfileProvider);
     final settings = ref.watch(publicSettingsProvider).value;
     final upiConfig = ref.watch(appUpiConfigProvider);
 
