@@ -125,7 +125,7 @@ void main() {
 
   test('FakeOrderRepository acceptDeliveryOrder prevents double-accept race', () async {
     final order = _sampleOrder('ord-race');
-    final repo = FakeOrderRepository([order]);
+    final repo = FakeOrderRepository(initialOrders: [order]);
     final boy1 = _deliveryBoy('db-1');
     final boy2 = _deliveryBoy('db-2');
 
@@ -150,7 +150,7 @@ void main() {
   testWidgets('DeliveryDashboardScreen shows Available Orders and transitions to My Deliveries', (tester) async {
     final boy = _deliveryBoy('db-1');
     final ord1 = _sampleOrder('ord-101');
-    final repo = FakeOrderRepository([ord1]);
+    final repo = FakeOrderRepository(initialOrders: [ord1]);
 
     await tester.pumpWidget(
       ProviderScope(

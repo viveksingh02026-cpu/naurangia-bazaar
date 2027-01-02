@@ -1488,13 +1488,13 @@ class FakeOrderRepository implements OrderRepository {
         (o.status == OrderStatus.pending || o.status == OrderStatus.confirmed);
 
     yield _orders.where(matches).toList();
-    yield* _ctrl.stream.map((l) => l.where(matches).toList());
+    yield* _orderCtrl.stream.map((l) => l.where(matches).toList());
   }
 
   @override
   Stream<List<BazaarOrder>> watchMyDeliveries(String deliveryBoyId) async* {
     yield _orders.where((o) => o.deliveryBoyId == deliveryBoyId).toList();
-    yield* _ctrl.stream.map(
+    yield* _orderCtrl.stream.map(
       (l) => l.where((o) => o.deliveryBoyId == deliveryBoyId).toList(),
     );
   }
