@@ -379,6 +379,7 @@ class _ShoppingCheckoutScreenState
                     _SectionCard(
                       title: '5. Bill Summary',
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _BillRow(
                             label: 'Items Subtotal (${items.length})',
@@ -395,6 +396,36 @@ class _ShoppingCheckoutScreenState
                             value: AppFormatters.formatPrice(grandTotal),
                             bold: true,
                           ),
+                          if (items.map((i) => i.shopId).toSet().length > 1) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.storefront_rounded,
+                                    size: 16,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '${items.map((i) => i.shopId).toSet().length} alag shops ke items hain — har shop ka separate order banega (delivery fee sirf 1 baar ${AppFormatters.formatPrice(config.deliveryFee)}).',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppColors.primaryDark,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

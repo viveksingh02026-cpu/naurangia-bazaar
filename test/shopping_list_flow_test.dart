@@ -10,6 +10,8 @@ import 'package:naurangia_bazaar/features/customer/screens/shopping_list_screen.
 import 'package:naurangia_bazaar/features/customer/widgets/shopping_list_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/fake_repositories.dart';
+
 Shop _makeShop(String id, String name) => Shop(
       shopId: id,
       name: name,
@@ -208,5 +210,53 @@ void main() {
 
     expect(find.textContaining('Grocery (1)'), findsOneWidget);
     expect(find.textContaining('EmptyCat'), findsNothing);
+  });
+
+  test('placeShoppingListOrder splits mixed-shop items into per-shop orders charging deliveryFee once', () async {
+    final hd = _makeShop(AppDeliveryConfig.homeDeliveryShopId, 'Home Delivery');
+    final mobile = _makeShop('GfDlmtcsS27JOd3C2ZWd', 'Vijay mobile shop');
+    final phone = _makeProduct('hI0tr1tVOsXgBTCwEsnC', mobile.shopId, 'Xiaomi Redmi Note 14 5G', 14990);
+    final item1 = _makeProduct('i1', hd.shopId, 'Salt Packet', 12);
+    final item2 = _makeProduct('i2', hd.shopId, 'Matchbox', 10);
+
+    final repo = FakeOrderRepository();
+    const customer = AppUser(
+      uid: 'cust-1',
+      email: 'test@example.com',
+      displayName: 'Test User',
+      role: UserRole.customer,
+      isActive: true,
+      areaId: 'naurangia',
+      phone: '9628447343',
+    );
+
+    await repo.placeShoppingListOrder(
+      customer: customer,
+      items: [
+        ShoppingListItem.fromProduct(phone, mobile),
+        ShoppingListItem.fromProduct(item1, hd),
+        ShoppingListItem.fromProduct(item2, hd),
+      ],
+      liveProductsById: {item1.productId: item1, item2.productId: item2},
+      liveShopsById: {hd.shopId: hd},
+      deliveryAreaId: 'naurangia',
+      deliveryAreaName: 'Naurangia',
+      landmark: 'Main Road',
+      deliverySlot: 'Morning 11 AM–1 PM',
+      contactPhone: '9628447343',
+      deliveryFee: 15,
+      paymentMethod: PaymentMethod.cod,
+    );
+
+    final orders = await repo.watchAllOrders().first;
+    expect(orders, hasLength(2));
+    final totalAcrossOrders = orders.fold<double>(0, (s, o) => s + o.totalAmount);
+    final feesAcrossOrders = orders.fold<double>(0, (s, o) => s + o.deliveryFee);
+    expect(totalAcrossOrders, 15027);
+    expect(feesAcrossOrders, 15);
+    for (final order in orders) {
+      expect(order.status, OrderStatus.pending);
+      expect(order.deliverySlot, 'Morning 11 AM–1 PM');
+    }
   });
 }

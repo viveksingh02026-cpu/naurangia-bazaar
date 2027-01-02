@@ -1668,6 +1668,92 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     );
     await assertFails(fiftyOneBatch.commit());
 
+    // Shopping List pending order with deliveryFee=15, landmark & deliverySlot MUST SUCCEED.
+    const pendingShoppingOrder = buildOrderPayload({
+      orderId: 'ord-sl-pending-ok',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 335,
+    });
+    pendingShoppingOrder.status = 'pending';
+    pendingShoppingOrder.deliveryFee = 15;
+    pendingShoppingOrder.totalAmount = 350;
+    pendingShoppingOrder.landmark = 'Kali Mandir ke paas';
+    pendingShoppingOrder.deliverySlot = 'Morning 11 AM–1 PM';
+    pendingShoppingOrder.deliveryNote = 'Slot: Morning 11 AM–1 PM';
+    pendingShoppingOrder.items.push({ ...sugarItem });
+    pendingShoppingOrder.statusHistory = [{
+      status: 'pending',
+      note: 'Order placed via Shopping List (Morning 11 AM–1 PM)',
+      updatedByUid: 'active-cust-uid',
+      at: new Date().toISOString(),
+    }];
+    const pendingSlBatch = writeBatch(custDb);
+    pendingSlBatch.set(doc(custDb, 'orders/ord-sl-pending-ok'), pendingShoppingOrder);
+    pendingSlBatch.set(
+      doc(custDb, 'payments/ord-sl-pending-ok'),
+      buildPaymentPayload({ orderId: 'ord-sl-pending-ok', customerUid: 'active-cust-uid', amount: 350 }),
+    );
+    await assertSucceeds(pendingSlBatch.commit());
+
+    // Mixed-shop items inside a single order document MUST FAIL (client splits by shopId).
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/prodB_phone'), {
+        productId: 'prodB_phone',
+        shopId: 'shopB',
+        name: 'Budget Phone',
+        brand: 'Xiaomi',
+        categoryId: 'cat-electronics',
+        price: 14990,
+        quantity: 1,
+        unit: 'pcs',
+        stockStatus: 'in_stock',
+        imageUrl: '',
+        isActive: true,
+        isModeratedBlocked: false,
+        shopPublic: true,
+        approvalStatus: 'approved',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+    const mixedShopOrder = buildOrderPayload({
+      orderId: 'ord-mixed-shop-bad',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 15280,
+    });
+    mixedShopOrder.status = 'pending';
+    mixedShopOrder.deliveryFee = 15;
+    mixedShopOrder.totalAmount = 15295;
+    mixedShopOrder.landmark = 'Main Road';
+    mixedShopOrder.deliverySlot = 'Morning 11 AM–1 PM';
+    mixedShopOrder.statusHistory = [{
+      status: 'pending',
+      note: 'Order placed via Shopping List',
+      updatedByUid: 'active-cust-uid',
+      at: new Date().toISOString(),
+    }];
+    mixedShopOrder.items.push({
+      productId: 'prodB_phone',
+      productName: 'Budget Phone',
+      productNameHi: '',
+      brand: 'Xiaomi',
+      unitLabel: '1 pcs',
+      quantity: 1,
+      unitPrice: 14990,
+      mrp: 19999,
+      lineTotal: 14990,
+      imageUrl: '',
+    });
+    const mixedBatch = writeBatch(custDb);
+    mixedBatch.set(doc(custDb, 'orders/ord-mixed-shop-bad'), mixedShopOrder);
+    mixedBatch.set(
+      doc(custDb, 'payments/ord-mixed-shop-bad'),
+      buildPaymentPayload({ orderId: 'ord-mixed-shop-bad', customerUid: 'active-cust-uid', amount: 15295 }),
+    );
+    await assertFails(mixedBatch.commit());
+
     // Subtotal mismatch on 2-item order (paying only ₹290 for ₹335 basket) MUST FAIL.
     const subtotalTamperOrder = buildOrderPayload({
       orderId: 'ord-sub-tamper',

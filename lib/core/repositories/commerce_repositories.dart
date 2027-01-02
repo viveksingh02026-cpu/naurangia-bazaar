@@ -724,122 +724,164 @@ class FirestoreOrderRepository implements OrderRepository {
     }
 
     try {
-      final batch = _firestore.batch();
-      final now = DateTime.now();
-
-      final primaryShopId = items.first.shopId.trim().isNotEmpty
-          ? items.first.shopId.trim()
-          : AppDeliveryConfig.homeDeliveryShopId;
-      final primaryShop = liveShopsById[primaryShopId];
-      final primaryShopName =
-          primaryShop?.name ?? (items.first.shopName.trim().isNotEmpty ? items.first.shopName.trim() : 'Home Delivery');
-
-      final orderItems = <OrderItem>[];
-      double subtotal = 0;
-      double savings = 0;
-
-      for (final item in items) {
-        final live = liveProductsById[item.productId];
-        final unitPrice = live?.price ?? item.unitPrice;
-        final mrp = live?.effectiveMrp ?? item.effectiveMrp;
-        final orderItem = OrderItem(
-          productId: item.productId,
-          productName: live?.name ?? item.productName,
-          productNameHi: live?.nameHi ?? item.productNameHi,
-          brand: live?.brand ?? item.brand,
-          unitLabel: live?.formattedPack ?? item.unitLabel,
-          quantity: item.quantity,
-          unitPrice: unitPrice,
-          mrp: mrp,
-          imageUrl: (live?.imageUrl.trim().isNotEmpty ?? false)
-              ? live!.imageUrl
-              : item.imageUrl,
-        );
-        orderItems.add(orderItem);
-        subtotal += orderItem.lineTotal;
-        savings += orderItem.lineSavings;
+      String clip(String value, int maxLen) {
+        final t = value.trim();
+        return t.length <= maxLen ? t : t.substring(0, maxLen);
       }
 
-      final safeFee = deliveryFee < 0 ? 0.0 : deliveryFee;
-      final grandTotal = subtotal + safeFee;
-      final orderRef = _orders.doc();
+      final now = DateTime.now();
+      final safeFee = deliveryFee < 0 ? 0.0 : (deliveryFee > 500 ? 500.0 : deliveryFee);
 
-      final order = BazaarOrder(
-        orderId: orderRef.id,
-        customerUid: customer.uid,
-        customerName: customer.displayName.trim().isNotEmpty
-            ? customer.displayName.trim()
-            : 'Customer',
-        customerPhone: contactPhone.trim(),
-        shopId: primaryShopId,
-        shopName: primaryShopName,
-        deliveryAreaId: deliveryAreaId.trim().isNotEmpty
-            ? deliveryAreaId.trim()
-            : 'naurangia',
-        deliveryAreaName: deliveryAreaName.trim().isNotEmpty
-            ? deliveryAreaName.trim()
-            : 'Naurangia',
-        deliveryAddress: landmark.trim(),
-        landmark: landmark.trim(),
-        deliverySlot: deliverySlot.trim(),
-        deliveryNote: 'Slot: ${deliverySlot.trim()}',
-        items: orderItems,
-        subtotalAmount: subtotal,
-        totalSavings: savings,
-        deliveryFee: safeFee,
-        totalAmount: grandTotal,
-        status: OrderStatus.pending,
-        paymentMethod: paymentMethod,
-        paymentStatus: PaymentStatus.pending,
-        upiTransactionRef: '',
-        estimatedDeliveryMinutes: estimatedDeliveryMinutes.clamp(15, 240),
-        statusHistory: [
-          OrderStatusEvent(
-            status: OrderStatus.pending,
-            note: 'Order placed via Shopping List ($deliverySlot)',
-            updatedByUid: customer.uid,
-            at: now,
-          ),
-        ],
-      );
+      // Group items strictly by shopId so every Firestore order doc passes
+      // isValidOrderItemForShop(shopId, items[0..1]) without weakening rules.
+      final groupedByShop = <String, List<ShoppingListItem>>{};
+      for (final item in items) {
+        final sid = item.shopId.trim().isNotEmpty
+            ? item.shopId.trim()
+            : AppDeliveryConfig.homeDeliveryShopId;
+        groupedByShop.putIfAbsent(sid, () => <ShoppingListItem>[]).add(item);
+      }
 
-      batch.set(orderRef, order.toCreateFirestoreMap());
+      final createdOrderIds = <String>[];
+      var shopIndex = 0;
 
-      final payRef = _payments.doc(orderRef.id);
-      batch.set(
-        payRef,
-        PaymentRecord(
-          paymentId: orderRef.id,
+      for (final entry in groupedByShop.entries) {
+        final shopId = entry.key;
+        final shopItems = entry.value;
+        final shop = liveShopsById[shopId];
+        final shopName = shop?.name.trim().isNotEmpty == true
+            ? shop!.name.trim()
+            : (shopItems.first.shopName.trim().isNotEmpty
+                ? shopItems.first.shopName.trim()
+                : 'Home Delivery');
+
+        final orderItems = <OrderItem>[];
+        double subtotal = 0;
+        double savings = 0;
+
+        for (final item in shopItems) {
+          final live = liveProductsById[item.productId];
+          final unitPrice = live?.price ?? item.unitPrice;
+          final rawMrp = live?.effectiveMrp ?? item.effectiveMrp;
+          final mrp = rawMrp < unitPrice ? unitPrice : rawMrp;
+          final orderItem = OrderItem(
+            productId: item.productId,
+            productName: clip(live?.name ?? item.productName, 140),
+            productNameHi: clip(live?.nameHi ?? item.productNameHi, 140),
+            brand: clip(live?.brand ?? item.brand, 80),
+            unitLabel: clip(live?.formattedPack ?? item.unitLabel, 40),
+            quantity: item.quantity.clamp(1, 999),
+            unitPrice: unitPrice,
+            mrp: mrp,
+            imageUrl: (live?.imageUrl.trim().isNotEmpty ?? false)
+                ? live!.imageUrl.trim()
+                : item.imageUrl.trim(),
+          );
+          orderItems.add(orderItem);
+          subtotal += orderItem.lineTotal;
+          savings += orderItem.lineSavings;
+        }
+
+        // Charge the delivery fee once (on the first shop order in this checkout).
+        final orderDeliveryFee = shopIndex == 0 ? safeFee : 0.0;
+        final orderTotal = subtotal + orderDeliveryFee;
+        final safeCustomerName = clip(
+          customer.displayName.trim().isNotEmpty
+              ? customer.displayName.trim()
+              : 'Customer',
+          120,
+        );
+        final safeLandmark = clip(landmark, 200);
+        final safeAddress = clip(landmark, 240);
+        final safeSlot = clip(deliverySlot, 80);
+        final safeAreaId = clip(
+          deliveryAreaId.trim().isNotEmpty ? deliveryAreaId.trim() : 'naurangia',
+          80,
+        );
+        final safeAreaName = clip(
+          deliveryAreaName.trim().isNotEmpty ? deliveryAreaName.trim() : 'Naurangia',
+          80,
+        );
+        final safeNote = clip('Slot: $safeSlot', 300);
+
+        final batch = _firestore.batch();
+        final orderRef = _orders.doc();
+
+        final order = BazaarOrder(
           orderId: orderRef.id,
           customerUid: customer.uid,
-          shopId: primaryShopId,
-          amount: grandTotal,
-          method: paymentMethod,
-          status: PaymentStatus.pending,
-        ).toCreateFirestoreMap(),
-      );
+          customerName: safeCustomerName,
+          customerPhone: clip(contactPhone, 20),
+          shopId: shopId,
+          shopName: shopName,
+          deliveryAreaId: safeAreaId,
+          deliveryAreaName: safeAreaName,
+          deliveryAddress: safeAddress,
+          landmark: safeLandmark,
+          deliverySlot: safeSlot,
+          deliveryNote: safeNote,
+          items: orderItems,
+          subtotalAmount: subtotal,
+          totalSavings: savings,
+          deliveryFee: orderDeliveryFee,
+          totalAmount: orderTotal,
+          status: OrderStatus.pending,
+          paymentMethod: paymentMethod,
+          paymentStatus: PaymentStatus.pending,
+          upiTransactionRef: '',
+          estimatedDeliveryMinutes: estimatedDeliveryMinutes.clamp(15, 240),
+          statusHistory: [
+            OrderStatusEvent(
+              status: OrderStatus.pending,
+              note: clip('Order placed via Shopping List ($safeSlot)', 200),
+              updatedByUid: customer.uid,
+              at: now,
+            ),
+          ],
+        );
 
-      if (primaryShop?.sellerUid != null &&
-          primaryShop!.sellerUid!.trim().isNotEmpty) {
-        final notifRef = _notifications.doc();
+        batch.set(orderRef, order.toCreateFirestoreMap());
+
+        final payRef = _payments.doc(orderRef.id);
         batch.set(
-          notifRef,
-          AppNotification(
-            notificationId: notifRef.id,
-            recipientUid: primaryShop.sellerUid,
-            recipientRole: 'seller',
-            shopId: primaryShopId,
-            title: 'New Order (${order.totalItemCount} items)',
-            body:
-                '${customer.displayName} ordered ₹${grandTotal.toStringAsFixed(0)} for $deliveryAreaName ($deliverySlot).',
-            type: 'order',
-            relatedId: orderRef.id,
+          payRef,
+          PaymentRecord(
+            paymentId: orderRef.id,
+            orderId: orderRef.id,
+            customerUid: customer.uid,
+            shopId: shopId,
+            amount: orderTotal,
+            method: paymentMethod,
+            status: PaymentStatus.pending,
           ).toCreateFirestoreMap(),
         );
+
+        if (shop?.sellerUid != null && shop!.sellerUid!.trim().isNotEmpty) {
+          final notifRef = _notifications.doc();
+          batch.set(
+            notifRef,
+            AppNotification(
+              notificationId: notifRef.id,
+              recipientUid: shop.sellerUid,
+              recipientRole: 'seller',
+              shopId: shopId,
+              title: clip('New Order (${order.totalItemCount} items)', 120),
+              body: clip(
+                '$safeCustomerName ordered ₹${orderTotal.toStringAsFixed(0)} for $safeAreaName ($safeSlot).',
+                300,
+              ),
+              type: 'order',
+              relatedId: orderRef.id,
+            ).toCreateFirestoreMap(),
+          );
+        }
+
+        await batch.commit();
+        createdOrderIds.add(orderRef.id);
+        shopIndex++;
       }
 
-      await batch.commit();
-      return orderRef.id;
+      return createdOrderIds.first;
     } catch (err) {
       FirestoreErrorLogger.logAndRethrow(
         err,
