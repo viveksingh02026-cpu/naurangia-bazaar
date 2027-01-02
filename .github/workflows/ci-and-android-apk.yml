@@ -183,7 +183,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: naurangia-bazaar-android-aab
-          path: build/app/outputs/bundle/release/app-release.aab
+          path: build/app/outputs/bundle/customerRelease/app-customer-release.aab
           retention-days: 30
 
       - name: Publish Public APK to GitHub Releases
