@@ -321,9 +321,12 @@ class _ShoppingCheckoutScreenState
                         children: [
                           for (final slot in slots)
                             ChoiceChip(
+                              showCheckmark: false,
                               avatar: Icon(
-                                Icons.schedule_rounded,
-                                size: 16,
+                                activeSlot == slot
+                                    ? Icons.check_circle_rounded
+                                    : Icons.schedule_rounded,
+                                size: 17,
                                 color: activeSlot == slot
                                     ? AppColors.primary
                                     : AppColors.textSecondary,

@@ -93,7 +93,7 @@ class _CustomerCategoriesScreenState
         return RefreshIndicator(
           onRefresh: () => refreshCustomerCatalog(ref),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 22, 16, 96),
             children: [
               Text(
                 strings.categories,
