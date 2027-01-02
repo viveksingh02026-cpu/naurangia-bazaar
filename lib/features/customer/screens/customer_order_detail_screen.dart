@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/providers/shopping_list_provider.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
@@ -360,6 +361,28 @@ class _CustomerOrderDetailScreenState
                                 const Text('UPI Ref'),
                                 Text(order.upiTransactionRef),
                               ],
+                            ),
+                          ],
+                          if (order.paymentMethod == PaymentMethod.upi &&
+                              order.paymentStatus == PaymentStatus.pending &&
+                              order.upiTransactionRef.isEmpty &&
+                              ref.watch(appUpiConfigProvider).isConfigured) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () => ContactLauncher.launchUpiPayment(
+                                  upiId: ref.read(appUpiConfigProvider).upiId,
+                                  payeeName:
+                                      ref.read(appUpiConfigProvider).upiName,
+                                  amount: order.totalAmount,
+                                  orderId: order.orderId,
+                                ),
+                                icon: const Icon(Icons.qr_code_2_rounded),
+                                label: Text(
+                                  'Pay ${AppFormatters.formatPrice(order.totalAmount)} via UPI App',
+                                ),
+                              ),
                             ),
                           ],
                         ],

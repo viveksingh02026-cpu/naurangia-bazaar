@@ -2931,5 +2931,234 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
       }),
     );
   });
+
+  test('6-item UPI & COD orders (deliveryBoyId: null), customer UTR submit, admin rider assign, and admin UPI settings', async () => {
+    await seedBaseData();
+    const custDb = customerContext('active-cust-uid', 'activecust@gmail.com').firestore();
+    const admDb = adminContext().firestore();
+
+    // Seed 5 more approved products on shopA so all 6 items belong to shopA.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (let i = 2; i <= 6; i++) {
+        await setDoc(doc(db, `products/prodA${i}`), {
+          productId: `prodA${i}`,
+          shopId: 'shopA',
+          name: `Kirana Item ${i}`,
+          brand: 'Fortune',
+          categoryId: 'cat-grocery',
+          price: 100,
+          quantity: 1,
+          unit: 'kg',
+          stockStatus: 'in_stock',
+          imageUrl: '',
+          isActive: true,
+          isModeratedBlocked: false,
+          shopPublic: true,
+          approvalStatus: 'approved',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await setDoc(doc(db, 'users/db-assign-1'), {
+        uid: 'db-assign-1',
+        email: 'rider1@test.com',
+        displayName: 'Vikash Rider',
+        phone: '9876543288',
+        role: 'delivery_boy',
+        shopId: null,
+        isActive: true,
+        areaId: 'naurangia',
+        areaName: 'Naurangia',
+        verificationStatus: 'approved',
+        adminStatus: 'active',
+        assignedAreas: ['naurangia'],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    const sixItems = [
+      {
+        productId: 'prodA1',
+        productName: 'Mustard Oil',
+        productNameHi: 'सरसों का तेल',
+        brand: 'Fortune',
+        unitLabel: '1 Litre',
+        quantity: 1,
+        unitPrice: 145,
+        mrp: 165,
+        lineTotal: 145,
+        imageUrl: '',
+      },
+      ...[2, 3, 4, 5, 6].map((i) => ({
+        productId: `prodA${i}`,
+        productName: `Kirana Item ${i}`,
+        productNameHi: '',
+        brand: 'Fortune',
+        unitLabel: '1 kg',
+        quantity: 1,
+        unitPrice: 100,
+        mrp: 120,
+        lineTotal: 100,
+        imageUrl: '',
+      })),
+    ];
+    const subtotal = 645;
+    const deliveryFee = 15;
+    const grandTotal = 660;
+
+    // 1. 6-item UPI order with deliveryBoyId: null, deliveryFee: 15, status: 'pending' SUCCEEDS.
+    const upiOrder = {
+      orderId: 'ord-6item-upi',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      customerPhone: '9876543216',
+      shopId: 'shopA',
+      shopName: 'Sharma Kirana Store',
+      deliveryAreaId: 'naurangia',
+      deliveryAreaName: 'Naurangia',
+      deliveryAddress: 'Near Main Chauraha',
+      landmark: 'Near Main Chauraha',
+      deliverySlot: 'Morning 11 AM–1 PM',
+      deliveryNote: 'Slot: Morning 11 AM–1 PM',
+      items: sixItems,
+      subtotalAmount: subtotal,
+      totalSavings: 120,
+      deliveryFee,
+      totalAmount: grandTotal,
+      status: 'pending',
+      paymentMethod: 'upi',
+      paymentStatus: 'pending',
+      upiTransactionRef: '',
+      estimatedDeliveryMinutes: 45,
+      deliveryBoyId: null,
+      statusHistory: [{
+        status: 'pending',
+        note: 'Order placed via Shopping List (Morning 11 AM–1 PM)',
+        updatedByUid: 'active-cust-uid',
+        at: '2027-01-02T07:00:00.000Z',
+      }],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    const upiBatch = writeBatch(custDb);
+    upiBatch.set(doc(custDb, 'orders/ord-6item-upi'), upiOrder);
+    upiBatch.set(
+      doc(custDb, 'payments/ord-6item-upi'),
+      buildPaymentPayload({
+        orderId: 'ord-6item-upi',
+        customerUid: 'active-cust-uid',
+        amount: grandTotal,
+        method: 'upi',
+        status: 'pending',
+      }),
+    );
+    await assertSucceeds(upiBatch.commit());
+
+    // 2. 6-item COD order with deliveryBoyId: null, deliveryFee: 15, status: 'pending' SUCCEEDS.
+    const codOrder = {
+      ...upiOrder,
+      orderId: 'ord-6item-cod',
+      paymentMethod: 'cod',
+      paymentStatus: 'pending',
+      upiTransactionRef: '',
+    };
+    const codBatch = writeBatch(custDb);
+    codBatch.set(doc(custDb, 'orders/ord-6item-cod'), codOrder);
+    codBatch.set(
+      doc(custDb, 'payments/ord-6item-cod'),
+      buildPaymentPayload({
+        orderId: 'ord-6item-cod',
+        customerUid: 'active-cust-uid',
+        amount: grandTotal,
+        method: 'cod',
+        status: 'pending',
+      }),
+    );
+    await assertSucceeds(codBatch.commit());
+
+    // 3. Customer submits 12-digit UTR ONCE on pending UPI order -> SUCCEEDS.
+    const utrBatch = writeBatch(custDb);
+    utrBatch.update(doc(custDb, 'orders/ord-6item-upi'), {
+      upiTransactionRef: '401234567890',
+      paymentStatus: 'submitted',
+      updatedAt: serverTimestamp(),
+    });
+    utrBatch.update(doc(custDb, 'payments/ord-6item-upi'), {
+      upiTransactionRef: '401234567890',
+      status: 'submitted',
+      updatedAt: serverTimestamp(),
+    });
+    await assertSucceeds(utrBatch.commit());
+
+    // 4. Second overwrite of UTR by customer MUST FAIL (paymentStatus is now 'submitted').
+    const secondUtrBatch = writeBatch(custDb);
+    secondUtrBatch.update(doc(custDb, 'orders/ord-6item-upi'), {
+      upiTransactionRef: '999999999999',
+      paymentStatus: 'submitted',
+      updatedAt: serverTimestamp(),
+    });
+    secondUtrBatch.update(doc(custDb, 'payments/ord-6item-upi'), {
+      upiTransactionRef: '999999999999',
+      status: 'submitted',
+      updatedAt: serverTimestamp(),
+    });
+    await assertFails(secondUtrBatch.commit());
+
+    // 5. Super Admin manually assigns a delivery boy on pending order -> SUCCEEDS.
+    await assertSucceeds(
+      updateDoc(doc(admDb, 'orders/ord-6item-upi'), {
+        deliveryBoyId: 'db-assign-1',
+        deliveryBoyName: 'Vikash Rider',
+        deliveryBoyPhone: '9876543288',
+        status: 'assigned',
+        acceptedAt: serverTimestamp(),
+        statusHistory: [
+          {
+            status: 'pending',
+            note: 'Order placed via Shopping List (Morning 11 AM–1 PM)',
+            updatedByUid: 'active-cust-uid',
+            at: '2027-01-02T07:00:00.000Z',
+          },
+          {
+            status: 'assigned',
+            note: 'Assigned to Vikash Rider by Super Admin',
+            updatedByUid: 'admin-uid',
+            at: '2027-01-02T07:05:00.000Z',
+          },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // 6. Super Admin saves adminUpiId/adminUpiName/adminUpiQrUrl in settings/public -> SUCCEEDS; customer write -> FAIL.
+    await assertSucceeds(
+      setDoc(
+        doc(admDb, 'settings/public'),
+        {
+          marketName: 'NAURANGIA BAZAAR',
+          tagline: 'Your Local Market, Now Digital.',
+          supportPhone: '9876500000',
+          supportWhatsapp: '9876500000',
+          maintenanceMode: false,
+          minOrderAmount: 250,
+          deliveryFee: 15,
+          adminUpiId: 'naurangiabazaar@ybl',
+          adminUpiName: 'Naurangia Bazaar',
+          adminUpiQrUrl: 'https://example.com/upi-qr.png',
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      ),
+    );
+    await assertSucceeds(getDoc(doc(custDb, 'settings/public')));
+    await assertFails(
+      updateDoc(doc(custDb, 'settings/public'), {
+        adminUpiId: 'hacker@upi',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
 });
 

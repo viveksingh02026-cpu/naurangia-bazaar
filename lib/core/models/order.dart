@@ -349,6 +349,7 @@ class BazaarOrder {
   BazaarOrder copyWith({
     OrderStatus? status,
     PaymentStatus? paymentStatus,
+    String? upiTransactionRef,
     String? deliveryBoyId,
     String? deliveryBoyName,
     String? deliveryBoyPhone,
@@ -377,7 +378,7 @@ class BazaarOrder {
       status: status ?? this.status,
       paymentMethod: paymentMethod,
       paymentStatus: paymentStatus ?? this.paymentStatus,
-      upiTransactionRef: upiTransactionRef,
+      upiTransactionRef: upiTransactionRef ?? this.upiTransactionRef,
       estimatedDeliveryMinutes: estimatedDeliveryMinutes,
       deliveryBoyId: deliveryBoyId ?? this.deliveryBoyId,
       deliveryBoyName: deliveryBoyName ?? this.deliveryBoyName,

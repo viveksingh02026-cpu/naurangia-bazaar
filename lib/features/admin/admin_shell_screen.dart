@@ -16,6 +16,7 @@ import 'package:naurangia_bazaar/features/admin/tabs/admin_banners_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_categories_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_control_center_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_dashboard_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_delivery_boys_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_notifications_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_orders_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_products_tab.dart';
@@ -24,6 +25,7 @@ import 'package:naurangia_bazaar/features/admin/tabs/admin_reviews_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_sellers_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_settings_tab.dart';
 import 'package:naurangia_bazaar/features/admin/tabs/admin_support_tickets_tab.dart';
+import 'package:naurangia_bazaar/features/admin/tabs/admin_upi_delivery_settings_tab.dart';
 
 class AdminShellScreen extends ConsumerStatefulWidget {
   const AdminShellScreen({super.key});
@@ -120,25 +122,114 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
     final unreadCount = notifications.where((n) => !n.isRead).length;
     final aiReviewQueueCount = aiReviewItems.length;
 
+    final orders = ref.watch(adminOrdersProvider).value ?? const <BazaarOrder>[];
+    final pendingOrderCount = orders
+        .where((o) =>
+            o.status == OrderStatus.pending || o.status == OrderStatus.placed)
+        .length;
+    final allUsers = ref.watch(adminUsersProvider).value ?? const <AppUser>[];
+    final activeDeliveryBoysCount = allUsers
+        .where((u) =>
+            u.role == UserRole.deliveryBoy && u.adminStatus != 'suspended')
+        .length;
+
     final isDesktop = MediaQuery.sizeOf(context).width >= 960;
     final isSuperAdmin = profile.isSuperAdmin;
 
     final allSections = <({
       int id,
+      String group,
       String label,
       IconData icon,
       int? badge,
       bool allowed,
     })>[
+      // Operations
       (
         id: 0,
+        group: 'OPERATIONS',
         label: 'Dashboard',
         icon: Icons.dashboard_rounded,
         badge: null,
         allowed: true,
       ),
       (
+        id: 3,
+        group: 'OPERATIONS',
+        label: 'Orders Management',
+        icon: Icons.shopping_bag_rounded,
+        badge: pendingOrderCount > 0 ? pendingOrderCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageOrders),
+      ),
+      (
+        id: 15,
+        group: 'OPERATIONS',
+        label: 'Delivery Boys',
+        icon: Icons.delivery_dining_rounded,
+        badge: activeDeliveryBoysCount > 0 ? activeDeliveryBoysCount : null,
+        allowed: isSuperAdmin,
+      ),
+      (
+        id: 1,
+        group: 'OPERATIONS',
+        label: 'Manage Sellers',
+        icon: Icons.storefront_rounded,
+        badge: pendingShopCount > 0 ? pendingShopCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.approveShops),
+      ),
+      (
+        id: 2,
+        group: 'OPERATIONS',
+        label: 'Manage Products',
+        icon: Icons.inventory_2_rounded,
+        badge: pendingProdCount > 0 ? pendingProdCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.approveProducts),
+      ),
+      (
+        id: 12,
+        group: 'OPERATIONS',
+        label: 'AI Product Review',
+        icon: Icons.auto_awesome_rounded,
+        badge: aiReviewQueueCount > 0 ? aiReviewQueueCount : null,
+        allowed: profile.hasPermission(AdminPermissionKeys.reviewAiImports),
+      ),
+      // Storefront
+      (
+        id: 4,
+        group: 'STOREFRONT',
+        label: 'Offers & Banners',
+        icon: Icons.campaign_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageBanners),
+      ),
+      (
+        id: 5,
+        group: 'STOREFRONT',
+        label: 'Area Management',
+        icon: Icons.location_on_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageAreas),
+      ),
+      (
+        id: 6,
+        group: 'STOREFRONT',
+        label: 'Categories Management',
+        icon: Icons.category_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageCategories),
+      ),
+      (
+        id: 13,
+        group: 'STOREFRONT',
+        label: 'Bazaar Spotlight & Feed',
+        icon: Icons.auto_stories_rounded,
+        badge: null,
+        allowed: profile.hasPermission(AdminPermissionKeys.manageSpotlight),
+      ),
+      // System
+      (
         id: 14,
+        group: 'SYSTEM',
         label: 'Control Center',
         icon: Icons.tune_rounded,
         badge: null,
@@ -148,49 +239,16 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
             profile.hasPermission(AdminPermissionKeys.manageSellerOverrides),
       ),
       (
-        id: 1,
-        label: 'Manage Sellers',
-        icon: Icons.storefront_rounded,
-        badge: pendingShopCount > 0 ? pendingShopCount : null,
-        allowed: profile.hasPermission(AdminPermissionKeys.approveShops),
-      ),
-      (
-        id: 2,
-        label: 'Manage Products',
-        icon: Icons.inventory_2_rounded,
-        badge: pendingProdCount > 0 ? pendingProdCount : null,
-        allowed: profile.hasPermission(AdminPermissionKeys.approveProducts),
-      ),
-      (
-        id: 3,
-        label: 'Orders Management',
-        icon: Icons.shopping_bag_rounded,
+        id: 16,
+        group: 'SYSTEM',
+        label: 'UPI & Delivery Settings',
+        icon: Icons.qr_code_2_rounded,
         badge: null,
-        allowed: profile.hasPermission(AdminPermissionKeys.manageOrders),
-      ),
-      (
-        id: 4,
-        label: 'Offers & Banners',
-        icon: Icons.campaign_rounded,
-        badge: null,
-        allowed: profile.hasPermission(AdminPermissionKeys.manageBanners),
-      ),
-      (
-        id: 5,
-        label: 'Area Management',
-        icon: Icons.location_on_rounded,
-        badge: null,
-        allowed: profile.hasPermission(AdminPermissionKeys.manageAreas),
-      ),
-      (
-        id: 6,
-        label: 'Categories Management',
-        icon: Icons.category_rounded,
-        badge: null,
-        allowed: profile.hasPermission(AdminPermissionKeys.manageCategories),
+        allowed: isSuperAdmin,
       ),
       (
         id: 7,
+        group: 'SYSTEM',
         label: 'Reports & Analytics',
         icon: Icons.analytics_rounded,
         badge: null,
@@ -198,6 +256,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       ),
       (
         id: 8,
+        group: 'SYSTEM',
         label: 'Reviews & Ratings',
         icon: Icons.star_rounded,
         badge: null,
@@ -205,6 +264,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       ),
       (
         id: 9,
+        group: 'SYSTEM',
         label: 'Support Tickets',
         icon: Icons.support_agent_rounded,
         badge: openTicketCount > 0 ? openTicketCount : null,
@@ -212,6 +272,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       ),
       (
         id: 10,
+        group: 'SYSTEM',
         label: 'Notifications',
         icon: Icons.notifications_rounded,
         badge: unreadCount > 0 ? unreadCount : null,
@@ -219,24 +280,11 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       ),
       (
         id: 11,
+        group: 'SYSTEM',
         label: 'Settings',
         icon: Icons.settings_rounded,
         badge: null,
         allowed: isSuperAdmin,
-      ),
-      (
-        id: 12,
-        label: 'AI Product Review',
-        icon: Icons.auto_awesome_rounded,
-        badge: aiReviewQueueCount > 0 ? aiReviewQueueCount : null,
-        allowed: profile.hasPermission(AdminPermissionKeys.reviewAiImports),
-      ),
-      (
-        id: 13,
-        label: 'Bazaar Spotlight & Feed',
-        icon: Icons.auto_stories_rounded,
-        badge: null,
-        allowed: profile.hasPermission(AdminPermissionKeys.manageSpotlight),
       ),
     ];
 
@@ -267,6 +315,8 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       11 => const AdminSettingsTab(),
       12 => const AdminAiReviewTab(),
       14 => const AdminControlCenterTab(),
+      15 => const AdminDeliveryBoysTab(),
+      16 => const AdminUpiDeliverySettingsTab(),
       _ => const AdminSpotlightAndFeedTab(),
     };
 
@@ -316,81 +366,134 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
               const Divider(color: Colors.white12, height: 1),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (int i = 0; i < sections.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 3),
-                          child: ListTile(
-                            dense: true,
-                            selected: selectedSection.id == sections[i].id,
-                            selectedTileColor: Colors.white.withValues(alpha: 0.16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            leading: Icon(
-                              sections[i].icon,
-                              color: selectedSection.id == sections[i].id
-                                  ? AppColors.secondary
-                                  : Colors.white70,
-                              size: 20,
-                            ),
-                            title: Text(
-                              sections[i].label,
-                              style: TextStyle(
-                                color: selectedSection.id == sections[i].id
-                                    ? Colors.white
-                                    : Colors.white.withValues(alpha: 0.85),
-                                fontWeight: selectedSection.id == sections[i].id
-                                    ? FontWeight.w800
-                                    : FontWeight.w500,
-                                fontSize: 13.5,
+                      for (final groupName in const [
+                        'OPERATIONS',
+                        'STOREFRONT',
+                        'SYSTEM',
+                      ])
+                        if (sections.any((s) => s.group == groupName)) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                            child: Text(
+                              groupName,
+                              style: const TextStyle(
+                                color: Color(0xFFC4B5FD),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.0,
                               ),
                             ),
-                            trailing: sections[i].badge != null
-                                ? Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.red,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      '${sections[i].badge}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                            onTap: () {
-                              setState(() => _selectedSectionId = sections[i].id);
-                              if (isDrawer) Navigator.of(context).pop();
-                            },
                           ),
-                        ),
+                          for (final sec in sections
+                              .where((s) => s.group == groupName))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 2),
+                              child: ListTile(
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                selected: selectedSection.id == sec.id,
+                                selectedTileColor:
+                                    Colors.white.withValues(alpha: 0.16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                leading: Icon(
+                                  sec.icon,
+                                  color: selectedSection.id == sec.id
+                                      ? AppColors.secondary
+                                      : Colors.white70,
+                                  size: 19,
+                                ),
+                                title: Text(
+                                  sec.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: selectedSection.id == sec.id
+                                        ? Colors.white
+                                        : Colors.white.withValues(alpha: 0.88),
+                                    fontWeight: selectedSection.id == sec.id
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                trailing: sec.badge != null
+                                    ? Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: sec.id == 15
+                                              ? AppColors.secondaryDark
+                                              : AppColors.red,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          '${sec.badge}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                                onTap: () {
+                                  setState(() => _selectedSectionId = sec.id);
+                                  if (isDrawer) Navigator.of(context).pop();
+                                },
+                              ),
+                            ),
+                        ],
                       const Divider(color: Colors.white12, height: 18),
                       ListTile(
                         dense: true,
+                        visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        leading: const Icon(
+                          Icons.lock_reset_rounded,
+                          color: Colors.white70,
+                          size: 19,
+                        ),
+                        title: const Text(
+                          'Change Password',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                        onTap: () {
+                          if (isDrawer) Navigator.of(context).pop();
+                          context.push('/change-password');
+                        },
+                      ),
+                      ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                         leading: const Icon(
                           Icons.logout_rounded,
                           color: Color(0xFFFCA5A5),
-                          size: 20,
+                          size: 19,
                         ),
                         title: const Text(
                           'Logout',
                           style: TextStyle(
                             color: Color(0xFFFCA5A5),
                             fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
+                            fontSize: 13,
                           ),
                         ),
                         onTap: () {
@@ -558,22 +661,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                 ),
               ),
             ),
-          IconButton(
-            tooltip: 'Customer View',
-            onPressed: () => context.go('/'),
-            icon: const Icon(
-              Icons.public_rounded,
-              color: AppColors.primary,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Change Password',
-            onPressed: () => context.push('/change-password'),
-            icon: const Icon(
-              Icons.password_rounded,
-              color: AppColors.textSecondary,
-            ),
-          ),
+          const SizedBox(width: 4),
         ],
       ),
       drawer: isDesktop ? null : Drawer(child: buildSidebar(isDrawer: true)),

@@ -55,6 +55,10 @@ class AdminDashboardTab extends ConsumerWidget {
         .toList();
     final validOrders =
         orders.where((o) => o.status != OrderStatus.cancelled).toList();
+    final livePendingOrders = orders
+        .where((o) =>
+            o.status == OrderStatus.pending || o.status == OrderStatus.placed)
+        .toList();
     final totalRevenue = validOrders.fold<double>(
       0.0,
       (total, o) => total + o.totalAmount,
@@ -101,54 +105,56 @@ class AdminDashboardTab extends ConsumerWidget {
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(14),
       children: [
-        // 4 Solid Gradient KPI Cards (100% Real Data)
+        // Compact 2x2 KPI Grid (4 columns on wide desktop)
         LayoutBuilder(
           builder: (context, constraints) {
-            final cols = constraints.maxWidth >= 960
-                ? 4
-                : (constraints.maxWidth >= 560 ? 2 : 1);
+            final cols = constraints.maxWidth >= 960 ? 4 : 2;
             return GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: cols,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: cols == 1 ? 124 : 138,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                mainAxisExtent: 98,
               ),
               children: [
-                _GradientKpiCard(
-                  gradient: AppColors.purpleGradient,
+                _CompactKpiCard(
                   icon: Icons.storefront_rounded,
+                  iconColor: AppColors.primary,
+                  iconBg: AppColors.primarySoft,
                   label: 'Total Shops',
                   value: '${shops.length}',
                   subtitle: '$verifiedShops active • ${pendingShops.length} pending',
                   onTap: () => onSelectSection(1),
                 ),
-                _GradientKpiCard(
-                  gradient: AppColors.greenGradient,
+                _CompactKpiCard(
                   icon: Icons.inventory_2_rounded,
+                  iconColor: AppColors.inStock,
+                  iconBg: AppColors.secondarySoft,
                   label: 'Total Products',
                   value: '${products.length}',
                   subtitle: '${pendingProducts.length} pending approval',
                   onTap: () => onSelectSection(2),
                 ),
-                _GradientKpiCard(
-                  gradient: AppColors.orangeGradient,
+                _CompactKpiCard(
                   icon: Icons.shopping_bag_rounded,
+                  iconColor: AppColors.orangeDark,
+                  iconBg: AppColors.orangeSoft,
                   label: 'Total Orders',
                   value: '${orders.length}',
-                  subtitle: '${validOrders.length} active/completed',
+                  subtitle: '${livePendingOrders.length} pending now',
                   onTap: () => onSelectSection(3),
                 ),
-                _GradientKpiCard(
-                  gradient: AppColors.blueGradient,
+                _CompactKpiCard(
                   icon: Icons.currency_rupee_rounded,
+                  iconColor: AppColors.blue,
+                  iconBg: const Color(0xFFE0F2FE),
                   label: 'Total Revenue',
                   value: AppFormatters.formatPrice(totalRevenue),
-                  subtitle: 'Live marketplace total',
+                  subtitle: '${validOrders.length} valid orders',
                   onTap: () => onSelectSection(7),
                 ),
               ],
@@ -156,7 +162,210 @@ class AdminDashboardTab extends ConsumerWidget {
           },
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        // Quick Actions Row
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _QuickActionTile(
+                    icon: Icons.shopping_bag_rounded,
+                    color: AppColors.orangeDark,
+                    bg: AppColors.orangeSoft,
+                    label: 'Orders',
+                    badge: livePendingOrders.length,
+                    onTap: () => onSelectSection(3),
+                  ),
+                ),
+                Expanded(
+                  child: _QuickActionTile(
+                    icon: Icons.delivery_dining_rounded,
+                    color: AppColors.inStock,
+                    bg: AppColors.secondarySoft,
+                    label: 'Delivery Boys',
+                    onTap: () => onSelectSection(15),
+                  ),
+                ),
+                Expanded(
+                  child: _QuickActionTile(
+                    icon: Icons.qr_code_2_rounded,
+                    color: AppColors.primary,
+                    bg: AppColors.primarySoft,
+                    label: 'UPI Settings',
+                    onTap: () => onSelectSection(16),
+                  ),
+                ),
+                Expanded(
+                  child: _QuickActionTile(
+                    icon: Icons.fact_check_rounded,
+                    color: AppColors.blue,
+                    bg: const Color(0xFFE0F2FE),
+                    label: 'Approve Products',
+                    badge: pendingProducts.length,
+                    onTap: () => onSelectSection(2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 12),
+        // Live Pending Orders Preview Card
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.bolt_rounded,
+                      color: AppColors.orangeDark,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Live Pending Orders (${livePendingOrders.length})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => onSelectSection(3),
+                      child: const Text('Manage All'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (livePendingOrders.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline_rounded,
+                          color: AppColors.inStock,
+                          size: 18,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'No pending orders right now. All caught up!',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  for (final o in livePendingOrders.take(4))
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => onSelectSection(3),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: o.paymentMethod == PaymentMethod.upi
+                                    ? AppColors.primarySoft
+                                    : AppColors.orangeSoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                o.paymentMethod == PaymentMethod.upi
+                                    ? Icons.qr_code_2_rounded
+                                    : Icons.payments_outlined,
+                                size: 17,
+                                color: o.paymentMethod == PaymentMethod.upi
+                                    ? AppColors.primary
+                                    : AppColors.orangeDark,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${o.customerName} • ${o.deliveryAreaName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${o.totalItemCount} item(s) • ${o.paymentMethod.value.toUpperCase()}'
+                                    '${o.paymentStatus == PaymentStatus.submitted ? ' (UTR submitted)' : ''}'
+                                    ' • ${AppFormatters.formatRelativeTime(o.createdAt)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  AppFormatters.formatPrice(o.totalAmount),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.primary,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.orangeSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    o.status.value.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.orangeDark,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 14),
         // Sales Overview Line Chart + Top Categories Donut Chart
         LayoutBuilder(
           builder: (context, constraints) {
@@ -549,18 +758,20 @@ class AdminDashboardTab extends ConsumerWidget {
   }
 }
 
-class _GradientKpiCard extends StatelessWidget {
-  const _GradientKpiCard({
-    required this.gradient,
+class _CompactKpiCard extends StatelessWidget {
+  const _CompactKpiCard({
     required this.icon,
+    required this.iconColor,
+    required this.iconBg,
     required this.label,
     required this.value,
     required this.subtitle,
     required this.onTap,
   });
 
-  final LinearGradient gradient;
   final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
   final String label;
   final String value;
   final String subtitle;
@@ -568,79 +779,133 @@ class _GradientKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: gradient.colors.first.withValues(alpha: 0.25),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
           ),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: iconColor, size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(icon, color: Colors.white, size: 19),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        value,
-                        textAlign: TextAlign.right,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ],
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
+    required this.icon,
+    required this.color,
+    required this.bg,
+    required this.label,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color bg;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Badge.count(
+              count: badge,
+              isLabelVisible: badge > 0,
+              backgroundColor: AppColors.red,
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
+                child: Icon(icon, color: color, size: 20),
+              ),
             ),
-          ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
         ),
       ),
     );

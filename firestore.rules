@@ -838,7 +838,9 @@ service cloud.firestore {
       return shop.isApproved == true
         && shop.isActive == true
         && shop.get('storefrontPaused', false) != true
-        && shopName == shop.name;
+        && shopName is string
+        && shop.name is string
+        && (shopName == shop.name || shopName.trim() == shop.name.trim());
     }
 
     function isValidOrderCreate(orderId) {
@@ -1008,6 +1010,23 @@ service cloud.firestore {
           )
         )
         && isValidSellerOrderStatusAppend(oldD.statusHistory, newD.status);
+    }
+
+    function isValidCustomerUpiRefSubmit(orderId) {
+      let newD = request.resource.data;
+      let oldD = resource.data;
+      return isAuthenticated()
+        && oldD.customerUid == request.auth.uid
+        && oldD.paymentMethod == 'upi'
+        && oldD.paymentStatus == 'pending'
+        && newD.diff(oldD).affectedKeys().hasOnly(['upiTransactionRef', 'paymentStatus', 'updatedAt'])
+        && newD.paymentStatus == 'submitted'
+        && newD.upiTransactionRef is string
+        && newD.upiTransactionRef.size() >= 6
+        && newD.upiTransactionRef.size() <= 80
+        && existsAfter(/databases/$(database)/documents/payments/$(orderId))
+        && getAfter(/databases/$(database)/documents/payments/$(orderId)).data.status == 'submitted'
+        && getAfter(/databases/$(database)/documents/payments/$(orderId)).data.upiTransactionRef == newD.upiTransactionRef;
     }
 
     function isValidPayment(data, paymentId) {
@@ -1290,6 +1309,7 @@ service cloud.firestore {
           'noticeBannerEn', 'noticeBannerHi', 'maintenanceMode',
           'deliveryEnabled', 'defaultDeliveryMinutes',
           'minOrderAmount', 'deliveryFee', 'announcementText', 'deliverySlots',
+          'adminUpiId', 'adminUpiName', 'adminUpiQrUrl',
           'updatedAt'
         ])
         && data.marketName is string && data.marketName.size() >= 1 && data.marketName.size() <= 100
@@ -1306,6 +1326,9 @@ service cloud.firestore {
         && (!('deliveryFee' in data) || (data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000))
         && (!('announcementText' in data) || (data.announcementText is string && data.announcementText.size() <= 300))
         && (!('deliverySlots' in data) || (data.deliverySlots is list && data.deliverySlots.size() <= 10))
+        && (!('adminUpiId' in data) || (data.adminUpiId is string && data.adminUpiId.size() <= 80))
+        && (!('adminUpiName' in data) || (data.adminUpiName is string && data.adminUpiName.size() <= 120))
+        && (!('adminUpiQrUrl' in data) || isValidImageValue(data.adminUpiQrUrl, 100000))
         && data.updatedAt is timestamp;
     }
 
@@ -1344,6 +1367,9 @@ service cloud.firestore {
         && data.get('global', null) is map
         && (!('minOrderAmount' in data.global) || (data.global.minOrderAmount is number && data.global.minOrderAmount >= 0 && data.global.minOrderAmount <= 100000))
         && (!('deliveryFee' in data.global) || (data.global.deliveryFee is number && data.global.deliveryFee >= 0 && data.global.deliveryFee <= 5000))
+        && (!('adminUpiId' in data.global) || (data.global.adminUpiId is string && data.global.adminUpiId.size() <= 80))
+        && (!('adminUpiName' in data.global) || (data.global.adminUpiName is string && data.global.adminUpiName.size() <= 120))
+        && (!('adminUpiQrUrl' in data.global) || isValidImageValue(data.global.adminUpiQrUrl, 100000))
         && data.get('customer', null) is map
         && data.get('seller', null) is map
         && data.get('overrides', null) is map
@@ -2212,10 +2238,13 @@ service cloud.firestore {
           isValidSellerOrderUpdate(orderId)
           || isValidDeliveryBoyOrderClaim()
           || isValidDeliveryBoyOrderProgress()
+          || isValidCustomerUpiRefSubmit(orderId)
           || (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'paymentStatus', 'statusHistory', 'upiTransactionRef',
-              'estimatedDeliveryMinutes', 'deliveryNote', 'updatedAt'
+              'estimatedDeliveryMinutes', 'deliveryNote',
+              'deliveryBoyId', 'deliveryBoyName', 'deliveryBoyPhone', 'acceptedAt',
+              'updatedAt'
             ])
             && request.resource.data.status in ['pending', 'placed', 'confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
             && request.resource.data.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
@@ -2227,6 +2256,10 @@ service cloud.firestore {
             && request.resource.data.statusHistory is list
             && request.resource.data.statusHistory.size() >= 1
             && request.resource.data.statusHistory.size() <= 20
+            && (!('deliveryBoyId' in request.resource.data) || request.resource.data.deliveryBoyId == null || (request.resource.data.deliveryBoyId is string && request.resource.data.deliveryBoyId.size() >= 1 && request.resource.data.deliveryBoyId.size() <= 128))
+            && (!('deliveryBoyName' in request.resource.data) || request.resource.data.deliveryBoyName == null || (request.resource.data.deliveryBoyName is string && request.resource.data.deliveryBoyName.size() <= 120))
+            && (!('deliveryBoyPhone' in request.resource.data) || request.resource.data.deliveryBoyPhone == null || (request.resource.data.deliveryBoyPhone is string && request.resource.data.deliveryBoyPhone.size() <= 20))
+            && (!('acceptedAt' in request.resource.data) || request.resource.data.acceptedAt == null || request.resource.data.acceptedAt is timestamp)
             && hasAreaPermission('canManageOrders', resource.data.get('deliveryAreaId', ''))
           )
         );
@@ -2269,43 +2302,66 @@ service cloud.firestore {
         );
       allow update: if resource != null
         && request.resource.data.updatedAt == request.time
-        && areImmutableFieldsUnchanged([
-          'paymentId', 'orderId', 'customerUid', 'shopId', 'amount',
-          'method', 'upiTransactionRef', 'proofImageUrl', 'createdAt'
-        ])
         && (
           (
-            isAssignedShopSeller(resource.data.shopId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-            && request.resource.data.status in ['pending', 'submitted', 'verified', 'paid', 'failed']
-            && (
-              request.resource.data.status == resource.data.status
-              || (
-                resource.data.status != 'paid'
-                && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
-                && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == request.resource.data.status
-              )
-            )
-          )
-          || (
-            isAssignedDeliveryBoyForOrder(paymentId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-            && resource.data.status != 'paid'
-            && request.resource.data.status == 'paid'
+            isAuthenticated()
+            && resource.data.customerUid == request.auth.uid
+            && resource.data.method == 'upi'
+            && resource.data.status == 'pending'
+            && areImmutableFieldsUnchanged([
+              'paymentId', 'orderId', 'customerUid', 'shopId', 'amount',
+              'method', 'proofImageUrl', 'createdAt'
+            ])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upiTransactionRef', 'status', 'updatedAt'])
+            && request.resource.data.status == 'submitted'
+            && request.resource.data.upiTransactionRef is string
+            && request.resource.data.upiTransactionRef.size() >= 6
+            && request.resource.data.upiTransactionRef.size() <= 80
             && isValidPayment(request.resource.data, paymentId)
+            && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
+            && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == 'submitted'
+            && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.upiTransactionRef == request.resource.data.upiTransactionRef
           )
           || (
-            (
-              hasSubAdminPermission('canManageOrders')
-              || (
-                exists(/databases/$(database)/documents/orders/$(paymentId))
-                && isAreaManagerWithAreaPerm(
-                  'canManageOrders',
-                  get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', '')
+            areImmutableFieldsUnchanged([
+              'paymentId', 'orderId', 'customerUid', 'shopId', 'amount',
+              'method', 'upiTransactionRef', 'proofImageUrl', 'createdAt'
+            ])
+            && (
+              (
+                isAssignedShopSeller(resource.data.shopId)
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                && request.resource.data.status in ['pending', 'submitted', 'verified', 'paid', 'failed']
+                && (
+                  request.resource.data.status == resource.data.status
+                  || (
+                    resource.data.status != 'paid'
+                    && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
+                    && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == request.resource.data.status
+                  )
                 )
               )
+              || (
+                isAssignedDeliveryBoyForOrder(paymentId)
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                && resource.data.status != 'paid'
+                && request.resource.data.status == 'paid'
+                && isValidPayment(request.resource.data, paymentId)
+              )
+              || (
+                (
+                  hasSubAdminPermission('canManageOrders')
+                  || (
+                    exists(/databases/$(database)/documents/orders/$(paymentId))
+                    && isAreaManagerWithAreaPerm(
+                      'canManageOrders',
+                      get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', '')
+                    )
+                  )
+                )
+                && isValidPayment(request.resource.data, paymentId)
+              )
             )
-            && isValidPayment(request.resource.data, paymentId)
           )
         );
       allow delete: if false;

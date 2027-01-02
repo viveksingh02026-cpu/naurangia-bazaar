@@ -128,8 +128,9 @@ class _ShoppingCheckoutScreenState
           landmark: landmark,
           phone: normalizedPhone,
           grandTotal: grandTotal,
+          paymentMethod: _paymentMethod,
           paymentMethodLabel: _paymentMethod == PaymentMethod.upi
-              ? 'UPI on Delivery'
+              ? 'Pay via UPI (QR / UPI App)'
               : 'Cash on Delivery',
         ),
       );
@@ -363,8 +364,9 @@ class _ShoppingCheckoutScreenState
                           ),
                           const SizedBox(height: 8),
                           _PaymentOptionTile(
-                            title: 'UPI on Delivery',
-                            subtitle: 'Order milne par PhonePe / GPay / Paytm',
+                            title: 'Pay via UPI (QR / UPI App)',
+                            subtitle:
+                                'Exact bill amount ke saath QR ya GPay / PhonePe / Paytm se pay karein',
                             icon: Icons.qr_code_2_rounded,
                             selected: _paymentMethod == PaymentMethod.upi,
                             onTap: () => setState(
@@ -631,6 +633,7 @@ class OrderConfirmationArgs {
     required this.phone,
     required this.grandTotal,
     required this.paymentMethodLabel,
+    this.paymentMethod = PaymentMethod.cod,
   });
 
   final String orderId;
@@ -640,4 +643,5 @@ class OrderConfirmationArgs {
   final String phone;
   final double grandTotal;
   final String paymentMethodLabel;
+  final PaymentMethod paymentMethod;
 }

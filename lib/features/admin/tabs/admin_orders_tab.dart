@@ -18,10 +18,67 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
   OrderStatus? _statusFilter;
   String _search = '';
 
+  List<AppUser> _deliveryBoysForOrder(
+    List<AppUser> allUsers,
+    BazaarOrder order,
+  ) {
+    final boys = allUsers
+        .where((u) =>
+            u.role == UserRole.deliveryBoy && u.adminStatus != 'suspended')
+        .toList();
+    final areaId = order.deliveryAreaId.trim().toLowerCase();
+    boys.sort((a, b) {
+      final aMatch = a.assignedAreas
+              .any((id) => id.trim().toLowerCase() == areaId)
+          ? 0
+          : 1;
+      final bMatch = b.assignedAreas
+              .any((id) => id.trim().toLowerCase() == areaId)
+          ? 0
+          : 1;
+      if (aMatch != bMatch) return aMatch.compareTo(bMatch);
+      return a.displayName.compareTo(b.displayName);
+    });
+    return boys;
+  }
+
+  Future<void> _assignDeliveryBoy({
+    required AppUser actor,
+    required BazaarOrder order,
+    required AppUser boy,
+  }) async {
+    try {
+      await ref.read(orderRepositoryProvider).assignDeliveryBoyByAdmin(
+            actor: actor,
+            order: order,
+            deliveryBoy: boy,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Order #${order.orderId} assigned to ${boy.displayName}.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.redDark,
+          content: Text('Assignment failed: $e'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final adminUid = ref.watch(currentUserProfileProvider).value?.uid ?? '';
+    final actor = ref.watch(currentUserProfileProvider).value;
+    final adminUid = actor?.uid ?? '';
+    final actorRole = actor?.role ?? UserRole.admin;
     final ordersAsync = ref.watch(adminOrdersProvider);
+    final users = ref.watch(adminUsersProvider).value ?? const <AppUser>[];
 
     return Column(
       children: [
@@ -39,7 +96,7 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
                     ),
                   ),
                   SizedBox(
-                    width: 260,
+                    width: 240,
                     child: TextField(
                       decoration: const InputDecoration(
                         hintText: 'Search customer, shop, or area...',
@@ -89,7 +146,7 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
                   return false;
                 }
                 if (_search.isEmpty) return true;
-                return '${o.orderId} ${o.customerName} ${o.customerPhone} ${o.shopName} ${o.deliveryAreaName}'
+                return '${o.orderId} ${o.customerName} ${o.customerPhone} ${o.shopName} ${o.deliveryAreaName} ${o.upiTransactionRef} ${o.deliveryBoyName ?? ''}'
                     .toLowerCase()
                     .contains(_search);
               }).toList();
@@ -102,11 +159,17 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 itemCount: filtered.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, idx) {
                   final o = filtered[idx];
+                  final canAssignBoy = o.status == OrderStatus.pending ||
+                      o.status == OrderStatus.placed ||
+                      o.status == OrderStatus.confirmed ||
+                      o.status == OrderStatus.assigned;
+                  final candidateBoys = _deliveryBoysForOrder(users, o);
+
                   return Card(
                     child: Padding(
                       padding: const EdgeInsets.all(14),
@@ -136,17 +199,99 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
                             'Shop: ${o.shopName} • Area: ${o.deliveryAreaName} • ${o.paymentMethod.value.toUpperCase()} (${o.paymentStatus.value})',
                             style: const TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 13,
+                              fontSize: 12.5,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          if (o.landmark.isNotEmpty || o.deliverySlot.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              [
+                                if (o.landmark.isNotEmpty) 'Landmark: ${o.landmark}',
+                                if (o.deliverySlot.isNotEmpty) 'Slot: ${o.deliverySlot}',
+                              ].join(' • '),
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                          if (o.upiTransactionRef.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: o.paymentStatus == PaymentStatus.paid ||
+                                        o.paymentStatus == PaymentStatus.verified
+                                    ? AppColors.secondarySoft
+                                    : AppColors.orangeSoft,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.qr_code_2_rounded,
+                                    size: 15,
+                                    color: o.paymentStatus == PaymentStatus.paid ||
+                                            o.paymentStatus == PaymentStatus.verified
+                                        ? AppColors.inStock
+                                        : AppColors.orangeDark,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'UPI UTR: ${o.upiTransactionRef}'
+                                      '${o.paymentStatus == PaymentStatus.submitted ? ' (Verify!)' : ''}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: o.paymentStatus == PaymentStatus.paid ||
+                                                o.paymentStatus == PaymentStatus.verified
+                                            ? AppColors.inStock
+                                            : AppColors.orangeDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          if (o.deliveryBoyName != null &&
+                              o.deliveryBoyName!.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.delivery_dining_rounded,
+                                  size: 16,
+                                  color: AppColors.inStock,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Delivery Boy: ${o.deliveryBoyName}'
+                                    '${(o.deliveryBoyPhone?.isNotEmpty ?? false) ? ' (${o.deliveryBoyPhone})' : ''}',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.inStock,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 10),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               SizedBox(
-                                width: 190,
+                                width: 180,
                                 child: DropdownButtonFormField<OrderStatus>(
                                   initialValue: o.status,
                                   isExpanded: true,
@@ -170,7 +315,7 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
                                           .read(orderRepositoryProvider)
                                           .updateOrderStatus(
                                             actorUid: adminUid,
-                                            actorRole: UserRole.admin,
+                                            actorRole: actorRole,
                                             order: o,
                                             nextStatus: next,
                                           );
@@ -179,7 +324,7 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
                                 ),
                               ),
                               SizedBox(
-                                width: 180,
+                                width: 170,
                                 child: DropdownButtonFormField<PaymentStatus>(
                                   initialValue: o.paymentStatus,
                                   isExpanded: true,
@@ -204,7 +349,7 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
                                           .read(orderRepositoryProvider)
                                           .updatePaymentStatus(
                                             actorUid: adminUid,
-                                            actorRole: UserRole.admin,
+                                            actorRole: actorRole,
                                             order: o,
                                             nextPaymentStatus: next,
                                           );
@@ -212,6 +357,62 @@ class _AdminOrdersTabState extends ConsumerState<AdminOrdersTab> {
                                   },
                                 ),
                               ),
+                              if (canAssignBoy &&
+                                  actor != null &&
+                                  candidateBoys.isNotEmpty)
+                                SizedBox(
+                                  width: 220,
+                                  child: DropdownButtonFormField<String>(
+                                    key: ValueKey(
+                                      'assign_${o.orderId}_${o.deliveryBoyId ?? ''}',
+                                    ),
+                                    initialValue: candidateBoys.any(
+                                            (b) => b.uid == o.deliveryBoyId)
+                                        ? o.deliveryBoyId
+                                        : null,
+                                    isExpanded: true,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Assign Delivery Boy',
+                                      prefixIcon: Icon(
+                                        Icons.delivery_dining_rounded,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    hint: const Text('Select rider'),
+                                    items: candidateBoys
+                                        .map(
+                                          (b) => DropdownMenuItem<String>(
+                                            value: b.uid,
+                                            child: Text(
+                                              b.assignedAreas.any((id) =>
+                                                      id.toLowerCase() ==
+                                                      o.deliveryAreaId
+                                                          .toLowerCase())
+                                                  ? '${b.displayName} ✓'
+                                                  : '${b.displayName} (${b.assignedAreas.join(',')})',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (boyUid) {
+                                      if (boyUid == null ||
+                                          boyUid == o.deliveryBoyId) {
+                                        return;
+                                      }
+                                      final chosen = candidateBoys
+                                          .where((b) => b.uid == boyUid)
+                                          .firstOrNull;
+                                      if (chosen != null) {
+                                        _assignDeliveryBoy(
+                                          actor: actor,
+                                          order: o,
+                                          boy: chosen,
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ),
                             ],
                           ),
                         ],

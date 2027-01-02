@@ -749,8 +749,8 @@ class FirestoreOrderRepository implements OrderRepository {
         final shopId = entry.key;
         final shopItems = entry.value;
         final shop = liveShopsById[shopId];
-        final shopName = shop?.name.trim().isNotEmpty == true
-            ? shop!.name.trim()
+        final shopName = (shop != null && shop.name.isNotEmpty)
+            ? shop.name
             : (shopItems.first.shopName.trim().isNotEmpty
                 ? shopItems.first.shopName.trim()
                 : 'Home Delivery');
@@ -762,6 +762,11 @@ class FirestoreOrderRepository implements OrderRepository {
         for (final item in shopItems) {
           final live = liveProductsById[item.productId];
           final unitPrice = live?.price ?? item.unitPrice;
+          if (unitPrice <= 0) {
+            throw ArgumentError(
+              'Item "${item.productName}" ka price valid nahi hai. Kripya ise list se hata kar dobara try karein.',
+            );
+          }
           final rawMrp = live?.effectiveMrp ?? item.effectiveMrp;
           final mrp = rawMrp < unitPrice ? unitPrice : rawMrp;
           final orderItem = OrderItem(
@@ -783,8 +788,11 @@ class FirestoreOrderRepository implements OrderRepository {
         }
 
         // Charge the delivery fee once (on the first shop order in this checkout).
-        final orderDeliveryFee = shopIndex == 0 ? safeFee : 0.0;
-        final orderTotal = subtotal + orderDeliveryFee;
+        double round2(double v) => double.parse(v.toStringAsFixed(2));
+        final safeSubtotal = round2(subtotal);
+        final safeSavings = round2(savings);
+        final orderDeliveryFee = shopIndex == 0 ? round2(safeFee) : 0.0;
+        final orderTotal = round2(safeSubtotal + orderDeliveryFee);
         final safeCustomerName = clip(
           customer.displayName.trim().isNotEmpty
               ? customer.displayName.trim()
@@ -821,8 +829,8 @@ class FirestoreOrderRepository implements OrderRepository {
           deliverySlot: safeSlot,
           deliveryNote: safeNote,
           items: orderItems,
-          subtotalAmount: subtotal,
-          totalSavings: savings,
+          subtotalAmount: safeSubtotal,
+          totalSavings: safeSavings,
           deliveryFee: orderDeliveryFee,
           totalAmount: orderTotal,
           status: OrderStatus.pending,
@@ -1172,6 +1180,107 @@ class FirestoreOrderRepository implements OrderRepository {
         err,
         FirestoreOperationType.update,
         'orders/${order.orderId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> assignDeliveryBoyByAdmin({
+    required AppUser actor,
+    required BazaarOrder order,
+    required AppUser deliveryBoy,
+  }) async {
+    try {
+      final name = deliveryBoy.displayName.trim().isNotEmpty
+          ? deliveryBoy.displayName.trim()
+          : 'Delivery Partner';
+      final clippedName = name.length <= 120 ? name : name.substring(0, 120);
+      final phone = deliveryBoy.phone.trim();
+      final clippedPhone = phone.length <= 20 ? phone : phone.substring(0, 20);
+      final nextHistory = <OrderStatusEvent>[
+        ...order.statusHistory,
+        OrderStatusEvent(
+          status: OrderStatus.assigned,
+          note: 'Assigned to $clippedName by ${actor.displayName}',
+          updatedByUid: actor.uid,
+          at: DateTime.now(),
+        ),
+      ];
+      final trimmedHistory = nextHistory.length <= 20
+          ? nextHistory
+          : nextHistory.sublist(nextHistory.length - 20);
+
+      final batch = _firestore.batch();
+      batch.update(_orders.doc(order.orderId), <String, dynamic>{
+        'deliveryBoyId': deliveryBoy.uid,
+        'deliveryBoyName': clippedName,
+        'deliveryBoyPhone': clippedPhone,
+        'status': OrderStatus.assigned.value,
+        'acceptedAt': FieldValue.serverTimestamp(),
+        'statusHistory': trimmedHistory.map((e) => e.toMap()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      final logRef = _logs.doc();
+      batch.set(
+        logRef,
+        AuditLog(
+          logId: logRef.id,
+          actorUid: actor.uid,
+          actorRole: actor.role.isAdminLevel ? actor.role : UserRole.admin,
+          action: 'order_assign_delivery',
+          entityType: 'order',
+          entityId: order.orderId,
+          shopId: order.shopId,
+          summary:
+              'Assigned order ${order.orderId} to $clippedName (${deliveryBoy.phone})',
+          previousValue: order.deliveryBoyName ?? 'unassigned',
+          newValue: clippedName,
+        ).toCreateFirestoreMap(),
+      );
+
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'orders/${order.orderId}',
+        auth: _auth,
+      );
+    }
+  }
+
+  @override
+  Future<void> submitUpiPaymentReference({
+    required String customerUid,
+    required String orderId,
+    required String upiTransactionRef,
+  }) async {
+    final refClean = upiTransactionRef.trim();
+    if (refClean.length < 6 || refClean.length > 80) {
+      throw ArgumentError(
+        'Kripya sahi 12-digit UTR / Reference No. dalein (kam se kam 6 characters).',
+      );
+    }
+    try {
+      final batch = _firestore.batch();
+      batch.update(_orders.doc(orderId), <String, dynamic>{
+        'upiTransactionRef': refClean,
+        'paymentStatus': PaymentStatus.submitted.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      batch.update(_payments.doc(orderId), <String, dynamic>{
+        'upiTransactionRef': refClean,
+        'status': PaymentStatus.submitted.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'orders/$orderId',
         auth: _auth,
       );
     }

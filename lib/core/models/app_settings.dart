@@ -19,6 +19,9 @@ class AppSettings {
     this.deliveryFee = AppDeliveryConfig.defaultDeliveryFee,
     this.announcementText = '',
     this.deliverySlots = AppDeliveryConfig.defaultDeliverySlots,
+    this.adminUpiId = '',
+    this.adminUpiName = 'Naurangia Bazaar',
+    this.adminUpiQrUrl = '',
     this.updatedAt,
   });
 
@@ -36,6 +39,9 @@ class AppSettings {
   final double deliveryFee;
   final String announcementText;
   final List<String> deliverySlots;
+  final String adminUpiId;
+  final String adminUpiName;
+  final String adminUpiQrUrl;
   final DateTime? updatedAt;
 
   String localizedNotice(String languageCode) {
@@ -86,6 +92,11 @@ class AppSettings {
       deliverySlots: rawSlots.isNotEmpty
           ? rawSlots
           : AppDeliveryConfig.defaultDeliverySlots,
+      adminUpiId: (map['adminUpiId'] as String? ?? '').trim(),
+      adminUpiName: (map['adminUpiName'] as String?)?.trim().isNotEmpty == true
+          ? (map['adminUpiName'] as String).trim()
+          : 'Naurangia Bazaar',
+      adminUpiQrUrl: (map['adminUpiQrUrl'] as String? ?? '').trim(),
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
   }
@@ -110,6 +121,11 @@ class AppSettings {
       'deliveryFee': deliveryFee,
       'announcementText': announcementText,
       'deliverySlots': deliverySlots,
+      'adminUpiId': adminUpiId.trim(),
+      'adminUpiName': adminUpiName.trim().isNotEmpty
+          ? adminUpiName.trim()
+          : 'Naurangia Bazaar',
+      'adminUpiQrUrl': adminUpiQrUrl.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -129,6 +145,9 @@ class AppSettings {
     double? deliveryFee,
     String? announcementText,
     List<String>? deliverySlots,
+    String? adminUpiId,
+    String? adminUpiName,
+    String? adminUpiQrUrl,
     DateTime? updatedAt,
   }) {
     return AppSettings(
@@ -147,6 +166,9 @@ class AppSettings {
       deliveryFee: deliveryFee ?? this.deliveryFee,
       announcementText: announcementText ?? this.announcementText,
       deliverySlots: deliverySlots ?? this.deliverySlots,
+      adminUpiId: adminUpiId ?? this.adminUpiId,
+      adminUpiName: adminUpiName ?? this.adminUpiName,
+      adminUpiQrUrl: adminUpiQrUrl ?? this.adminUpiQrUrl,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }

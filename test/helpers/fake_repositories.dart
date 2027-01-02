@@ -1565,6 +1565,52 @@ class FakeOrderRepository implements OrderRepository {
     );
     _emit();
   }
+
+  @override
+  Future<void> assignDeliveryBoyByAdmin({
+    required AppUser actor,
+    required BazaarOrder order,
+    required AppUser deliveryBoy,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.orderId == order.orderId);
+    if (idx < 0) return;
+    _orders[idx] = _orders[idx].copyWith(
+      deliveryBoyId: deliveryBoy.uid,
+      deliveryBoyName: deliveryBoy.displayName,
+      deliveryBoyPhone: deliveryBoy.phone,
+      status: OrderStatus.assigned,
+      acceptedAt: DateTime.now(),
+      statusHistory: [
+        ..._orders[idx].statusHistory,
+        OrderStatusEvent(
+          status: OrderStatus.assigned,
+          note: 'Assigned to ${deliveryBoy.displayName} by ${actor.displayName}',
+          updatedByUid: actor.uid,
+          at: DateTime.now(),
+        ),
+      ],
+    );
+    _emit();
+  }
+
+  @override
+  Future<void> submitUpiPaymentReference({
+    required String customerUid,
+    required String orderId,
+    required String upiTransactionRef,
+  }) async {
+    final refClean = upiTransactionRef.trim();
+    if (refClean.length < 6) {
+      throw ArgumentError('Invalid UTR');
+    }
+    final idx = _orders.indexWhere((o) => o.orderId == orderId);
+    if (idx < 0) return;
+    _orders[idx] = _orders[idx].copyWith(
+      upiTransactionRef: refClean,
+      paymentStatus: PaymentStatus.submitted,
+    );
+    _emit();
+  }
 }
 
 class FakeReviewRepository implements ReviewRepository {

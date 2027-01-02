@@ -56,13 +56,13 @@ class _AdminSettingsTabState extends ConsumerState<AdminSettingsTab> {
     _deliveryEnabled = settings.deliveryEnabled;
   }
 
-  Future<void> _save(String adminUid) async {
+  Future<void> _save(String adminUid, AppSettings current) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
     try {
       await ref.read(settingsRepositoryProvider).updateSettings(
             adminUid: adminUid,
-            settings: AppSettings(
+            settings: current.copyWith(
               marketName: _marketNameCtrl.text.trim(),
               tagline: _taglineCtrl.text.trim(),
               supportPhone: _supportPhoneCtrl.text.trim(),
@@ -222,7 +222,8 @@ class _AdminSettingsTabState extends ConsumerState<AdminSettingsTab> {
                             ),
                             const SizedBox(height: 16),
                             FilledButton.icon(
-                              onPressed: _saving ? null : () => _save(adminUid),
+                              onPressed:
+                                  _saving ? null : () => _save(adminUid, settings),
                               icon: const Icon(Icons.save_outlined),
                               label: Text(_saving ? 'Saving...' : 'Save Settings'),
                             ),

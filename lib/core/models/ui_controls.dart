@@ -17,6 +17,9 @@ class GlobalSystemControls {
     this.phoneOtpEnabled = false,
     this.minOrderAmount = AppDeliveryConfig.defaultMinOrderAmount,
     this.deliveryFee = AppDeliveryConfig.defaultDeliveryFee,
+    this.adminUpiId = '',
+    this.adminUpiName = 'Naurangia Bazaar',
+    this.adminUpiQrUrl = '',
   });
 
   /// `'none' | 'all' | 'customers' | 'sellers'`
@@ -31,6 +34,9 @@ class GlobalSystemControls {
   final bool phoneOtpEnabled;
   final double minOrderAmount;
   final double deliveryFee;
+  final String adminUpiId;
+  final String adminUpiName;
+  final String adminUpiQrUrl;
 
   bool isMaintenanceBlockedForRole({required bool isSeller, required bool isAdmin}) {
     if (isAdmin) return false;
@@ -98,6 +104,11 @@ class GlobalSystemControls {
         map['deliveryFee'],
         fallback: AppDeliveryConfig.defaultDeliveryFee,
       ),
+      adminUpiId: (map['adminUpiId'] as String? ?? '').trim(),
+      adminUpiName: (map['adminUpiName'] as String?)?.trim().isNotEmpty == true
+          ? (map['adminUpiName'] as String).trim()
+          : 'Naurangia Bazaar',
+      adminUpiQrUrl: (map['adminUpiQrUrl'] as String? ?? '').trim(),
     );
   }
 
@@ -113,6 +124,11 @@ class GlobalSystemControls {
         'phoneOtpEnabled': phoneOtpEnabled,
         'minOrderAmount': minOrderAmount,
         'deliveryFee': deliveryFee,
+        'adminUpiId': adminUpiId.trim(),
+        'adminUpiName': adminUpiName.trim().isNotEmpty
+            ? adminUpiName.trim()
+            : 'Naurangia Bazaar',
+        'adminUpiQrUrl': adminUpiQrUrl.trim(),
       };
 
   GlobalSystemControls copyWith({
@@ -127,6 +143,9 @@ class GlobalSystemControls {
     bool? phoneOtpEnabled,
     double? minOrderAmount,
     double? deliveryFee,
+    String? adminUpiId,
+    String? adminUpiName,
+    String? adminUpiQrUrl,
   }) {
     return GlobalSystemControls(
       maintenanceModeTarget:
@@ -141,6 +160,9 @@ class GlobalSystemControls {
       phoneOtpEnabled: phoneOtpEnabled ?? this.phoneOtpEnabled,
       minOrderAmount: minOrderAmount ?? this.minOrderAmount,
       deliveryFee: deliveryFee ?? this.deliveryFee,
+      adminUpiId: adminUpiId ?? this.adminUpiId,
+      adminUpiName: adminUpiName ?? this.adminUpiName,
+      adminUpiQrUrl: adminUpiQrUrl ?? this.adminUpiQrUrl,
     );
   }
 }

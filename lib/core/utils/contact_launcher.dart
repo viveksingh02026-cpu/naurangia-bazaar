@@ -35,6 +35,46 @@ class ContactLauncher {
     );
   }
 
+  static Uri? buildUpiPaymentUri({
+    required String upiId,
+    required String payeeName,
+    required double amount,
+    required String orderId,
+  }) {
+    final pa = upiId.trim();
+    if (pa.isEmpty || !pa.contains('@') || amount <= 0) return null;
+    final pn = payeeName.trim().isNotEmpty ? payeeName.trim() : 'Naurangia Bazaar';
+    final am = amount.toStringAsFixed(2);
+    final tn = 'Order ${orderId.trim()}'.trim();
+    return Uri(
+      scheme: 'upi',
+      host: 'pay',
+      queryParameters: <String, String>{
+        'pa': pa,
+        'pn': pn,
+        'am': am,
+        'cu': 'INR',
+        'tn': tn,
+      },
+    );
+  }
+
+  static Future<bool> launchUpiPayment({
+    required String upiId,
+    required String payeeName,
+    required double amount,
+    required String orderId,
+  }) async {
+    final uri = buildUpiPaymentUri(
+      upiId: upiId,
+      payeeName: payeeName,
+      amount: amount,
+      orderId: orderId,
+    );
+    if (uri == null) return false;
+    return launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   static Future<bool> callPhone(String rawPhone) async {
     final uri = buildPhoneUri(rawPhone);
     if (uri == null) return false;

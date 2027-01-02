@@ -218,3 +218,43 @@ final shoppingListGrandTotalProvider = Provider<double>((ref) {
   final config = ref.watch(appDeliveryConfigProvider);
   return subtotal + config.deliveryFee;
 });
+
+class AppUpiConfig {
+  const AppUpiConfig({
+    this.upiId = '',
+    this.upiName = 'Naurangia Bazaar',
+    this.upiQrUrl = '',
+  });
+
+  final String upiId;
+  final String upiName;
+  final String upiQrUrl;
+
+  bool get isConfigured =>
+      upiId.trim().isNotEmpty && upiId.trim().contains('@');
+}
+
+/// Resolves Super Admin UPI settings from `settings/public`, falling back
+/// to `settings/ui_controls.global` (CDN-cached in customer mode).
+final appUpiConfigProvider = Provider<AppUpiConfig>((ref) {
+  final settings = ref.watch(publicSettingsProvider).value;
+  final controls = ref.watch(uiControlsProvider).value;
+
+  final upiId = (settings?.adminUpiId.trim().isNotEmpty ?? false)
+      ? settings!.adminUpiId.trim()
+      : (controls?.global.adminUpiId.trim() ?? '');
+  final upiName = (settings?.adminUpiName.trim().isNotEmpty ?? false)
+      ? settings!.adminUpiName.trim()
+      : ((controls?.global.adminUpiName.trim().isNotEmpty ?? false)
+          ? controls!.global.adminUpiName.trim()
+          : 'Naurangia Bazaar');
+  final upiQrUrl = (settings?.adminUpiQrUrl.trim().isNotEmpty ?? false)
+      ? settings!.adminUpiQrUrl.trim()
+      : (controls?.global.adminUpiQrUrl.trim() ?? '');
+
+  return AppUpiConfig(
+    upiId: upiId,
+    upiName: upiName,
+    upiQrUrl: upiQrUrl,
+  );
+});

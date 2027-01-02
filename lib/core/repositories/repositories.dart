@@ -419,6 +419,20 @@ abstract class OrderRepository {
     required OrderStatus nextStatus,
     bool paymentCollected = false,
   });
+
+  /// Admin manually assigns or reassigns a delivery boy to an order.
+  Future<void> assignDeliveryBoyByAdmin({
+    required AppUser actor,
+    required BazaarOrder order,
+    required AppUser deliveryBoy,
+  });
+
+  /// Customer submits a 12-digit UTR / reference number for a pending UPI order.
+  Future<void> submitUpiPaymentReference({
+    required String customerUid,
+    required String orderId,
+    required String upiTransactionRef,
+  });
 }
 
 /// Thrown when an order cannot be claimed because another delivery boy accepted it first.
