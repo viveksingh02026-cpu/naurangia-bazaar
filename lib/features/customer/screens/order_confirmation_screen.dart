@@ -156,8 +156,12 @@ class _OrderConfirmationScreenState
     final args = widget.args;
     ref.watch(currentUserProfileProvider);
     final settings = ref.watch(publicSettingsProvider).value;
-    final upiConfig = ref.watch(liveUpiConfigProvider).value ??
-        ref.watch(appUpiConfigProvider);
+    final cachedUpi = ref.watch(appUpiConfigProvider);
+    final upiConfig = ref.watch(liveUpiConfigProvider).when(
+          data: (v) => v,
+          loading: () => cachedUpi,
+          error: (_, _) => cachedUpi,
+        );
 
     if (!_upiTabInitialized) {
       _upiTabInitialized = true;
