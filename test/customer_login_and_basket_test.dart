@@ -311,7 +311,7 @@ void main() {
       find.widgetWithText(TextField, 'Landmark / Mohalla / Pata *'),
       'Near Old Hospital Road, Naurangia',
     );
-    final upiTile = find.text('UPI on Delivery');
+    final upiTile = find.text('Pay via UPI (QR / UPI App)');
     await Scrollable.ensureVisible(tester.element(upiTile), alignment: 0.4);
     await tester.pumpAndSettle();
     await tester.tap(upiTile);
@@ -326,8 +326,8 @@ void main() {
     await tester.tap(submitOrderBtn);
     await tester.pumpAndSettle();
 
-    // Order Confirmation screen displays ID & Support buttons.
-    expect(find.text('Order Confirmed'), findsOneWidget);
+    // Order Confirmation screen displays UPI Payment step & Support buttons.
+    expect(find.text('Complete UPI Payment'), findsOneWidget);
     expect(find.text('WhatsApp Support'), findsOneWidget);
 
     final createdOrders = await fakeOrders.watchAllOrders().first;

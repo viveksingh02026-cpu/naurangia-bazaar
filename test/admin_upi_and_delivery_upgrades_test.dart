@@ -274,7 +274,10 @@ void main() {
     expect(find.text('Pay ₹265 via UPI App (GPay / PhonePe / Paytm)'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '401234567890');
-    await tester.tap(find.text('I have paid'));
+    final paidBtn = find.text('I have paid');
+    await Scrollable.ensureVisible(tester.element(paidBtn), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(paidBtn);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Payment verification pending'), findsOneWidget);

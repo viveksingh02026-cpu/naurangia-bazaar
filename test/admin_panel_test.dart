@@ -195,7 +195,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Verma Kirana'), findsWidgets);
 
-    await tester.tap(find.text('Support Tickets'));
+    final ticketsItem = find.text('Support Tickets');
+    await Scrollable.ensureVisible(
+      tester.element(ticketsItem),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(ticketsItem);
     await tester.pumpAndSettle();
     expect(find.textContaining('Order ETA'), findsOneWidget);
 
