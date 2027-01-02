@@ -278,6 +278,8 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
+    await tester.ensureVisible(find.text('हि'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('हि'));
     await tester.pumpAndSettle();
     expect(find.text('नौरंगिया'), findsWidgets);

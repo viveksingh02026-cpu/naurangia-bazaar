@@ -165,7 +165,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('+ Add'),
+      find.text('+ Add').first,
       150,
       scrollable: find.byType(Scrollable).first,
     );
@@ -270,7 +270,7 @@ void main() {
 
     // Add item from Home grid into persistent Shopping List.
     await tester.scrollUntilVisible(
-      find.text('+ Add'),
+      find.text('+ Add').first,
       150,
       scrollable: find.byType(Scrollable).first,
     );
