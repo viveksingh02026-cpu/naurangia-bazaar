@@ -188,6 +188,10 @@ void main() {
   });
 
   testWidgets('AdminUpiDeliverySettingsTab saves to both public settings & ui_controls and surfaces mirror errors', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     const admin = AppUser(
       uid: 'admin-1',
       email: 'viveksingh02026@gmail.com',
