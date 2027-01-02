@@ -34,7 +34,7 @@ class PriceComparisonGroup {
   final List<PriceComparisonEntry> entries;
 
   double get savings => maxPrice - minPrice;
-  int get shopCount => entries.length;
+  int get shopCount => entries.map((e) => e.shop.shopId).toSet().length;
 }
 
 class PriceComparisonEngine {
@@ -71,7 +71,8 @@ class PriceComparisonEngine {
     final groups = <PriceComparisonGroup>[];
     for (final entry in grouped.entries) {
       final items = entry.value;
-      if (onlyMultiShop && items.length < 2) continue;
+      final distinctShops = items.map((p) => p.shopId).toSet().length;
+      if (onlyMultiShop && distinctShops < 2) continue;
 
       items.sort((a, b) {
         final priceCmp = a.price.compareTo(b.price);

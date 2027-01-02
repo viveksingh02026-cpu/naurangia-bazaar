@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/providers/shopping_list_provider.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
@@ -11,7 +12,7 @@ import 'package:naurangia_bazaar/core/utils/price_comparison.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
-import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/shopping_list_widgets.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 
 class CustomerProductDetailScreen extends ConsumerWidget {
@@ -79,7 +80,8 @@ class CustomerProductDetailScreen extends ConsumerWidget {
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
-          BasketAppBarButton(strings: strings),
+          const ShoppingListAppBarButton(),
+          const SizedBox(width: 4),
         ],
       ),
       floatingActionButton: const SupportChatFab(),
@@ -160,32 +162,6 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                         const SizedBox(height: 14),
                         Text(product.description),
                       ],
-                      if (ref.watch(enableOrdersProvider)) ...[
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            BasketActionButton(
-                              product: product,
-                              shop: shop,
-                              strings: strings,
-                            ),
-                            if (ref
-                                .watch(basketByProductIdProvider)
-                                .containsKey(product.productId))
-                              TextButton.icon(
-                                onPressed: () => context.go('/cart'),
-                                icon: const Icon(
-                                  Icons.shopping_cart_outlined,
-                                  size: 18,
-                                ),
-                                label: Text(strings.viewBasket),
-                              ),
-                          ],
-                        ),
-                      ],
                       const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -214,6 +190,16 @@ class CustomerProductDetailScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      if (isHomeDeliveryShop(shop)) ...[
+                        const SizedBox(height: 14),
+                        ShoppingListActionButton(
+                          product: product,
+                          shop: shop,
+                          compact: false,
+                          fullWidth: true,
+                          label: '+ Add to Shopping List',
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       Wrap(
                         spacing: 10,

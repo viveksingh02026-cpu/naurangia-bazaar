@@ -10,7 +10,7 @@ import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/utils/price_comparison.dart';
 import 'package:naurangia_bazaar/core/widgets/app_states.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
-import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/shopping_list_widgets.dart';
 
 class CustomerCompareScreen extends ConsumerStatefulWidget {
   const CustomerCompareScreen({super.key});
@@ -109,8 +109,10 @@ class _CustomerCompareScreenState extends ConsumerState<CustomerCompareScreen> {
                         )
                       : null,
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+              : RefreshIndicator(
+                  onRefresh: () => refreshCustomerCatalog(ref),
+                  child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   itemCount: groups.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
@@ -322,10 +324,9 @@ class _CustomerCompareScreenState extends ConsumerState<CustomerCompareScreen> {
                                     const SizedBox(height: 6),
                                     Align(
                                       alignment: Alignment.centerRight,
-                                      child: BasketActionButton(
+                                      child: ShoppingListActionButton(
                                         product: entry.product,
                                         shop: entry.shop,
-                                        strings: strings,
                                         compact: true,
                                       ),
                                     ),
@@ -338,6 +339,7 @@ class _CustomerCompareScreenState extends ConsumerState<CustomerCompareScreen> {
                       ),
                     );
                   },
+                ),
                 ),
         ),
       ],

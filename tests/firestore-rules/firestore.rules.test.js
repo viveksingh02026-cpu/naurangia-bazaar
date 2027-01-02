@@ -1636,21 +1636,37 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     );
     await assertSucceeds(multiOkBatch.commit());
 
-    // Over-cap 3-item order MUST FAIL (client chunks shop checkouts cleanly at 2 items/order).
+    // Shopping List 3-item order (<= 50 items) now succeeds when subtotal covers validated items.
     const threeItemOrder = buildOrderPayload({
-      orderId: 'ord-three-bad',
+      orderId: 'ord-three-ok',
       customerUid: 'active-cust-uid',
       customerName: 'Ravi Kumar',
       amount: 380,
     });
     for (let k = 0; k < 2; k++) threeItemOrder.items.push({ ...sugarItem });
     const threeBatch = writeBatch(custDb);
-    threeBatch.set(doc(custDb, 'orders/ord-three-bad'), threeItemOrder);
+    threeBatch.set(doc(custDb, 'orders/ord-three-ok'), threeItemOrder);
     threeBatch.set(
-      doc(custDb, 'payments/ord-three-bad'),
-      buildPaymentPayload({ orderId: 'ord-three-bad', customerUid: 'active-cust-uid', amount: 380 }),
+      doc(custDb, 'payments/ord-three-ok'),
+      buildPaymentPayload({ orderId: 'ord-three-ok', customerUid: 'active-cust-uid', amount: 380 }),
     );
-    await assertFails(threeBatch.commit());
+    await assertSucceeds(threeBatch.commit());
+
+    // Over-cap 51-item order MUST FAIL.
+    const fiftyOneOrder = buildOrderPayload({
+      orderId: 'ord-51-bad',
+      customerUid: 'active-cust-uid',
+      customerName: 'Ravi Kumar',
+      amount: 2540,
+    });
+    for (let k = 0; k < 50; k++) fiftyOneOrder.items.push({ ...sugarItem });
+    const fiftyOneBatch = writeBatch(custDb);
+    fiftyOneBatch.set(doc(custDb, 'orders/ord-51-bad'), fiftyOneOrder);
+    fiftyOneBatch.set(
+      doc(custDb, 'payments/ord-51-bad'),
+      buildPaymentPayload({ orderId: 'ord-51-bad', customerUid: 'active-cust-uid', amount: 2540 }),
+    );
+    await assertFails(fiftyOneBatch.commit());
 
     // Subtotal mismatch on 2-item order (paying only ₹290 for ₹335 basket) MUST FAIL.
     const subtotalTamperOrder = buildOrderPayload({

@@ -366,6 +366,23 @@ abstract class OrderRepository {
     int estimatedDeliveryMinutes = 45,
   });
 
+  /// Places a single Home Delivery Shopping List order with `status: 'pending'`,
+  /// delivery fee, landmark, and selected delivery slot.
+  Future<String> placeShoppingListOrder({
+    required AppUser customer,
+    required List<ShoppingListItem> items,
+    required Map<String, Product> liveProductsById,
+    required Map<String, Shop> liveShopsById,
+    required String deliveryAreaId,
+    required String deliveryAreaName,
+    required String landmark,
+    required String deliverySlot,
+    required String contactPhone,
+    required double deliveryFee,
+    required PaymentMethod paymentMethod,
+    int estimatedDeliveryMinutes = 45,
+  });
+
   Future<void> updateOrderStatus({
     required String actorUid,
     required UserRole actorRole,

@@ -6,7 +6,7 @@ import 'package:naurangia_bazaar/core/utils/contact_launcher.dart';
 import 'package:naurangia_bazaar/core/utils/formatters.dart';
 import 'package:naurangia_bazaar/core/widgets/bazaar_image.dart';
 import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
-import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/shopping_list_widgets.dart';
 
 /// Compact grid product card matching Naurangia Bazaar mobile storefront mockup.
 class CustomerGridProductCard extends StatelessWidget {
@@ -147,10 +147,9 @@ class CustomerGridProductCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  BasketActionButton(
+                  ShoppingListActionButton(
                     product: product,
                     shop: shop,
-                    strings: strings,
                     compact: true,
                   ),
                 ],
@@ -356,10 +355,9 @@ class CustomerProductCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        BasketActionButton(
+                        ShoppingListActionButton(
                           product: product,
                           shop: shop,
-                          strings: strings,
                           compact: true,
                         ),
                       ],

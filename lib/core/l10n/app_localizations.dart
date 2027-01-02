@@ -220,6 +220,8 @@ class AppStrings {
 
   String orderStatusLabel(OrderStatus status) {
     switch (status) {
+      case OrderStatus.pending:
+        return isHindi ? 'पेंडिंग' : 'Pending';
       case OrderStatus.placed:
         return isHindi ? 'ऑर्डर प्राप्त' : 'Order Placed';
       case OrderStatus.confirmed:

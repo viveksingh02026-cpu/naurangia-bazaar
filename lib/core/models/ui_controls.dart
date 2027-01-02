@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:naurangia_bazaar/core/models/firestore_helpers.dart';
+import 'package:naurangia_bazaar/core/models/shopping_list_item.dart';
 
 class GlobalSystemControls {
   const GlobalSystemControls({
@@ -14,6 +15,8 @@ class GlobalSystemControls {
     this.announcementText = '',
     this.googleSignInEnabled = true,
     this.phoneOtpEnabled = false,
+    this.minOrderAmount = AppDeliveryConfig.defaultMinOrderAmount,
+    this.deliveryFee = AppDeliveryConfig.defaultDeliveryFee,
   });
 
   /// `'none' | 'all' | 'customers' | 'sellers'`
@@ -26,6 +29,8 @@ class GlobalSystemControls {
   final String announcementText;
   final bool googleSignInEnabled;
   final bool phoneOtpEnabled;
+  final double minOrderAmount;
+  final double deliveryFee;
 
   bool isMaintenanceBlockedForRole({required bool isSeller, required bool isAdmin}) {
     if (isAdmin) return false;
@@ -85,6 +90,14 @@ class GlobalSystemControls {
       announcementText: (map['announcementText'] as String? ?? '').trim(),
       googleSignInEnabled: parseBool(map['googleSignInEnabled'], fallback: true),
       phoneOtpEnabled: parseBool(map['phoneOtpEnabled'], fallback: false),
+      minOrderAmount: parseDouble(
+        map['minOrderAmount'],
+        fallback: AppDeliveryConfig.defaultMinOrderAmount,
+      ),
+      deliveryFee: parseDouble(
+        map['deliveryFee'],
+        fallback: AppDeliveryConfig.defaultDeliveryFee,
+      ),
     );
   }
 
@@ -98,6 +111,8 @@ class GlobalSystemControls {
         'announcementText': announcementText,
         'googleSignInEnabled': googleSignInEnabled,
         'phoneOtpEnabled': phoneOtpEnabled,
+        'minOrderAmount': minOrderAmount,
+        'deliveryFee': deliveryFee,
       };
 
   GlobalSystemControls copyWith({
@@ -110,6 +125,8 @@ class GlobalSystemControls {
     String? announcementText,
     bool? googleSignInEnabled,
     bool? phoneOtpEnabled,
+    double? minOrderAmount,
+    double? deliveryFee,
   }) {
     return GlobalSystemControls(
       maintenanceModeTarget:
@@ -122,6 +139,8 @@ class GlobalSystemControls {
       announcementText: announcementText ?? this.announcementText,
       googleSignInEnabled: googleSignInEnabled ?? this.googleSignInEnabled,
       phoneOtpEnabled: phoneOtpEnabled ?? this.phoneOtpEnabled,
+      minOrderAmount: minOrderAmount ?? this.minOrderAmount,
+      deliveryFee: deliveryFee ?? this.deliveryFee,
     );
   }
 }

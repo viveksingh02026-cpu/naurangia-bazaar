@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:naurangia_bazaar/core/models/firestore_helpers.dart';
 
 enum OrderStatus {
+  pending('pending'),
   placed('placed'),
   confirmed('confirmed'),
   packing('packing'),
@@ -15,6 +16,8 @@ enum OrderStatus {
   static OrderStatus fromString(Object? raw) {
     if (raw is String) {
       switch (raw.trim().toLowerCase()) {
+        case 'pending':
+          return OrderStatus.pending;
         case 'placed':
           return OrderStatus.placed;
         case 'confirmed':
@@ -183,6 +186,8 @@ class BazaarOrder {
     this.deliveryAreaId = 'naurangia',
     this.deliveryAreaName = 'Naurangia',
     required this.deliveryAddress,
+    this.landmark = '',
+    this.deliverySlot = '',
     this.deliveryNote = '',
     required this.items,
     required this.subtotalAmount,
@@ -208,6 +213,8 @@ class BazaarOrder {
   final String deliveryAreaId;
   final String deliveryAreaName;
   final String deliveryAddress;
+  final String landmark;
+  final String deliverySlot;
   final String deliveryNote;
   final List<OrderItem> items;
   final double subtotalAmount;
@@ -255,6 +262,8 @@ class BazaarOrder {
               ? 'Naurangia'
               : (map['deliveryAreaName'] as String).trim(),
       deliveryAddress: (map['deliveryAddress'] as String? ?? '').trim(),
+      landmark: (map['landmark'] as String? ?? '').trim(),
+      deliverySlot: (map['deliverySlot'] as String? ?? '').trim(),
       deliveryNote: (map['deliveryNote'] as String? ?? '').trim(),
       items: rawItems,
       subtotalAmount: parseDouble(map['subtotalAmount'], fallback: 0),
@@ -291,6 +300,8 @@ class BazaarOrder {
       'deliveryAreaId': deliveryAreaId.trim(),
       'deliveryAreaName': deliveryAreaName.trim(),
       'deliveryAddress': deliveryAddress.trim(),
+      if (landmark.trim().isNotEmpty) 'landmark': landmark.trim(),
+      if (deliverySlot.trim().isNotEmpty) 'deliverySlot': deliverySlot.trim(),
       'deliveryNote': deliveryNote.trim(),
       'items': items.map((i) => i.toMap()).toList(),
       'subtotalAmount': subtotalAmount,
@@ -323,6 +334,8 @@ class BazaarOrder {
       deliveryAreaId: deliveryAreaId,
       deliveryAreaName: deliveryAreaName,
       deliveryAddress: deliveryAddress,
+      landmark: landmark,
+      deliverySlot: deliverySlot,
       deliveryNote: deliveryNote,
       items: items,
       subtotalAmount: subtotalAmount,

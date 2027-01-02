@@ -15,6 +15,7 @@ export 'order.dart';
 export 'product.dart';
 export 'review.dart';
 export 'shop.dart';
+export 'shopping_list_item.dart';
 export 'stock_status.dart';
 export 'support_ticket.dart';
 export 'ui_controls.dart';

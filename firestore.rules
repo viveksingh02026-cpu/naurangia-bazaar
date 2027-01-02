@@ -24,9 +24,10 @@ rules_version = '2';
 //     targetId, targetLabel, areaId, placement ('home_hero' | 'home_promo' | 'tutorials_top', optional),
 //     sortOrder, isActive, startDate, endDate, createdAt, updatedAt
 // - orders/{orderId}: orderId, customerUid, customerName, customerPhone, shopId, shopName, deliveryAreaId,
-//     deliveryAreaName, deliveryAddress, deliveryNote, items (<= 2; client checkout splits >2-item shop baskets), subtotalAmount, totalSavings, deliveryFee,
-//     totalAmount, status, paymentMethod, paymentStatus, upiTransactionRef, estimatedDeliveryMinutes,
-//     statusHistory (<= 20), createdAt, updatedAt
+//     deliveryAreaName, deliveryAddress, landmark (optional), deliverySlot (optional), deliveryNote,
+//     items (1..50; first 2 items catalog/price-validated), subtotalAmount, totalSavings, deliveryFee (0..500),
+//     totalAmount (subtotalAmount + deliveryFee), status ('pending' | 'placed' | ...), paymentMethod, paymentStatus,
+//     upiTransactionRef, estimatedDeliveryMinutes, statusHistory (<= 20), createdAt, updatedAt
 // - payments/{paymentId}: paymentId, orderId, customerUid, shopId, amount, method, status,
 //     upiTransactionRef, proofImageUrl, createdAt, updatedAt
 // - reviews/{reviewId}: reviewId, shopId, shopName, productId, productName, orderId, customerUid, customerName,
@@ -830,7 +831,7 @@ service cloud.firestore {
         && userData().isActive == true
         && d.keys().hasOnly([
           'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
-          'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'deliveryNote',
+          'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'landmark', 'deliverySlot', 'deliveryNote',
           'items', 'subtotalAmount', 'totalSavings', 'deliveryFee', 'totalAmount',
           'status', 'paymentMethod', 'paymentStatus', 'upiTransactionRef',
           'estimatedDeliveryMinutes', 'statusHistory', 'createdAt', 'updatedAt'
@@ -839,8 +840,8 @@ service cloud.firestore {
         && d.customerUid == request.auth.uid
         && d.createdAt == request.time
         && d.updatedAt == request.time
-        && d.status == 'placed'
-        && d.deliveryFee == 0
+        && d.status in ['placed', 'pending']
+        && d.deliveryFee is number && d.deliveryFee >= 0 && d.deliveryFee <= 500
         && (
           (d.paymentMethod == 'cod' && d.paymentStatus == 'pending' && d.upiTransactionRef == '')
           || (d.paymentMethod == 'upi' && d.paymentStatus in ['pending', 'submitted'] && d.upiTransactionRef is string && d.upiTransactionRef.size() <= 80)
@@ -850,16 +851,21 @@ service cloud.firestore {
         && d.deliveryAreaId is string && d.deliveryAreaId.matches('(?s)^.{1,80}$')
         && d.deliveryAreaName is string && d.deliveryAreaName.matches('(?s)^.{1,80}$')
         && d.deliveryAddress is string && d.deliveryAddress.matches('(?s)^.{3,240}$')
+        && (!('landmark' in d) || (d.landmark is string && d.landmark.size() <= 200))
+        && (!('deliverySlot' in d) || (d.deliverySlot is string && d.deliverySlot.size() <= 80))
         && d.deliveryNote is string && d.deliveryNote.size() <= 300
-        && sub is number && sub > 0
+        && sub is number && sub > 0 && sub <= 10000000
         && d.totalSavings is number && d.totalSavings >= 0 && d.totalSavings <= 10000000
-        && d.totalAmount is number && d.totalAmount > 0
-        && math.abs(d.totalAmount - sub) <= 0.01
+        && d.totalAmount is number && d.totalAmount > 0 && d.totalAmount <= 10000500
+        && math.abs(d.totalAmount - (sub + d.deliveryFee)) <= 0.01
         && d.estimatedDeliveryMinutes is int && d.estimatedDeliveryMinutes >= 5 && d.estimatedDeliveryMinutes <= 240
         && d.statusHistory is list && d.statusHistory.size() == 1
-        && isValidOrderStatusEvent(d.statusHistory[0], 'placed', request.auth.uid)
-        && items is list && itemCount >= 1 && itemCount <= 2
-        && math.abs(sub - (items[0].lineTotal + (itemCount == 2 ? items[1].lineTotal : 0))) <= 0.01
+        && isValidOrderStatusEvent(d.statusHistory[0], d.status, request.auth.uid)
+        && items is list && itemCount >= 1 && itemCount <= 50
+        && (
+          (itemCount <= 2 && math.abs(sub - (items[0].lineTotal + (itemCount == 2 ? items[1].lineTotal : 0))) <= 0.01)
+          || (itemCount > 2 && sub > 0 && sub <= 10000000 && sub + 0.01 >= (items[0].lineTotal + items[1].lineTotal))
+        )
         && shopId is string && shopId.size() >= 1 && shopId.size() <= 128
         && isValidOrderShopMatch(shopId, d.shopName)
         && isValidOrderItemForShop(shopId, items[0])
@@ -868,7 +874,8 @@ service cloud.firestore {
     }
 
     function isValidOrderTransition(prevStatus, nextStatus) {
-      return (prevStatus == 'placed' && nextStatus in ['confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
+      return (prevStatus == 'pending' && nextStatus in ['placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
+        || (prevStatus == 'placed' && nextStatus in ['confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
         || (prevStatus == 'confirmed' && nextStatus in ['packing', 'out_for_delivery', 'delivered', 'cancelled'])
         || (prevStatus == 'packing' && nextStatus in ['out_for_delivery', 'delivered', 'cancelled'])
         || (prevStatus == 'out_for_delivery' && nextStatus in ['delivered', 'cancelled']);
@@ -889,7 +896,7 @@ service cloud.firestore {
       let oldD = resource.data;
       return isAssignedShopSeller(oldD.shopId)
         && newD.diff(oldD).affectedKeys().hasOnly(['status', 'paymentStatus', 'statusHistory', 'updatedAt'])
-        && newD.status in ['placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
+        && newD.status in ['pending', 'placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
         && newD.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
         && (
           newD.status == oldD.status
@@ -1187,7 +1194,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'marketName', 'tagline', 'supportPhone', 'supportWhatsapp', 'supportEmail',
           'noticeBannerEn', 'noticeBannerHi', 'maintenanceMode',
-          'deliveryEnabled', 'defaultDeliveryMinutes', 'updatedAt'
+          'deliveryEnabled', 'defaultDeliveryMinutes',
+          'minOrderAmount', 'deliveryFee', 'announcementText', 'deliverySlots',
+          'updatedAt'
         ])
         && data.marketName is string && data.marketName.size() >= 1 && data.marketName.size() <= 100
         && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160
@@ -1199,6 +1208,10 @@ service cloud.firestore {
         && data.maintenanceMode is bool
         && (!('deliveryEnabled' in data) || data.deliveryEnabled is bool)
         && (!('defaultDeliveryMinutes' in data) || (data.defaultDeliveryMinutes is int && data.defaultDeliveryMinutes >= 15 && data.defaultDeliveryMinutes <= 240))
+        && (!('minOrderAmount' in data) || (data.minOrderAmount is number && data.minOrderAmount >= 0 && data.minOrderAmount <= 100000))
+        && (!('deliveryFee' in data) || (data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000))
+        && (!('announcementText' in data) || (data.announcementText is string && data.announcementText.size() <= 300))
+        && (!('deliverySlots' in data) || (data.deliverySlots is list && data.deliverySlots.size() <= 10))
         && data.updatedAt is timestamp;
     }
 
@@ -1235,6 +1248,8 @@ service cloud.firestore {
         && data.get('configVersion', 0) is int
         && data.get('configVersion', 0) >= 1
         && data.get('global', null) is map
+        && (!('minOrderAmount' in data.global) || (data.global.minOrderAmount is number && data.global.minOrderAmount >= 0 && data.global.minOrderAmount <= 100000))
+        && (!('deliveryFee' in data.global) || (data.global.deliveryFee is number && data.global.deliveryFee >= 0 && data.global.deliveryFee <= 5000))
         && data.get('customer', null) is map
         && data.get('seller', null) is map
         && data.get('overrides', null) is map
@@ -2094,7 +2109,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && areImmutableFieldsUnchanged([
           'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
-          'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'items',
+          'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'landmark', 'deliverySlot', 'items',
           'subtotalAmount', 'totalSavings', 'deliveryFee', 'totalAmount', 'paymentMethod', 'createdAt'
         ])
         && (
@@ -2104,7 +2119,7 @@ service cloud.firestore {
               'status', 'paymentStatus', 'statusHistory', 'upiTransactionRef',
               'estimatedDeliveryMinutes', 'deliveryNote', 'updatedAt'
             ])
-            && request.resource.data.status in ['placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
+            && request.resource.data.status in ['pending', 'placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
             && request.resource.data.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
             && request.resource.data.upiTransactionRef is string && request.resource.data.upiTransactionRef.size() <= 80
             && request.resource.data.deliveryNote is string && request.resource.data.deliveryNote.size() <= 300

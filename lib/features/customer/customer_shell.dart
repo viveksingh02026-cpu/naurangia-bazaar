@@ -8,9 +8,11 @@ import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
+import 'package:naurangia_bazaar/core/providers/shopping_list_provider.dart';
 import 'package:naurangia_bazaar/core/theme/app_theme.dart';
 import 'package:naurangia_bazaar/core/widgets/naurangia_logo.dart';
 import 'package:naurangia_bazaar/core/widgets/system_lock_view.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/shopping_list_widgets.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/support_chat_sheet.dart';
 
 class CustomerShell extends ConsumerStatefulWidget {
@@ -109,7 +111,8 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
 
     final ordersEnabled = ref.watch(enableOrdersProvider) &&
         controls.customer.enableCartCheckout;
-    final cartCount = ordersEnabled ? ref.watch(basketItemCountProvider) : 0;
+    final deliveryConfig = ref.watch(appDeliveryConfigProvider);
+    final cartCount = ref.watch(shoppingListTotalUnitsProvider);
     final unreadNotifications = ref.watch(unreadNotificationCountProvider);
 
     final selectedArea =
@@ -130,11 +133,16 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
 
     final routes = ['/', '/categories', '/shops', '/compare', '/account'];
 
+    final hideMiniBar = currentPath.startsWith('/shopping-list') ||
+        currentPath.startsWith('/cart') ||
+        currentPath.startsWith('/basket') ||
+        currentPath.startsWith('/checkout') ||
+        currentPath.startsWith('/order-confirmation');
+
     final bodyContent = Column(
       children: [
-        if (controls.global.announcementEnabled &&
-            controls.global.announcementText.trim().isNotEmpty)
-          GlobalAnnouncementBar(text: controls.global.announcementText),
+        if (controls.global.announcementEnabled)
+          GlobalAnnouncementBar(text: deliveryConfig.effectiveAnnouncementText),
         if (settings != null && settings.maintenanceMode)
           Container(
             width: double.infinity,
@@ -171,6 +179,11 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
             ),
           ),
         ),
+        if (!hideMiniBar)
+          Padding(
+            padding: EdgeInsets.only(bottom: isWide ? 4 : 18),
+            child: const ShoppingListFloatingBar(),
+          ),
       ],
     );
 
@@ -230,17 +243,7 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: strings.refresh,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            onPressed: () => refreshCustomerCatalog(ref),
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: AppColors.textPrimary,
-              size: 23,
-            ),
-          ),
+          const ShoppingListAppBarButton(),
           IconButton(
             tooltip: 'Notifications',
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -262,28 +265,6 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
               ),
             ),
           ),
-          if (ordersEnabled)
-            IconButton(
-              tooltip: strings.cart,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              onPressed: () => context.go('/cart'),
-              icon: Badge.count(
-                count: cartCount,
-                isLabelVisible: cartCount > 0,
-                backgroundColor: AppColors.red,
-                textStyle: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-                child: const Icon(
-                  Icons.shopping_cart_outlined,
-                  color: AppColors.textPrimary,
-                  size: 24,
-                ),
-              ),
-            ),
           const SizedBox(width: 6),
         ],
       ),
@@ -730,26 +711,28 @@ class _CustomerMenuDrawer extends StatelessWidget {
                 title: Text('${strings.deals} (${strings.comparePrices})'),
                 onTap: () => goRoute('/compare'),
               ),
-            if (ordersEnabled)
-              ListTile(
-                leading: const Icon(Icons.shopping_cart_outlined),
-                title: Text(strings.cart),
-                trailing: cartCount > 0
-                    ? CircleAvatar(
-                        radius: 11,
-                        backgroundColor: AppColors.red,
-                        child: Text(
-                          '$cartCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
+            ListTile(
+              leading: const Icon(Icons.shopping_cart_outlined),
+              title: const Text('Shopping List'),
+              trailing: cartCount > 0
+                  ? CircleAvatar(
+                      radius: 11,
+                      backgroundColor: AppColors.primary,
+                      child: Text(
+                        '$cartCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
-                      )
-                    : null,
-                onTap: () => goRoute('/cart'),
-              ),
+                      ),
+                    )
+                  : null,
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/shopping-list');
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.person_outline_rounded),
               title: Text(strings.account),

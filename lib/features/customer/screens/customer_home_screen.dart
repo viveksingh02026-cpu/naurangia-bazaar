@@ -15,6 +15,7 @@ import 'package:naurangia_bazaar/core/widgets/stock_badge.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/basket_action_button.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/community_discovery_widgets.dart';
 import 'package:naurangia_bazaar/features/customer/widgets/customer_cards.dart';
+import 'package:naurangia_bazaar/features/customer/widgets/shopping_list_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class CustomerHomeScreen extends ConsumerStatefulWidget {
@@ -586,7 +587,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                   final cardWidth = (constraints.maxWidth - 16) / 3;
                   final displayCount = trendingProducts.length.clamp(1, 9);
                   return SizedBox(
-                    height: 204,
+                    height: 222,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: displayCount,
@@ -1338,7 +1339,6 @@ class _ReferenceTrendingProductCard extends StatelessWidget {
       _ => (strings.popularBadge, AppColors.primary),
     };
 
-    final outOfStock = product.stockStatus == StockStatus.outOfStock;
     final hasRating = ratingCount > 0 || ratingAvg > 0;
     final displayTitle = product.brand.trim().isNotEmpty
         ? '${product.brand.trim()} ${product.localizedName(strings.languageCode)}'
@@ -1446,60 +1446,27 @@ class _ReferenceTrendingProductCard extends StatelessWidget {
                         ),
                       ),
                     const Spacer(),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              AppFormatters.formatPriceWithDecimals(
-                                product.price,
-                              ),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                          ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        AppFormatters.formatPriceWithDecimals(
+                          product.price,
                         ),
-                        if (showAddToCart) ...[
-                          const SizedBox(width: 4),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(999),
-                            onTap: outOfStock ? null : onAddToCart,
-                            child: Container(
-                              width: 27,
-                              height: 27,
-                              decoration: BoxDecoration(
-                                color: outOfStock
-                                    ? AppColors.textSecondary
-                                    : AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: inCartQty > 0
-                                  ? Center(
-                                      child: Text(
-                                        '$inCartQty',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.shopping_cart_rounded,
-                                      color: Colors.white,
-                                      size: 14,
-                                    ),
-                            ),
-                          ),
-                        ],
-                      ],
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    ShoppingListActionButton(
+                      product: product,
+                      shop: shop,
+                      compact: true,
+                      fullWidth: true,
                     ),
                   ],
                 ),

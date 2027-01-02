@@ -1327,6 +1327,94 @@ class FakeOrderRepository implements OrderRepository {
   }
 
   @override
+  Future<String> placeShoppingListOrder({
+    required AppUser customer,
+    required List<ShoppingListItem> items,
+    required Map<String, Product> liveProductsById,
+    required Map<String, Shop> liveShopsById,
+    required String deliveryAreaId,
+    required String deliveryAreaName,
+    required String landmark,
+    required String deliverySlot,
+    required String contactPhone,
+    required double deliveryFee,
+    required PaymentMethod paymentMethod,
+    int estimatedDeliveryMinutes = 45,
+  }) async {
+    final primaryShopId = items.isNotEmpty ? items.first.shopId : 'shop-1';
+    final primaryShop = liveShopsById[primaryShopId];
+    final orderItems = items.map((i) {
+      final p = liveProductsById[i.productId];
+      return OrderItem(
+        productId: i.productId,
+        productName: p?.name ?? i.productName,
+        productNameHi: p?.nameHi ?? i.productNameHi,
+        brand: p?.brand ?? i.brand,
+        unitLabel: p?.formattedPack ?? i.unitLabel,
+        quantity: i.quantity,
+        unitPrice: p?.price ?? i.unitPrice,
+        mrp: p?.effectiveMrp ?? i.effectiveMrp,
+        imageUrl: p?.imageUrl ?? i.imageUrl,
+      );
+    }).toList();
+    final subtotal = orderItems.fold<double>(0, (s, i) => s + i.lineTotal);
+    final savings = orderItems.fold<double>(0, (s, i) => s + i.lineSavings);
+    final total = subtotal + deliveryFee;
+    final id = 'ord-${_orders.length + 1}';
+    _orders.insert(
+      0,
+      BazaarOrder(
+        orderId: id,
+        customerUid: customer.uid,
+        customerName: customer.displayName,
+        customerPhone: contactPhone,
+        shopId: primaryShopId,
+        shopName: primaryShop?.name ?? (items.isNotEmpty ? items.first.shopName : 'Home Delivery'),
+        deliveryAreaId: deliveryAreaId,
+        deliveryAreaName: deliveryAreaName,
+        deliveryAddress: landmark,
+        landmark: landmark,
+        deliverySlot: deliverySlot,
+        deliveryNote: 'Slot: $deliverySlot',
+        items: orderItems,
+        subtotalAmount: subtotal,
+        totalSavings: savings,
+        deliveryFee: deliveryFee,
+        totalAmount: total,
+        status: OrderStatus.pending,
+        paymentMethod: paymentMethod,
+        paymentStatus: PaymentStatus.pending,
+        estimatedDeliveryMinutes: estimatedDeliveryMinutes,
+        statusHistory: [
+          OrderStatusEvent(
+            status: OrderStatus.pending,
+            note: 'Order placed via Shopping List ($deliverySlot)',
+            updatedByUid: customer.uid,
+            at: DateTime.now(),
+          ),
+        ],
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+    );
+    _payments.insert(
+      0,
+      PaymentRecord(
+        paymentId: id,
+        orderId: id,
+        customerUid: customer.uid,
+        shopId: primaryShopId,
+        amount: total,
+        method: paymentMethod,
+        status: PaymentStatus.pending,
+        createdAt: DateTime.now(),
+      ),
+    );
+    _emit();
+    return id;
+  }
+
+  @override
   Future<void> updateOrderStatus({
     required String actorUid,
     required UserRole actorRole,

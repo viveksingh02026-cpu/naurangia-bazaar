@@ -29,6 +29,7 @@ class _SellerOrdersTabState extends ConsumerState<SellerOrdersTab> {
 
   OrderStatus? _nextStage(OrderStatus current) {
     switch (current) {
+      case OrderStatus.pending:
       case OrderStatus.placed:
         return OrderStatus.confirmed;
       case OrderStatus.confirmed:

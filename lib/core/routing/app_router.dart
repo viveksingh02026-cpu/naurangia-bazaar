@@ -11,6 +11,9 @@ import 'package:naurangia_bazaar/features/auth/login_screen.dart';
 import 'package:naurangia_bazaar/features/customer/customer_shell.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_account_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_basket_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/order_confirmation_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/shopping_checkout_screen.dart';
+import 'package:naurangia_bazaar/features/customer/screens/shopping_list_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_categories_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_compare_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_home_screen.dart';
@@ -173,6 +176,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const CustomerLocalUpdatesScreen(),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/shopping-list',
+        builder: (context, state) => const ShoppingListScreen(),
+      ),
+      GoRoute(
+        path: '/checkout',
+        builder: (context, state) => const ShoppingCheckoutScreen(),
+      ),
+      GoRoute(
+        path: '/order-confirmation',
+        builder: (context, state) {
+          final extra = state.extra;
+          return OrderConfirmationScreen(
+            args: extra is OrderConfirmationArgs ? extra : null,
+          );
+        },
       ),
       GoRoute(
         path: '/stories/:feedId',

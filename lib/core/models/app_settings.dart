@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
 import 'package:naurangia_bazaar/core/models/firestore_helpers.dart';
+import 'package:naurangia_bazaar/core/models/shopping_list_item.dart';
 
 class AppSettings {
   const AppSettings({
@@ -14,6 +15,10 @@ class AppSettings {
     this.maintenanceMode = false,
     this.deliveryEnabled = true,
     this.defaultDeliveryMinutes = 45,
+    this.minOrderAmount = AppDeliveryConfig.defaultMinOrderAmount,
+    this.deliveryFee = AppDeliveryConfig.defaultDeliveryFee,
+    this.announcementText = '',
+    this.deliverySlots = AppDeliveryConfig.defaultDeliverySlots,
     this.updatedAt,
   });
 
@@ -27,6 +32,10 @@ class AppSettings {
   final bool maintenanceMode;
   final bool deliveryEnabled;
   final int defaultDeliveryMinutes;
+  final double minOrderAmount;
+  final double deliveryFee;
+  final String announcementText;
+  final List<String> deliverySlots;
   final DateTime? updatedAt;
 
   String localizedNotice(String languageCode) {
@@ -38,6 +47,19 @@ class AppSettings {
 
   factory AppSettings.fromMap(Map<String, dynamic> map) {
     final eta = parseInt(map['defaultDeliveryMinutes'], fallback: 45);
+    final rawMinOrder = parseDouble(
+      map['minOrderAmount'],
+      fallback: AppDeliveryConfig.defaultMinOrderAmount,
+    );
+    final rawFee = parseDouble(
+      map['deliveryFee'],
+      fallback: AppDeliveryConfig.defaultDeliveryFee,
+    );
+    final rawSlots = (map['deliverySlots'] as List<dynamic>? ?? const <dynamic>[])
+        .whereType<String>()
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList(growable: false);
     return AppSettings(
       marketName:
           (map['marketName'] as String?)?.trim().isNotEmpty == true
@@ -55,6 +77,15 @@ class AppSettings {
       maintenanceMode: parseBool(map['maintenanceMode'], fallback: false),
       deliveryEnabled: parseBool(map['deliveryEnabled'], fallback: true),
       defaultDeliveryMinutes: eta.clamp(15, 240),
+      minOrderAmount: rawMinOrder > 0
+          ? rawMinOrder
+          : AppDeliveryConfig.defaultMinOrderAmount,
+      deliveryFee:
+          rawFee >= 0 ? rawFee : AppDeliveryConfig.defaultDeliveryFee,
+      announcementText: (map['announcementText'] as String? ?? '').trim(),
+      deliverySlots: rawSlots.isNotEmpty
+          ? rawSlots
+          : AppDeliveryConfig.defaultDeliverySlots,
       updatedAt: parseFirestoreDate(map['updatedAt']),
     );
   }
@@ -75,6 +106,10 @@ class AppSettings {
       'maintenanceMode': maintenanceMode,
       'deliveryEnabled': deliveryEnabled,
       'defaultDeliveryMinutes': defaultDeliveryMinutes.clamp(15, 240),
+      'minOrderAmount': minOrderAmount,
+      'deliveryFee': deliveryFee,
+      'announcementText': announcementText,
+      'deliverySlots': deliverySlots,
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -90,6 +125,10 @@ class AppSettings {
     bool? maintenanceMode,
     bool? deliveryEnabled,
     int? defaultDeliveryMinutes,
+    double? minOrderAmount,
+    double? deliveryFee,
+    String? announcementText,
+    List<String>? deliverySlots,
     DateTime? updatedAt,
   }) {
     return AppSettings(
@@ -104,6 +143,10 @@ class AppSettings {
       deliveryEnabled: deliveryEnabled ?? this.deliveryEnabled,
       defaultDeliveryMinutes:
           defaultDeliveryMinutes ?? this.defaultDeliveryMinutes,
+      minOrderAmount: minOrderAmount ?? this.minOrderAmount,
+      deliveryFee: deliveryFee ?? this.deliveryFee,
+      announcementText: announcementText ?? this.announcementText,
+      deliverySlots: deliverySlots ?? this.deliverySlots,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
