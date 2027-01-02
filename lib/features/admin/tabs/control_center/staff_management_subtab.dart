@@ -112,12 +112,19 @@ class _StaffManagementSubtabState extends ConsumerState<StaffManagementSubtab> {
                               },
                       ),
                       const SizedBox(height: 12),
-                      if (draftRole.isAdminLevel)
+                      if (draftRole.isAdminLevel ||
+                          draftRole == UserRole.deliveryBoy)
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Staff Account Active'),
-                          subtitle: const Text(
-                            'Turn OFF to immediately suspend admin write access.',
+                          title: Text(
+                            draftRole == UserRole.deliveryBoy
+                                ? 'Delivery Account Active'
+                                : 'Staff Account Active',
+                          ),
+                          subtitle: Text(
+                            draftRole == UserRole.deliveryBoy
+                                ? 'Turn OFF to immediately revoke delivery order access.'
+                                : 'Turn OFF to immediately suspend admin write access.',
                           ),
                           value: draftStatus == 'active',
                           onChanged: isProtectedSuperAdmin
@@ -127,10 +134,13 @@ class _StaffManagementSubtabState extends ConsumerState<StaffManagementSubtab> {
                                         active ? 'active' : 'suspended';
                                   }),
                         ),
-                      if (draftRole == UserRole.areaManager) ...[
+                      if (draftRole == UserRole.areaManager ||
+                          draftRole == UserRole.deliveryBoy) ...[
                         const Divider(height: 20),
                         Text(
-                          'Assigned Areas (Required for Area Manager)',
+                          draftRole == UserRole.deliveryBoy
+                              ? 'Assigned Delivery Areas (Required)'
+                              : 'Assigned Areas (Required for Area Manager)',
                           style: Theme.of(ctx)
                               .textTheme
                               .labelLarge
@@ -305,6 +315,8 @@ class _StaffManagementSubtabState extends ConsumerState<StaffManagementSubtab> {
                   DropdownMenuItem(value: 'sub_admin', child: Text('Sub-Admins')),
                   DropdownMenuItem(
                       value: 'area_manager', child: Text('Area Managers')),
+                  DropdownMenuItem(
+                      value: 'delivery_boy', child: Text('Delivery Boys')),
                   DropdownMenuItem(value: 'customer', child: Text('Customers')),
                 ],
                 onChanged: (val) {

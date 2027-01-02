@@ -108,6 +108,7 @@ jobs:
         run: |
           CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
           flutter build apk --release \
+            --flavor customer \
             --dart-define=USE_CDN_CATALOG=true \
             --dart-define=CDN_BASE_URL="$CDN_URL" \
             --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
@@ -122,6 +123,7 @@ jobs:
         run: |
           CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
           flutter build apk --release --split-per-abi \
+            --flavor customer \
             --dart-define=USE_CDN_CATALOG=true \
             --dart-define=CDN_BASE_URL="$CDN_URL" \
             --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
@@ -140,6 +142,7 @@ jobs:
           fi
           CDN_URL="${CDN_BASE_URL:-https://naurangia-bazaar.pages.dev}"
           flutter build appbundle --release \
+            --flavor customer \
             --dart-define=USE_CDN_CATALOG=true \
             --dart-define=CDN_BASE_URL="$CDN_URL" \
             --dart-define=AI_WORKER_URL="${AI_WORKER_URL:-}"
@@ -149,14 +152,14 @@ jobs:
           grep -Eq 'compileSdk\s*=\s*36' android/app/build.gradle.kts
           grep -Eq 'targetSdk\s*=\s*36' android/app/build.gradle.kts
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-customer-release.apk
           if [ -n "${ANDROID_KEYSTORE_PATH:-}" ]; then
-            "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -qi "c2e98142b390ca0336a0ae77c126d026ba316166"
+            "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-customer-release.apk | grep -qi "c2e98142b390ca0336a0ae77c126d026ba316166"
           fi
-          jarsigner -verify -certs build/app/outputs/bundle/release/app-release.aab
-          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
-          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | tr -d ':' | grep -qi "c2e98142b390ca0336a0ae77c126d026ba316166"
-          ls -lh build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify -certs build/app/outputs/bundle/customerRelease/app-customer-release.aab
+          keytool -printcert -jarfile build/app/outputs/bundle/customerRelease/app-customer-release.aab
+          keytool -printcert -jarfile build/app/outputs/bundle/customerRelease/app-customer-release.aab | tr -d ':' | grep -qi "c2e98142b390ca0336a0ae77c126d026ba316166"
+          ls -lh build/app/outputs/bundle/customerRelease/app-customer-release.aab
 
       - name: Build Responsive Web Bundle
         env:

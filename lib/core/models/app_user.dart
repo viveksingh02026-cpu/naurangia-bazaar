@@ -85,6 +85,18 @@ class AppUser {
   }
 
   bool get isCustomer => role == UserRole.customer && isActive;
+  bool get isDeliveryBoy =>
+      role == UserRole.deliveryBoy &&
+      isActive &&
+      adminStatus != 'suspended';
+
+  bool canDeliverArea(String targetAreaId) {
+    if (!isDeliveryBoy) return false;
+    final cleanTarget = targetAreaId.trim().toLowerCase();
+    if (cleanTarget.isEmpty) return false;
+    return assignedAreas.any((a) => a.trim().toLowerCase() == cleanTarget);
+  }
+
   bool get isPendingSeller =>
       role == UserRole.seller &&
       verificationStatus == VerificationStatus.pending;
@@ -179,7 +191,8 @@ class AppUser {
       'areaName': areaName,
       'verificationStatus': verificationStatus.value,
       if (requestedShopId != null) 'requestedShopId': requestedShopId,
-      if (role.isAdminLevel) 'adminStatus': adminStatus,
+      if (role.isAdminLevel || role == UserRole.deliveryBoy)
+        'adminStatus': adminStatus,
       if (permissions.isNotEmpty) 'permissions': permissions,
       if (assignedAreas.isNotEmpty) 'assignedAreas': assignedAreas,
       'createdAt': FieldValue.serverTimestamp(),

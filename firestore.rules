@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Assumed Data Model (Naurangia Bazaar v2 E-Commerce Platform — Hardened):
 // - users/{uid}: uid (immutable), email, displayName, phone,
-//     role ('super_admin' | 'sub_admin' | 'area_manager' | 'admin' | 'seller' | 'customer'),
+//     role ('super_admin' | 'sub_admin' | 'area_manager' | 'admin' | 'seller' | 'delivery_boy' | 'customer'),
 //     shopId, isActive, areaId, areaName, verificationStatus ('approved' | 'pending' | 'rejected' | 'suspended'),
 //     requestedShopId, adminStatus ('active' | 'suspended'), permissions (map), assignedAreas (list),
 //     createdAt, updatedAt
@@ -26,8 +26,10 @@ rules_version = '2';
 // - orders/{orderId}: orderId, customerUid, customerName, customerPhone, shopId, shopName, deliveryAreaId,
 //     deliveryAreaName, deliveryAddress, landmark (optional), deliverySlot (optional), deliveryNote,
 //     items (1..50; first 2 items catalog/price-validated), subtotalAmount, totalSavings, deliveryFee (0..500),
-//     totalAmount (subtotalAmount + deliveryFee), status ('pending' | 'placed' | ...), paymentMethod, paymentStatus,
-//     upiTransactionRef, estimatedDeliveryMinutes, statusHistory (<= 20), createdAt, updatedAt
+//   totalAmount (subtotalAmount + deliveryFee), status ('pending' | 'placed' | 'confirmed' | 'assigned' | ...),
+//   paymentMethod, paymentStatus, upiTransactionRef, estimatedDeliveryMinutes, statusHistory (<= 20),
+//   deliveryBoyId (optional), deliveryBoyName (optional), deliveryBoyPhone (optional),
+//   acceptedAt (optional), deliveredAt (optional), createdAt, updatedAt
 // - payments/{paymentId}: paymentId, orderId, customerUid, shopId, amount, method, status,
 //     upiTransactionRef, proofImageUrl, createdAt, updatedAt
 // - reviews/{reviewId}: reviewId, shopId, shopName, productId, productName, orderId, customerUid, customerName,
@@ -312,6 +314,24 @@ service cloud.firestore {
       return userExists() && isAreaManagerWithAreaPermDualUser(userData(), perm, areaId1, areaId2);
     }
 
+    function isDeliveryBoyUser(u) {
+      return isActiveUserDoc(u)
+        && u.get('role', '') == 'delivery_boy';
+    }
+
+    function isDeliveryBoy() {
+      return userExists() && isDeliveryBoyUser(userData());
+    }
+
+    function isDeliveryBoyForAreaUser(u, areaId) {
+      return isDeliveryBoyUser(u)
+        && isAreaInAssignedList(areaId, u.get('assignedAreas', []));
+    }
+
+    function isDeliveryBoyForArea(areaId) {
+      return userExists() && isDeliveryBoyForAreaUser(userData(), areaId);
+    }
+
     function isActiveAccountUser() {
       return isActiveUser();
     }
@@ -447,7 +467,7 @@ service cloud.firestore {
         && data.displayName.size() <= 120
         && data.phone is string
         && data.phone.size() <= 20
-        && data.role in ['super_admin', 'sub_admin', 'area_manager', 'admin', 'seller', 'customer']
+        && data.role in ['super_admin', 'sub_admin', 'area_manager', 'admin', 'seller', 'delivery_boy', 'customer']
         && data.isActive is bool
         && data.verificationStatus in ['approved', 'pending', 'rejected', 'suspended']
         && (!('areaId' in data) || (data.areaId is string && data.areaId.size() <= 80))
@@ -459,7 +479,7 @@ service cloud.firestore {
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (
-          (data.role in ['super_admin', 'sub_admin', 'area_manager', 'admin', 'customer'] && (!('shopId' in data) || data.shopId == null))
+          (data.role in ['super_admin', 'sub_admin', 'area_manager', 'admin', 'delivery_boy', 'customer'] && (!('shopId' in data) || data.shopId == null))
           || (data.role == 'seller' && ('shopId' in data) && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128)
         );
     }
@@ -834,7 +854,7 @@ service cloud.firestore {
           'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'landmark', 'deliverySlot', 'deliveryNote',
           'items', 'subtotalAmount', 'totalSavings', 'deliveryFee', 'totalAmount',
           'status', 'paymentMethod', 'paymentStatus', 'upiTransactionRef',
-          'estimatedDeliveryMinutes', 'statusHistory', 'createdAt', 'updatedAt'
+          'estimatedDeliveryMinutes', 'statusHistory', 'deliveryBoyId', 'createdAt', 'updatedAt'
         ])
         && d.orderId == orderId
         && d.customerUid == request.auth.uid
@@ -853,6 +873,7 @@ service cloud.firestore {
         && d.deliveryAddress is string && d.deliveryAddress.matches('(?s)^.{3,240}$')
         && (!('landmark' in d) || (d.landmark is string && d.landmark.size() <= 200))
         && (!('deliverySlot' in d) || (d.deliverySlot is string && d.deliverySlot.size() <= 80))
+        && (!('deliveryBoyId' in d) || d.deliveryBoyId == null)
         && d.deliveryNote is string && d.deliveryNote.size() <= 300
         && sub is number && sub > 0 && sub <= 10000000
         && d.totalSavings is number && d.totalSavings >= 0 && d.totalSavings <= 10000000
@@ -874,9 +895,10 @@ service cloud.firestore {
     }
 
     function isValidOrderTransition(prevStatus, nextStatus) {
-      return (prevStatus == 'pending' && nextStatus in ['placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
-        || (prevStatus == 'placed' && nextStatus in ['confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
-        || (prevStatus == 'confirmed' && nextStatus in ['packing', 'out_for_delivery', 'delivered', 'cancelled'])
+      return (prevStatus == 'pending' && nextStatus in ['placed', 'confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
+        || (prevStatus == 'placed' && nextStatus in ['confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
+        || (prevStatus == 'confirmed' && nextStatus in ['assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled'])
+        || (prevStatus == 'assigned' && nextStatus in ['out_for_delivery', 'delivered', 'cancelled'])
         || (prevStatus == 'packing' && nextStatus in ['out_for_delivery', 'delivered', 'cancelled'])
         || (prevStatus == 'out_for_delivery' && nextStatus in ['delivered', 'cancelled']);
     }
@@ -896,7 +918,7 @@ service cloud.firestore {
       let oldD = resource.data;
       return isAssignedShopSeller(oldD.shopId)
         && newD.diff(oldD).affectedKeys().hasOnly(['status', 'paymentStatus', 'statusHistory', 'updatedAt'])
-        && newD.status in ['pending', 'placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
+        && newD.status in ['pending', 'placed', 'confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
         && newD.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
         && (
           newD.status == oldD.status
@@ -914,6 +936,78 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/payments/$(orderId)).data.status == newD.paymentStatus
           )
         );
+    }
+
+    function canDeliveryBoyReadOrder(data) {
+      return isDeliveryBoy()
+        && (
+          data.get('deliveryBoyId', null) == request.auth.uid
+          || (
+            data.get('deliveryBoyId', null) == null
+            && isAreaInAssignedList(data.get('deliveryAreaId', ''), userData().get('assignedAreas', []))
+          )
+        );
+    }
+
+    function isAssignedDeliveryBoyForOrder(orderId) {
+      return isDeliveryBoy()
+        && exists(/databases/$(database)/documents/orders/$(orderId))
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.get('deliveryBoyId', null) == request.auth.uid;
+    }
+
+    function isValidDeliveryBoyOrderClaim() {
+      let newD = request.resource.data;
+      let oldD = resource.data;
+      return isDeliveryBoyForArea(oldD.get('deliveryAreaId', ''))
+        && oldD.get('deliveryBoyId', null) == null
+        && oldD.status in ['pending', 'confirmed']
+        && oldD.statusHistory is list
+        && newD.diff(oldD).affectedKeys().hasOnly([
+          'deliveryBoyId', 'deliveryBoyName', 'deliveryBoyPhone',
+          'status', 'acceptedAt', 'statusHistory', 'updatedAt'
+        ])
+        && newD.deliveryBoyId == request.auth.uid
+        && newD.deliveryBoyName is string
+        && newD.deliveryBoyName.size() >= 1
+        && newD.deliveryBoyName.size() <= 120
+        && newD.deliveryBoyPhone is string
+        && newD.deliveryBoyPhone.size() <= 20
+        && newD.status == 'assigned'
+        && newD.acceptedAt == request.time
+        && newD.updatedAt == request.time
+        && isValidSellerOrderStatusAppend(oldD.statusHistory, newD.status);
+    }
+
+    function isValidDeliveryBoyOrderProgress() {
+      let newD = request.resource.data;
+      let oldD = resource.data;
+      return isDeliveryBoy()
+        && oldD.get('deliveryBoyId', null) == request.auth.uid
+        && oldD.statusHistory is list
+        && newD.diff(oldD).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'deliveredAt', 'statusHistory', 'updatedAt'
+        ])
+        && newD.updatedAt == request.time
+        && (
+          (
+            oldD.status == 'assigned'
+            && newD.status == 'out_for_delivery'
+            && !('deliveredAt' in newD.diff(oldD).affectedKeys())
+          )
+          || (
+            oldD.status in ['assigned', 'out_for_delivery']
+            && newD.status == 'delivered'
+            && newD.deliveredAt == request.time
+          )
+        )
+        && (
+          newD.paymentStatus == oldD.paymentStatus
+          || (
+            oldD.paymentStatus != 'paid'
+            && newD.paymentStatus == 'paid'
+          )
+        )
+        && isValidSellerOrderStatusAppend(oldD.statusHistory, newD.status);
     }
 
     function isValidPayment(data, paymentId) {
@@ -2091,6 +2185,7 @@ service cloud.firestore {
                 || isAssignedShopSeller(resource.data.shopId)
               )
             )
+            || canDeliveryBoyReadOrder(resource.data)
             || isAreaManagerForArea(resource.data.get('deliveryAreaId', ''))
           )
         )
@@ -2102,6 +2197,7 @@ service cloud.firestore {
             || isAssignedShopSeller(resource.data.shopId)
           )
         )
+        || canDeliveryBoyReadOrder(resource.data)
         || isSubOrSuperAdmin()
         || isAreaManagerForArea(resource.data.get('deliveryAreaId', ''));
       allow create: if isValidOrderCreate(orderId);
@@ -2114,12 +2210,14 @@ service cloud.firestore {
         ])
         && (
           isValidSellerOrderUpdate(orderId)
+          || isValidDeliveryBoyOrderClaim()
+          || isValidDeliveryBoyOrderProgress()
           || (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'paymentStatus', 'statusHistory', 'upiTransactionRef',
               'estimatedDeliveryMinutes', 'deliveryNote', 'updatedAt'
             ])
-            && request.resource.data.status in ['pending', 'placed', 'confirmed', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
+            && request.resource.data.status in ['pending', 'placed', 'confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
             && request.resource.data.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
             && request.resource.data.upiTransactionRef is string && request.resource.data.upiTransactionRef.size() <= 80
             && request.resource.data.deliveryNote is string && request.resource.data.deliveryNote.size() <= 300
@@ -2144,6 +2242,7 @@ service cloud.firestore {
             || isAssignedShopSeller(resource.data.shopId)
           )
         )
+        || isAssignedDeliveryBoyForOrder(paymentId)
         || isSubOrSuperAdmin()
         || (
           exists(/databases/$(database)/documents/orders/$(paymentId))
@@ -2187,6 +2286,13 @@ service cloud.firestore {
                 && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == request.resource.data.status
               )
             )
+          )
+          || (
+            isAssignedDeliveryBoyForOrder(paymentId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && resource.data.status != 'paid'
+            && request.resource.data.status == 'paid'
+            && isValidPayment(request.resource.data, paymentId)
           )
           || (
             (

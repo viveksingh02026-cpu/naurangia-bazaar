@@ -4,6 +4,7 @@ enum UserRole {
   areaManager('area_manager'),
   admin('admin'),
   seller('seller'),
+  deliveryBoy('delivery_boy'),
   customer('customer');
 
   const UserRole(this.value);
@@ -14,6 +15,8 @@ enum UserRole {
   bool get isSubAdmin => this == UserRole.subAdmin || this == UserRole.admin;
 
   bool get isAreaManager => this == UserRole.areaManager;
+
+  bool get isDeliveryBoy => this == UserRole.deliveryBoy;
 
   bool get isAdminLevel =>
       this == UserRole.superAdmin ||
@@ -37,6 +40,9 @@ enum UserRole {
         return UserRole.admin;
       case 'seller':
         return UserRole.seller;
+      case 'delivery_boy':
+      case 'deliveryboy':
+        return UserRole.deliveryBoy;
       case 'customer':
         return UserRole.customer;
       default:

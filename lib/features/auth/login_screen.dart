@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/config/app_config.dart';
+import 'package:naurangia_bazaar/core/config/app_variant.dart';
 import 'package:naurangia_bazaar/core/config/auth_config.dart';
 import 'package:naurangia_bazaar/core/config/web_host_normalizer.dart';
 import 'package:naurangia_bazaar/core/l10n/app_localizations.dart';
@@ -462,12 +463,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _navigateForProfile(AppUser? profile) {
+    final isAdminApp = ref.read(appVariantProvider) == AppVariant.admin;
     if (profile == null || !profile.isActive) {
       context.go('/account-status');
       return;
     }
-    if (profile.isAdmin) {
-      context.go('/admin');
+    if (isAdminApp) {
+      if (profile.isAdmin) {
+        context.go('/admin');
+      } else {
+        context.go('/admin-only');
+      }
+      return;
+    }
+    if (profile.isDeliveryBoy) {
+      context.go('/delivery');
       return;
     }
     if (profile.isVerifiedSeller) {
@@ -476,6 +486,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     if (profile.isPendingSeller || profile.role == UserRole.seller) {
       context.go('/account-status');
+      return;
+    }
+    if (profile.isAdmin) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Admin panel ab Naurangia Admin app mein hai.'),
+          ),
+        );
+      context.go('/');
       return;
     }
     if (profile.isCustomer) {

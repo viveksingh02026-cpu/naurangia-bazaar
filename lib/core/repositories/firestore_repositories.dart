@@ -993,19 +993,23 @@ class FirebaseAuthRepository implements AuthRepository {
         );
       }
 
-      final normalizedAreas = newRole == UserRole.areaManager
+      final needsAssignedAreas =
+          newRole == UserRole.areaManager || newRole == UserRole.deliveryBoy;
+      final normalizedAreas = needsAssignedAreas
           ? assignedAreas
               .map((e) => e.trim())
               .where((e) => e.isNotEmpty)
               .toSet()
               .toList()
           : const <String>[];
-      if (newRole == UserRole.areaManager &&
+      if (needsAssignedAreas &&
           cleanStatus == 'active' &&
           normalizedAreas.isEmpty) {
-        throw const AuthActionException(
+        throw AuthActionException(
           'missing-areas',
-          'Assign at least one area to an active Area Manager.',
+          newRole == UserRole.deliveryBoy
+              ? 'Assign at least one area to an active Delivery Boy.'
+              : 'Assign at least one area to an active Area Manager.',
         );
       }
 

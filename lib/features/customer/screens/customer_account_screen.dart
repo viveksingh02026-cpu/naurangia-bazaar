@@ -308,13 +308,42 @@ class CustomerAccountScreen extends ConsumerWidget {
                     runSpacing: 8,
                     children: [
                       if (profile.isAdmin)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.admin_panel_settings_outlined,
+                                color: AppColors.primary,
+                                size: 18,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Admin panel ab Naurangia Admin app mein hai.',
+                                  style: TextStyle(
+                                    color: AppColors.primaryDark,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (profile.isDeliveryBoy)
                         FilledButton.icon(
-                          onPressed: () => context.go('/admin'),
+                          onPressed: () => context.go('/delivery'),
                           icon: const Icon(
-                            Icons.admin_panel_settings_rounded,
+                            Icons.delivery_dining_rounded,
                             size: 18,
                           ),
-                          label: const Text('Admin Control Panel'),
+                          label: const Text('Delivery Dashboard'),
                         ),
                       if (profile.isVerifiedSeller)
                         FilledButton.icon(

@@ -397,6 +397,37 @@ abstract class OrderRepository {
     required BazaarOrder order,
     required PaymentStatus nextPaymentStatus,
   });
+
+  Stream<List<BazaarOrder>> watchAvailableDeliveryOrders(
+    List<String> assignedAreas,
+  );
+
+  Stream<List<BazaarOrder>> watchMyDeliveries(String deliveryBoyId);
+
+  /// Atomically claims an unassigned `pending`/`confirmed` order via a
+  /// Firestore transaction so two delivery boys cannot double-accept.
+  Future<void> acceptDeliveryOrder({
+    required AppUser deliveryBoy,
+    required String orderId,
+  });
+
+  /// Transitions an order assigned to `deliveryBoy`:
+  /// `assigned` -> `out_for_delivery` -> `delivered`.
+  Future<void> updateDeliveryOrderProgress({
+    required AppUser deliveryBoy,
+    required BazaarOrder order,
+    required OrderStatus nextStatus,
+    bool paymentCollected = false,
+  });
+}
+
+/// Thrown when an order cannot be claimed because another delivery boy accepted it first.
+class OrderAlreadyAssignedException implements Exception {
+  const OrderAlreadyAssignedException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
 abstract class ReviewRepository {

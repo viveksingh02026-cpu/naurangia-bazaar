@@ -1017,6 +1017,165 @@ class FirestoreOrderRepository implements OrderRepository {
       );
     }
   }
+
+  @override
+  Stream<List<BazaarOrder>> watchAvailableDeliveryOrders(
+    List<String> assignedAreas,
+  ) {
+    final normalized = assignedAreas
+        .map((a) => a.trim())
+        .where((a) => a.isNotEmpty)
+        .toList();
+    if (normalized.isEmpty) {
+      return Stream<List<BazaarOrder>>.value(const <BazaarOrder>[]);
+    }
+    final limitedAreas =
+        normalized.length > 10 ? normalized.sublist(0, 10) : normalized;
+    return _orders
+        .where('deliveryAreaId', whereIn: limitedAreas)
+        .where('deliveryBoyId', isNull: true)
+        .where('status', whereIn: const ['pending', 'confirmed'])
+        .snapshots()
+        .map((snap) {
+          final list = snap.docs.map(BazaarOrder.fromDocument).toList()
+            ..sort((a, b) => (b.createdAt ?? DateTime(2000))
+                .compareTo(a.createdAt ?? DateTime(2000)));
+          return list;
+        })
+        .handleError((Object err) {
+          FirestoreErrorLogger.logAndRethrow(
+            err,
+            FirestoreOperationType.list,
+            'orders',
+            auth: _auth,
+          );
+        });
+  }
+
+  @override
+  Stream<List<BazaarOrder>> watchMyDeliveries(String deliveryBoyId) {
+    final uid = deliveryBoyId.trim();
+    if (uid.isEmpty) {
+      return Stream<List<BazaarOrder>>.value(const <BazaarOrder>[]);
+    }
+    return _orders
+        .where('deliveryBoyId', isEqualTo: uid)
+        .snapshots()
+        .map((snap) {
+          final list = snap.docs.map(BazaarOrder.fromDocument).toList()
+            ..sort((a, b) => (b.updatedAt ?? b.createdAt ?? DateTime(2000))
+                .compareTo(a.updatedAt ?? a.createdAt ?? DateTime(2000)));
+          return list;
+        })
+        .handleError((Object err) {
+          FirestoreErrorLogger.logAndRethrow(
+            err,
+            FirestoreOperationType.list,
+            'orders',
+            auth: _auth,
+          );
+        });
+  }
+
+  @override
+  Future<void> acceptDeliveryOrder({
+    required AppUser deliveryBoy,
+    required String orderId,
+  }) async {
+    final docRef = _orders.doc(orderId);
+    final name = deliveryBoy.displayName.trim().isNotEmpty
+        ? deliveryBoy.displayName.trim()
+        : 'Delivery Partner';
+    final phone = deliveryBoy.phone.trim();
+
+    await _firestore.runTransaction<void>((tx) async {
+      final snap = await tx.get(docRef);
+      if (!snap.exists) {
+        throw const OrderAlreadyAssignedException(
+          'Yeh order available nahi hai.',
+        );
+      }
+      final data = snap.data() ?? const <String, dynamic>{};
+      final existingBoy = (data['deliveryBoyId'] as String?)?.trim() ?? '';
+      final status = (data['status'] as String?)?.trim().toLowerCase() ?? '';
+      if (existingBoy.isNotEmpty ||
+          (status != 'pending' && status != 'confirmed')) {
+        throw const OrderAlreadyAssignedException(
+          'Yeh order kisi aur delivery boy ne accept kar liya hai',
+        );
+      }
+      final existingHistory =
+          (data['statusHistory'] as List<dynamic>? ?? const <dynamic>[])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+      final nextHistory = <Map<String, dynamic>>[
+        ...existingHistory,
+        OrderStatusEvent(
+          status: OrderStatus.assigned,
+          note: 'Accepted by $name',
+          updatedByUid: deliveryBoy.uid,
+          at: DateTime.now(),
+        ).toMap(),
+      ];
+
+      tx.update(docRef, <String, dynamic>{
+        'deliveryBoyId': deliveryBoy.uid,
+        'deliveryBoyName': name.length <= 120 ? name : name.substring(0, 120),
+        'deliveryBoyPhone': phone.length <= 20 ? phone : phone.substring(0, 20),
+        'status': OrderStatus.assigned.value,
+        'acceptedAt': FieldValue.serverTimestamp(),
+        'statusHistory': nextHistory,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> updateDeliveryOrderProgress({
+    required AppUser deliveryBoy,
+    required BazaarOrder order,
+    required OrderStatus nextStatus,
+    bool paymentCollected = false,
+  }) async {
+    try {
+      final batch = _firestore.batch();
+      final nextHistory = <OrderStatusEvent>[
+        ...order.statusHistory,
+        OrderStatusEvent(
+          status: nextStatus,
+          note: nextStatus == OrderStatus.delivered
+              ? 'Delivered by ${deliveryBoy.displayName}'
+              : 'Out for delivery',
+          updatedByUid: deliveryBoy.uid,
+          at: DateTime.now(),
+        ),
+      ];
+      final updates = <String, dynamic>{
+        'status': nextStatus.value,
+        'statusHistory': nextHistory.map((e) => e.toMap()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (nextStatus == OrderStatus.delivered) {
+        updates['deliveredAt'] = FieldValue.serverTimestamp();
+        if (paymentCollected) {
+          updates['paymentStatus'] = PaymentStatus.paid.value;
+          batch.update(_payments.doc(order.orderId), <String, dynamic>{
+            'status': PaymentStatus.paid.value,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+      batch.update(_orders.doc(order.orderId), updates);
+      await batch.commit();
+    } catch (err) {
+      FirestoreErrorLogger.logAndRethrow(
+        err,
+        FirestoreOperationType.update,
+        'orders/${order.orderId}',
+        auth: _auth,
+      );
+    }
+  }
 }
 
 class FirestoreReviewRepository implements ReviewRepository {

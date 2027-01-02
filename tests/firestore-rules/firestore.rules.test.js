@@ -2760,5 +2760,176 @@ describe('Naurangia Bazaar Firestore Security Rules', () => {
     await assertSucceeds(deleteDoc(doc(googleNoEmailDb, 'users/google-no-email-uid')));
     await assertSucceeds(deleteDoc(doc(emptyClaimsDb, 'users/empty-claims-uid')));
   });
+
+  test('delivery_boy claim, race protection, immutability, and progression rules', async () => {
+    await seedBaseData();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'users/db-one'), {
+        uid: 'db-one',
+        email: 'db1@test.com',
+        displayName: 'Ramesh Delivery',
+        phone: '9876543201',
+        role: 'delivery_boy',
+        shopId: null,
+        isActive: true,
+        areaId: 'naurangia',
+        areaName: 'Naurangia',
+        verificationStatus: 'approved',
+        adminStatus: 'active',
+        assignedAreas: ['naurangia'],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'users/db-two'), {
+        uid: 'db-two',
+        email: 'db2@test.com',
+        displayName: 'Suresh Delivery',
+        phone: '9876543202',
+        role: 'delivery_boy',
+        shopId: null,
+        isActive: true,
+        areaId: 'naurangia',
+        areaName: 'Naurangia',
+        verificationStatus: 'approved',
+        adminStatus: 'active',
+        assignedAreas: ['naurangia'],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'orders/ord-deliv-1'), {
+        orderId: 'ord-deliv-1',
+        customerUid: 'cust-uid',
+        customerName: 'Customer One',
+        customerPhone: '9628447343',
+        shopId: 'shopA',
+        shopName: 'Shop A',
+        deliveryAreaId: 'naurangia',
+        deliveryAreaName: 'Naurangia',
+        deliveryAddress: 'Kali Mandir Road',
+        landmark: 'Kali Mandir',
+        deliverySlot: 'Morning 11 AM–1 PM',
+        deliveryNote: 'Slot: Morning 11 AM–1 PM',
+        items: [{
+          productId: 'prodA1',
+          productName: 'Atta',
+          productNameHi: 'आटा',
+          brand: 'Aashirvaad',
+          unitLabel: '5 kg',
+          quantity: 1,
+          unitPrice: 290,
+          mrp: 310,
+          lineTotal: 290,
+          imageUrl: '',
+        }],
+        subtotalAmount: 290,
+        totalSavings: 20,
+        deliveryFee: 15,
+        totalAmount: 305,
+        status: 'pending',
+        paymentMethod: 'cod',
+        paymentStatus: 'pending',
+        upiTransactionRef: '',
+        estimatedDeliveryMinutes: 45,
+        deliveryBoyId: null,
+        statusHistory: [{
+          status: 'pending',
+          note: 'Placed',
+          updatedByUid: 'cust-uid',
+          at: new Date().toISOString(),
+        }],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    const dbOne = testEnv.authenticatedContext('db-one', { email: 'db1@test.com' }).firestore();
+    const dbTwo = testEnv.authenticatedContext('db-two', { email: 'db2@test.com' }).firestore();
+
+    const baseHistory = [{
+      status: 'pending',
+      note: 'Placed',
+      updatedByUid: 'cust-uid',
+      at: '2027-01-01T00:00:00.000Z',
+    }];
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'orders/ord-deliv-1'), { statusHistory: baseHistory });
+    });
+
+    // 1. Tampering with order amount/items MUST FAIL.
+    await assertFails(
+      updateDoc(doc(dbOne, 'orders/ord-deliv-1'), {
+        deliveryBoyId: 'db-one',
+        deliveryBoyName: 'Ramesh Delivery',
+        deliveryBoyPhone: '9876543201',
+        status: 'assigned',
+        totalAmount: 1,
+        acceptedAt: serverTimestamp(),
+        statusHistory: [
+          ...baseHistory,
+          { status: 'assigned', note: 'Claimed', updatedByUid: 'db-one', at: new Date().toISOString() },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // 2. First delivery boy accepting unassigned order in their area SUCCEEDS.
+    const assignedHistory = [
+      ...baseHistory,
+      { status: 'assigned', note: 'Accepted by Ramesh Delivery', updatedByUid: 'db-one', at: new Date().toISOString() },
+    ];
+    await assertSucceeds(
+      updateDoc(doc(dbOne, 'orders/ord-deliv-1'), {
+        deliveryBoyId: 'db-one',
+        deliveryBoyName: 'Ramesh Delivery',
+        deliveryBoyPhone: '9876543201',
+        status: 'assigned',
+        acceptedAt: serverTimestamp(),
+        statusHistory: assignedHistory,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // 3. Second delivery boy trying to steal already-assigned order MUST FAIL.
+    await assertFails(
+      updateDoc(doc(dbTwo, 'orders/ord-deliv-1'), {
+        deliveryBoyId: 'db-two',
+        deliveryBoyName: 'Suresh Delivery',
+        deliveryBoyPhone: '9876543202',
+        status: 'assigned',
+        acceptedAt: serverTimestamp(),
+        statusHistory: [
+          ...assignedHistory,
+          { status: 'assigned', note: 'Steal', updatedByUid: 'db-two', at: new Date().toISOString() },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // 4. Assigned delivery boy transitions assigned -> out_for_delivery -> delivered SUCCEEDS.
+    const outHistory = [
+      ...assignedHistory,
+      { status: 'out_for_delivery', note: 'Out for delivery', updatedByUid: 'db-one', at: new Date().toISOString() },
+    ];
+    await assertSucceeds(
+      updateDoc(doc(dbOne, 'orders/ord-deliv-1'), {
+        status: 'out_for_delivery',
+        statusHistory: outHistory,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(dbOne, 'orders/ord-deliv-1'), {
+        status: 'delivered',
+        paymentStatus: 'paid',
+        deliveredAt: serverTimestamp(),
+        statusHistory: [
+          ...outHistory,
+          { status: 'delivered', note: 'Delivered', updatedByUid: 'db-one', at: new Date().toISOString() },
+        ],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
 });
 

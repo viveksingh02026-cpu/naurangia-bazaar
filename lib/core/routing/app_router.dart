@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:naurangia_bazaar/core/models/models.dart';
 import 'package:naurangia_bazaar/features/customer/screens/community_feed_screens.dart';
 import 'package:naurangia_bazaar/core/providers/app_providers.dart';
-import 'package:naurangia_bazaar/features/admin/admin_shell_screen.dart';
 import 'package:naurangia_bazaar/features/auth/account_status_screen.dart';
 import 'package:naurangia_bazaar/features/auth/change_password_screen.dart';
 import 'package:naurangia_bazaar/features/auth/login_screen.dart';
+import 'package:naurangia_bazaar/features/delivery/delivery_dashboard_screen.dart';
 import 'package:naurangia_bazaar/features/customer/customer_shell.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_account_screen.dart';
 import 'package:naurangia_bazaar/features/customer/screens/customer_basket_screen.dart';
@@ -64,16 +64,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isLoadingAuth = authAsync.isLoading ||
           (authUser != null && profileAsync.isLoading);
 
-      final isAdminRoute = path.startsWith('/admin');
       final isSellerRoute = path.startsWith('/seller');
+      final isDeliveryRoute = path.startsWith('/delivery');
       final isOrderDetailRoute = path.startsWith('/orders/');
       final isCartRoute = path == '/cart' || path == '/basket';
       if (!ref.read(enableOrdersProvider) &&
           (isOrderDetailRoute || isCartRoute)) {
         return '/';
       }
-      final isProtectedRoute = isAdminRoute ||
-          isSellerRoute ||
+      final isProtectedRoute = isSellerRoute ||
+          isDeliveryRoute ||
           isOrderDetailRoute ||
           path == '/change-password';
 
@@ -89,19 +89,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (profile == null || !profile.isActive || profile.isStaffSuspended) {
           return '/account-status';
         }
-        if (isAdminRoute && !profile.isAdmin) {
-          if (profile.isVerifiedSeller) return '/seller';
-          if (profile.isPendingSeller) return '/account-status';
-          if (profile.isCustomer) return '/';
-          return '/account-status';
-        }
         if (isSellerRoute && !profile.isVerifiedSeller) {
-          if (profile.isAdmin) return '/admin';
+          if (profile.isDeliveryBoy) return '/delivery';
           if (profile.isPendingSeller || !profile.isActive) {
             return '/account-status';
           }
-          if (profile.isCustomer) return '/';
-          return '/account-status';
+          return '/';
+        }
+        if (isDeliveryRoute && !profile.isDeliveryBoy) {
+          return '/';
         }
       }
 
@@ -111,10 +107,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (profile == null || !profile.isActive || profile.isStaffSuspended) {
           return '/account-status';
         }
-        if (profile.isAdmin) return '/admin';
+        if (profile.isDeliveryBoy) return '/delivery';
         if (profile.isVerifiedSeller) return '/seller';
         if (profile.isPendingSeller) return '/account-status';
-        if (profile.isCustomer) {
+        // Admins signing into the public app stay in standard customer view
+        // (Admin panel lives exclusively in the standalone Naurangia Admin app).
+        if (profile.isCustomer || profile.isAdmin) {
           return _resolveCustomerNextPath(state.uri.queryParameters['next']);
         }
         return '/account-status';
@@ -246,8 +244,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ChangePasswordScreen(),
       ),
       GoRoute(
-        path: '/admin',
-        builder: (context, state) => const AdminShellScreen(),
+        path: '/delivery',
+        builder: (context, state) => const DeliveryDashboardScreen(),
       ),
       GoRoute(
         path: '/seller',

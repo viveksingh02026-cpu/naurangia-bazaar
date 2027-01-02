@@ -226,6 +226,8 @@ class AppStrings {
         return isHindi ? 'ऑर्डर प्राप्त' : 'Order Placed';
       case OrderStatus.confirmed:
         return isHindi ? 'स्वीकृत' : 'Confirmed';
+      case OrderStatus.assigned:
+        return isHindi ? 'डिलीवरी बॉय को सौंपा गया' : 'Assigned';
       case OrderStatus.packing:
         return isHindi ? 'पैकिंग हो रही है' : 'Packing';
       case OrderStatus.outForDelivery:

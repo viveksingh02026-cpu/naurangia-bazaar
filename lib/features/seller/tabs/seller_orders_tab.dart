@@ -34,6 +34,8 @@ class _SellerOrdersTabState extends ConsumerState<SellerOrdersTab> {
         return OrderStatus.confirmed;
       case OrderStatus.confirmed:
         return OrderStatus.packing;
+      case OrderStatus.assigned:
+        return OrderStatus.outForDelivery;
       case OrderStatus.packing:
         return OrderStatus.outForDelivery;
       case OrderStatus.outForDelivery:

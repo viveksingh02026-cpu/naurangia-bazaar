@@ -45,6 +45,7 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.naurangiabazaar.naurangia_bazaar"
+        manifestPlaceholders["appName"] = "Naurangia Bazaar"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(flutter.minSdkVersion, 23)
@@ -55,6 +56,20 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "app"
+    productFlavors {
+        create("customer") {
+            dimension = "app"
+            // Keeps exact Play Store applicationId `com.naurangiabazaar.naurangia_bazaar`
+            manifestPlaceholders["appName"] = "Naurangia Bazaar"
+        }
+        create("admin") {
+            dimension = "app"
+            applicationIdSuffix = ".admin"
+            manifestPlaceholders["appName"] = "Naurangia Admin"
+        }
     }
 
     signingConfigs {

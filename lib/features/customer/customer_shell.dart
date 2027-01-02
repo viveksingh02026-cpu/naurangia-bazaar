@@ -768,22 +768,32 @@ class _CustomerMenuDrawer extends StatelessWidget {
                 },
               ),
             if (profile != null &&
-                (profile!.isAdmin || profile!.isVerifiedSeller)) ...[
+                (profile!.isDeliveryBoy || profile!.isVerifiedSeller)) ...[
               const Divider(),
-              ListTile(
-                leading: Icon(
-                  profile!.isAdmin
-                      ? Icons.admin_panel_settings_rounded
-                      : Icons.store_mall_directory_rounded,
-                  color: AppColors.secondaryDark,
+              if (profile!.isDeliveryBoy)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delivery_dining_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text(
+                    'Delivery Dashboard',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  onTap: () => goRoute('/delivery'),
                 ),
-                title: Text(
-                  profile!.isAdmin ? strings.adminPortal : strings.sellerPortal,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+              if (profile!.isVerifiedSeller)
+                ListTile(
+                  leading: const Icon(
+                    Icons.store_mall_directory_rounded,
+                    color: AppColors.secondaryDark,
+                  ),
+                  title: Text(
+                    strings.sellerPortal,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  onTap: () => goRoute('/seller'),
                 ),
-                onTap: () =>
-                    goRoute(profile!.isAdmin ? '/admin' : '/seller'),
-              ),
             ],
           ],
         ),

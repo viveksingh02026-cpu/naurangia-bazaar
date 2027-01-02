@@ -5,6 +5,7 @@ enum OrderStatus {
   pending('pending'),
   placed('placed'),
   confirmed('confirmed'),
+  assigned('assigned'),
   packing('packing'),
   outForDelivery('out_for_delivery'),
   delivered('delivered'),
@@ -22,6 +23,8 @@ enum OrderStatus {
           return OrderStatus.placed;
         case 'confirmed':
           return OrderStatus.confirmed;
+        case 'assigned':
+          return OrderStatus.assigned;
         case 'packing':
           return OrderStatus.packing;
         case 'out_for_delivery':
@@ -199,6 +202,11 @@ class BazaarOrder {
     required this.paymentStatus,
     this.upiTransactionRef = '',
     this.estimatedDeliveryMinutes = 45,
+    this.deliveryBoyId,
+    this.deliveryBoyName,
+    this.deliveryBoyPhone,
+    this.acceptedAt,
+    this.deliveredAt,
     this.statusHistory = const <OrderStatusEvent>[],
     this.createdAt,
     this.updatedAt,
@@ -226,6 +234,11 @@ class BazaarOrder {
   final PaymentStatus paymentStatus;
   final String upiTransactionRef;
   final int estimatedDeliveryMinutes;
+  final String? deliveryBoyId;
+  final String? deliveryBoyName;
+  final String? deliveryBoyPhone;
+  final DateTime? acceptedAt;
+  final DateTime? deliveredAt;
   final List<OrderStatusEvent> statusHistory;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -276,6 +289,19 @@ class BazaarOrder {
       upiTransactionRef: (map['upiTransactionRef'] as String? ?? '').trim(),
       estimatedDeliveryMinutes:
           parseInt(map['estimatedDeliveryMinutes'], fallback: 45),
+      deliveryBoyId: (map['deliveryBoyId'] as String?)?.trim().isNotEmpty == true
+          ? (map['deliveryBoyId'] as String).trim()
+          : null,
+      deliveryBoyName:
+          (map['deliveryBoyName'] as String?)?.trim().isNotEmpty == true
+              ? (map['deliveryBoyName'] as String).trim()
+              : null,
+      deliveryBoyPhone:
+          (map['deliveryBoyPhone'] as String?)?.trim().isNotEmpty == true
+              ? (map['deliveryBoyPhone'] as String).trim()
+              : null,
+      acceptedAt: parseFirestoreDate(map['acceptedAt']),
+      deliveredAt: parseFirestoreDate(map['deliveredAt']),
       statusHistory: rawHistory,
       createdAt: parseFirestoreDate(map['createdAt']),
       updatedAt: parseFirestoreDate(map['updatedAt']),
@@ -313,6 +339,7 @@ class BazaarOrder {
       'paymentStatus': paymentStatus.value,
       'upiTransactionRef': upiTransactionRef.trim(),
       'estimatedDeliveryMinutes': estimatedDeliveryMinutes,
+      'deliveryBoyId': deliveryBoyId,
       'statusHistory': statusHistory.map((e) => e.toMap()).toList(),
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -322,6 +349,11 @@ class BazaarOrder {
   BazaarOrder copyWith({
     OrderStatus? status,
     PaymentStatus? paymentStatus,
+    String? deliveryBoyId,
+    String? deliveryBoyName,
+    String? deliveryBoyPhone,
+    DateTime? acceptedAt,
+    DateTime? deliveredAt,
     List<OrderStatusEvent>? statusHistory,
   }) {
     return BazaarOrder(
@@ -347,6 +379,11 @@ class BazaarOrder {
       paymentStatus: paymentStatus ?? this.paymentStatus,
       upiTransactionRef: upiTransactionRef,
       estimatedDeliveryMinutes: estimatedDeliveryMinutes,
+      deliveryBoyId: deliveryBoyId ?? this.deliveryBoyId,
+      deliveryBoyName: deliveryBoyName ?? this.deliveryBoyName,
+      deliveryBoyPhone: deliveryBoyPhone ?? this.deliveryBoyPhone,
+      acceptedAt: acceptedAt ?? this.acceptedAt,
+      deliveredAt: deliveredAt ?? this.deliveredAt,
       statusHistory: statusHistory ?? this.statusHistory,
       createdAt: createdAt,
       updatedAt: updatedAt,

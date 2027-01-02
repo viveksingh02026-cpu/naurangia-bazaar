@@ -1475,6 +1475,96 @@ class FakeOrderRepository implements OrderRepository {
       _emit();
     }
   }
+
+  @override
+  Stream<List<BazaarOrder>> watchAvailableDeliveryOrders(
+    List<String> assignedAreas,
+  ) async* {
+    final areaSet =
+        assignedAreas.map((a) => a.trim().toLowerCase()).toSet();
+    bool matches(BazaarOrder o) =>
+        areaSet.contains(o.deliveryAreaId.trim().toLowerCase()) &&
+        (o.deliveryBoyId == null || o.deliveryBoyId!.trim().isEmpty) &&
+        (o.status == OrderStatus.pending || o.status == OrderStatus.confirmed);
+
+    yield _orders.where(matches).toList();
+    yield* _ctrl.stream.map((l) => l.where(matches).toList());
+  }
+
+  @override
+  Stream<List<BazaarOrder>> watchMyDeliveries(String deliveryBoyId) async* {
+    yield _orders.where((o) => o.deliveryBoyId == deliveryBoyId).toList();
+    yield* _ctrl.stream.map(
+      (l) => l.where((o) => o.deliveryBoyId == deliveryBoyId).toList(),
+    );
+  }
+
+  @override
+  Future<void> acceptDeliveryOrder({
+    required AppUser deliveryBoy,
+    required String orderId,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.orderId == orderId);
+    if (idx < 0) {
+      throw StateError('Order not found');
+    }
+    final existing = _orders[idx];
+    if ((existing.deliveryBoyId != null &&
+            existing.deliveryBoyId!.trim().isNotEmpty) ||
+        (existing.status != OrderStatus.pending &&
+            existing.status != OrderStatus.confirmed)) {
+      throw const OrderAlreadyAssignedException(
+        'Yeh order kisi aur delivery boy ne accept kar liya hai',
+      );
+    }
+    _orders[idx] = existing.copyWith(
+      deliveryBoyId: deliveryBoy.uid,
+      deliveryBoyName: deliveryBoy.displayName,
+      deliveryBoyPhone: deliveryBoy.phone,
+      status: OrderStatus.assigned,
+      acceptedAt: DateTime.now(),
+      statusHistory: [
+        ...existing.statusHistory,
+        OrderStatusEvent(
+          status: OrderStatus.assigned,
+          note: 'Accepted by ${deliveryBoy.displayName}',
+          updatedByUid: deliveryBoy.uid,
+          at: DateTime.now(),
+        ),
+      ],
+    );
+    _emit();
+  }
+
+  @override
+  Future<void> updateDeliveryOrderProgress({
+    required AppUser deliveryBoy,
+    required BazaarOrder order,
+    required OrderStatus nextStatus,
+    bool paymentCollected = false,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.orderId == order.orderId);
+    if (idx < 0) return;
+    _orders[idx] = _orders[idx].copyWith(
+      status: nextStatus,
+      paymentStatus: nextStatus == OrderStatus.delivered && paymentCollected
+          ? PaymentStatus.paid
+          : null,
+      deliveredAt: nextStatus == OrderStatus.delivered ? DateTime.now() : null,
+      statusHistory: [
+        ..._orders[idx].statusHistory,
+        OrderStatusEvent(
+          status: nextStatus,
+          note: nextStatus == OrderStatus.delivered
+              ? 'Delivered by ${deliveryBoy.displayName}'
+              : 'Out for delivery',
+          updatedByUid: deliveryBoy.uid,
+          at: DateTime.now(),
+        ),
+      ],
+    );
+    _emit();
+  }
 }
 
 class FakeReviewRepository implements ReviewRepository {
