@@ -782,15 +782,13 @@ service cloud.firestore {
     }
 
     function isValidOrderImage(img) {
-      return img is string
-        && (
-          img == ''
-          || (
-            img.size() <= 140000
-            && (
-              img.matches('^https?://[^\\s]{1,492}$')
-              || (img.size() >= 27 && img[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$'))
-            )
+      return img == ''
+        || (
+          img is string
+          && img.size() <= 140000
+          && (
+            img.matches('^https?://[^\\s]{1,492}$')
+            || (img.size() >= 27 && img[0:23].matches('^data:image/(jpeg;base64,|webp;base64,|png;base64,.|jpg;base64,.)$'))
           )
         );
     }
@@ -805,23 +803,28 @@ service cloud.firestore {
     }
 
     function isValidOrderItemForShop(shopId, it) {
+      let pid = it.productId;
+      let up = it.unitPrice;
+      let qty = it.quantity;
+      let lt = it.lineTotal;
+      let img = it.imageUrl;
       return it is map
         && it.keys().hasOnly([
           'productId', 'productName', 'productNameHi', 'brand', 'unitLabel',
           'quantity', 'unitPrice', 'mrp', 'lineTotal', 'imageUrl'
         ])
-        && it.productId is string && it.productId.size() >= 1 && it.productId.size() <= 128
+        && pid is string && pid.matches('(?s)^.{1,128}$')
         && it.productName is string && it.productName.matches('(?s)^.{1,140}$')
         && it.productNameHi is string && it.productNameHi.size() <= 140
         && it.brand is string && it.brand.size() <= 80
         && it.unitLabel is string && it.unitLabel.size() <= 40
-        && it.quantity is int && it.quantity >= 1 && it.quantity <= 999
-        && it.unitPrice is number && it.unitPrice > 0
-        && it.mrp is number && it.mrp >= it.unitPrice && it.mrp <= 10000000
-        && it.lineTotal is number && it.lineTotal > 0
-        && math.abs(it.lineTotal - (it.unitPrice * it.quantity)) <= 0.01
-        && isValidOrderImage(it.imageUrl)
-        && matchesOrderCatalogProduct(shopId, it.productId, it.unitPrice);
+        && qty is int && qty >= 1 && qty <= 999
+        && up is number && up > 0
+        && it.mrp is number && it.mrp >= up && it.mrp <= 10000000
+        && lt is number && lt > 0
+        && math.abs(lt - (up * qty)) <= 0.01
+        && (img == '' || isValidOrderImage(img))
+        && matchesOrderCatalogProduct(shopId, pid, up);
     }
 
     function isValidOrderStatusEvent(ev, expectedStatus, expectedUid) {
@@ -838,9 +841,7 @@ service cloud.firestore {
       return shop.isApproved == true
         && shop.isActive == true
         && shop.get('storefrontPaused', false) != true
-        && shopName is string
-        && shop.name is string
-        && (shopName == shop.name || shopName.trim() == shop.name.trim());
+        && (shopName == shop.name || (shopName is string && shop.name is string && shopName.trim() == shop.name.trim()));
     }
 
     function isValidOrderCreate(orderId) {
@@ -849,7 +850,10 @@ service cloud.firestore {
       let itemCount = items.size();
       let shopId = d.shopId;
       let sub = d.subtotalAmount;
-      return isAuthenticated()
+      let uid = request.auth.uid;
+      let lm = d.get('landmark', '');
+      let ds = d.get('deliverySlot', '');
+      return request.auth != null
         && userData().isActive == true
         && d.keys().hasOnly([
           'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
@@ -859,7 +863,7 @@ service cloud.firestore {
           'estimatedDeliveryMinutes', 'statusHistory', 'deliveryBoyId', 'createdAt', 'updatedAt'
         ])
         && d.orderId == orderId
-        && d.customerUid == request.auth.uid
+        && d.customerUid == uid
         && d.createdAt == request.time
         && d.updatedAt == request.time
         && d.status in ['placed', 'pending']
@@ -873,23 +877,24 @@ service cloud.firestore {
         && d.deliveryAreaId is string && d.deliveryAreaId.matches('(?s)^.{1,80}$')
         && d.deliveryAreaName is string && d.deliveryAreaName.matches('(?s)^.{1,80}$')
         && d.deliveryAddress is string && d.deliveryAddress.matches('(?s)^.{3,240}$')
-        && (!('landmark' in d) || (d.landmark is string && d.landmark.size() <= 200))
-        && (!('deliverySlot' in d) || (d.deliverySlot is string && d.deliverySlot.size() <= 80))
-        && (!('deliveryBoyId' in d) || d.deliveryBoyId == null)
+        && lm is string && lm.size() <= 200
+        && ds is string && ds.size() <= 80
+        && d.get('deliveryBoyId', null) == null
         && d.deliveryNote is string && d.deliveryNote.size() <= 300
         && sub is number && sub > 0 && sub <= 10000000
         && d.totalSavings is number && d.totalSavings >= 0 && d.totalSavings <= 10000000
-        && d.totalAmount is number && d.totalAmount > 0 && d.totalAmount <= 10000500
+        && d.totalAmount is number && d.totalAmount > 0
         && math.abs(d.totalAmount - (sub + d.deliveryFee)) <= 0.01
         && d.estimatedDeliveryMinutes is int && d.estimatedDeliveryMinutes >= 5 && d.estimatedDeliveryMinutes <= 240
         && d.statusHistory is list && d.statusHistory.size() == 1
-        && isValidOrderStatusEvent(d.statusHistory[0], d.status, request.auth.uid)
+        && isValidOrderStatusEvent(d.statusHistory[0], d.status, uid)
         && items is list && itemCount >= 1 && itemCount <= 50
-        && (
-          (itemCount <= 2 && math.abs(sub - (items[0].lineTotal + (itemCount == 2 ? items[1].lineTotal : 0))) <= 0.01)
-          || (itemCount > 2 && sub > 0 && sub <= 10000000 && sub + 0.01 >= (items[0].lineTotal + items[1].lineTotal))
-        )
-        && shopId is string && shopId.size() >= 1 && shopId.size() <= 128
+        && (itemCount == 1
+          ? math.abs(sub - items[0].lineTotal) <= 0.01
+          : (itemCount == 2
+            ? math.abs(sub - (items[0].lineTotal + items[1].lineTotal)) <= 0.01
+            : sub + 0.01 >= items[0].lineTotal + items[1].lineTotal))
+        && shopId is string && shopId.matches('(?s)^.{1,128}$')
         && isValidOrderShopMatch(shopId, d.shopName)
         && isValidOrderItemForShop(shopId, items[0])
         && (itemCount < 2 || isValidOrderItemForShop(shopId, items[1]))
@@ -905,9 +910,9 @@ service cloud.firestore {
         || (prevStatus == 'out_for_delivery' && nextStatus in ['delivered', 'cancelled']);
     }
 
-    function isValidSellerOrderStatusAppend(oldHist, newStatus) {
+    function isValidSellerOrderStatusAppend(newD, oldHist, newStatus) {
       let prevLen = oldHist.size();
-      let newHist = request.resource.data.statusHistory;
+      let newHist = newD.statusHistory;
       return newHist is list
         && newHist.size() == prevLen + 1
         && newHist.size() <= 20
@@ -915,11 +920,9 @@ service cloud.firestore {
         && isValidOrderStatusEvent(newHist[prevLen], newStatus, request.auth.uid);
     }
 
-    function isValidSellerOrderUpdate(orderId) {
-      let newD = request.resource.data;
-      let oldD = resource.data;
-      return isAssignedShopSeller(oldD.shopId)
-        && newD.diff(oldD).affectedKeys().hasOnly(['status', 'paymentStatus', 'statusHistory', 'updatedAt'])
+    function isValidSellerOrderUpdate(orderId, newD, oldD, affected) {
+      return affected.hasOnly(['status', 'paymentStatus', 'statusHistory', 'updatedAt'])
+        && isAssignedShopSeller(oldD.shopId)
         && newD.status in ['pending', 'placed', 'confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
         && newD.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
         && (
@@ -927,7 +930,7 @@ service cloud.firestore {
             ? newD.statusHistory == oldD.statusHistory
             : (
               isValidOrderTransition(oldD.status, newD.status)
-              && isValidSellerOrderStatusAppend(oldD.statusHistory, newD.status)
+              && isValidSellerOrderStatusAppend(newD, oldD.statusHistory, newD.status)
             )
         )
         && (
@@ -957,44 +960,38 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/orders/$(orderId)).data.get('deliveryBoyId', null) == request.auth.uid;
     }
 
-    function isValidDeliveryBoyOrderClaim() {
-      let newD = request.resource.data;
-      let oldD = resource.data;
-      return isDeliveryBoyForArea(oldD.get('deliveryAreaId', ''))
-        && oldD.get('deliveryBoyId', null) == null
+    function isValidDeliveryBoyOrderClaim(newD, oldD, affected) {
+      return oldD.get('deliveryBoyId', null) == null
+        && newD.get('deliveryBoyId', null) == request.auth.uid
+        && newD.status == 'assigned'
         && oldD.status in ['pending', 'confirmed']
-        && oldD.statusHistory is list
-        && newD.diff(oldD).affectedKeys().hasOnly([
+        && affected.hasOnly([
           'deliveryBoyId', 'deliveryBoyName', 'deliveryBoyPhone',
           'status', 'acceptedAt', 'statusHistory', 'updatedAt'
         ])
-        && newD.deliveryBoyId == request.auth.uid
+        && isDeliveryBoyForArea(oldD.get('deliveryAreaId', ''))
+        && oldD.statusHistory is list
         && newD.deliveryBoyName is string
         && newD.deliveryBoyName.size() >= 1
         && newD.deliveryBoyName.size() <= 120
         && newD.deliveryBoyPhone is string
         && newD.deliveryBoyPhone.size() <= 20
-        && newD.status == 'assigned'
         && newD.acceptedAt == request.time
-        && newD.updatedAt == request.time
-        && isValidSellerOrderStatusAppend(oldD.statusHistory, newD.status);
+        && isValidSellerOrderStatusAppend(newD, oldD.statusHistory, newD.status);
     }
 
-    function isValidDeliveryBoyOrderProgress() {
-      let newD = request.resource.data;
-      let oldD = resource.data;
-      return isDeliveryBoy()
-        && oldD.get('deliveryBoyId', null) == request.auth.uid
-        && oldD.statusHistory is list
-        && newD.diff(oldD).affectedKeys().hasOnly([
+    function isValidDeliveryBoyOrderProgress(newD, oldD, affected) {
+      return oldD.get('deliveryBoyId', null) == request.auth.uid
+        && affected.hasOnly([
           'status', 'paymentStatus', 'deliveredAt', 'statusHistory', 'updatedAt'
         ])
-        && newD.updatedAt == request.time
+        && isDeliveryBoy()
+        && oldD.statusHistory is list
         && (
           (
             oldD.status == 'assigned'
             && newD.status == 'out_for_delivery'
-            && !('deliveredAt' in newD.diff(oldD).affectedKeys())
+            && !('deliveredAt' in affected)
           )
           || (
             oldD.status in ['assigned', 'out_for_delivery']
@@ -1004,23 +1001,17 @@ service cloud.firestore {
         )
         && (
           newD.paymentStatus == oldD.paymentStatus
-          || (
-            oldD.paymentStatus != 'paid'
-            && newD.paymentStatus == 'paid'
-          )
+          || (oldD.paymentStatus != 'paid' && newD.paymentStatus == 'paid')
         )
-        && isValidSellerOrderStatusAppend(oldD.statusHistory, newD.status);
+        && isValidSellerOrderStatusAppend(newD, oldD.statusHistory, newD.status);
     }
 
-    function isValidCustomerUpiRefSubmit(orderId) {
-      let newD = request.resource.data;
-      let oldD = resource.data;
-      return isAuthenticated()
-        && oldD.customerUid == request.auth.uid
+    function isValidCustomerUpiRefSubmit(orderId, newD, oldD, affected) {
+      return oldD.customerUid == request.auth.uid
         && oldD.paymentMethod == 'upi'
         && oldD.paymentStatus == 'pending'
-        && newD.diff(oldD).affectedKeys().hasOnly(['upiTransactionRef', 'paymentStatus', 'updatedAt'])
         && newD.paymentStatus == 'submitted'
+        && affected.hasOnly(['upiTransactionRef', 'paymentStatus', 'updatedAt'])
         && newD.upiTransactionRef is string
         && newD.upiTransactionRef.size() >= 6
         && newD.upiTransactionRef.size() <= 80
@@ -1029,26 +1020,159 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/payments/$(orderId)).data.upiTransactionRef == newD.upiTransactionRef;
     }
 
-    function isValidPayment(data, paymentId) {
-      return data.keys().hasAll([
-          'paymentId', 'orderId', 'customerUid', 'shopId', 'amount', 'method',
-          'status', 'upiTransactionRef', 'proofImageUrl', 'createdAt', 'updatedAt'
+    function isValidAdminOrderUpdate(newD, oldD, affected) {
+      return affected.hasOnly([
+          'status', 'paymentStatus', 'statusHistory', 'upiTransactionRef',
+          'estimatedDeliveryMinutes', 'deliveryNote',
+          'deliveryBoyId', 'deliveryBoyName', 'deliveryBoyPhone', 'acceptedAt',
+          'updatedAt'
         ])
+        && hasAreaPermission('canManageOrders', oldD.get('deliveryAreaId', ''))
+        && newD.status in ['pending', 'placed', 'confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
+        && newD.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
+        && newD.upiTransactionRef is string && newD.upiTransactionRef.size() <= 80
+        && newD.deliveryNote is string && newD.deliveryNote.size() <= 300
+        && newD.estimatedDeliveryMinutes is int
+        && newD.estimatedDeliveryMinutes >= 5
+        && newD.estimatedDeliveryMinutes <= 240
+        && newD.statusHistory is list
+        && newD.statusHistory.size() >= 1
+        && newD.statusHistory.size() <= 20
+        && (!('deliveryBoyId' in newD) || newD.deliveryBoyId == null || (newD.deliveryBoyId is string && newD.deliveryBoyId.matches('(?s)^.{1,128}$')))
+        && (!('deliveryBoyName' in newD) || newD.deliveryBoyName == null || (newD.deliveryBoyName is string && newD.deliveryBoyName.size() <= 120))
+        && (!('deliveryBoyPhone' in newD) || newD.deliveryBoyPhone == null || (newD.deliveryBoyPhone is string && newD.deliveryBoyPhone.size() <= 20))
+        && (!('acceptedAt' in newD) || newD.acceptedAt == null || newD.acceptedAt is timestamp);
+    }
+
+    function canUpdateOrder(orderId) {
+      let newD = request.resource.data;
+      let oldD = resource.data;
+      let affected = newD.diff(oldD).affectedKeys();
+      return request.auth != null
+        && newD.updatedAt == request.time
+        && !affected.hasAny([
+          'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
+          'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'landmark', 'deliverySlot', 'items',
+          'subtotalAmount', 'totalSavings', 'deliveryFee', 'totalAmount', 'paymentMethod', 'createdAt'
+        ])
+        && (
+          isValidCustomerUpiRefSubmit(orderId, newD, oldD, affected)
+          || isValidDeliveryBoyOrderProgress(newD, oldD, affected)
+          || isValidDeliveryBoyOrderClaim(newD, oldD, affected)
+          || isValidSellerOrderUpdate(orderId, newD, oldD, affected)
+          || isValidAdminOrderUpdate(newD, oldD, affected)
+        );
+    }
+
+    function isValidPayment(data, paymentId) {
+      return data.size() == 11
         && data.keys().hasOnly([
           'paymentId', 'orderId', 'customerUid', 'shopId', 'amount', 'method',
           'status', 'upiTransactionRef', 'proofImageUrl', 'createdAt', 'updatedAt'
         ])
         && data.paymentId == paymentId
         && data.orderId == paymentId
-        && data.customerUid is string && data.customerUid.size() >= 1 && data.customerUid.size() <= 128
-        && data.shopId is string && data.shopId.size() >= 1 && data.shopId.size() <= 128
+        && data.customerUid is string && data.customerUid.matches('(?s)^.{1,128}$')
+        && data.shopId is string && data.shopId.matches('(?s)^.{1,128}$')
         && data.amount is number && data.amount > 0 && data.amount <= 10005000
         && data.method in ['cod', 'upi']
         && data.status in ['pending', 'submitted', 'verified', 'paid', 'failed']
         && data.upiTransactionRef is string && data.upiTransactionRef.size() <= 80
-        && isValidImageValue(data.proofImageUrl, 120000)
+        && (data.proofImageUrl == '' || isValidImageValue(data.proofImageUrl, 120000))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function canCreatePayment(paymentId) {
+      let d = request.resource.data;
+      let u = userData();
+      return request.auth != null
+        && d.customerUid == request.auth.uid
+        && d.createdAt == request.time
+        && d.updatedAt == request.time
+        && d.status in ['pending', 'submitted']
+        && u.get('isActive', false) == true
+        && u.get('adminStatus', 'active') != 'suspended'
+        && d.size() == 11
+        && d.keys().hasOnly([
+          'paymentId', 'orderId', 'customerUid', 'shopId', 'amount', 'method',
+          'status', 'upiTransactionRef', 'proofImageUrl', 'createdAt', 'updatedAt'
+        ])
+        && d.paymentId == paymentId
+        && d.orderId == paymentId
+        && d.shopId is string && d.shopId.matches('(?s)^.{1,128}$')
+        && d.amount is number && d.amount > 0 && d.amount <= 10005000
+        && d.method in ['cod', 'upi']
+        && d.upiTransactionRef is string && d.upiTransactionRef.size() <= 80
+        && (d.proofImageUrl == '' || isValidImageValue(d.proofImageUrl, 120000))
+        && matchesOrderAfterCreate(
+          d,
+          getAfter(/databases/$(database)/documents/orders/$(paymentId)).data
+        );
+    }
+
+    function canUpdatePayment(paymentId) {
+      let newD = request.resource.data;
+      let oldD = resource.data;
+      let affected = newD.diff(oldD).affectedKeys();
+      return request.auth != null
+        && newD.updatedAt == request.time
+        && !affected.hasAny([
+          'paymentId', 'orderId', 'customerUid', 'shopId', 'amount',
+          'method', 'proofImageUrl', 'createdAt'
+        ])
+        && (
+          (
+            oldD.customerUid == request.auth.uid
+            && oldD.method == 'upi'
+            && oldD.status == 'pending'
+            && newD.status == 'submitted'
+            && affected.hasOnly(['upiTransactionRef', 'status', 'updatedAt'])
+            && newD.upiTransactionRef is string
+            && newD.upiTransactionRef.size() >= 6
+            && newD.upiTransactionRef.size() <= 80
+            && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
+            && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == 'submitted'
+            && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.upiTransactionRef == newD.upiTransactionRef
+          )
+          || (
+            !('upiTransactionRef' in affected)
+            && (
+              (
+                affected.hasOnly(['status', 'updatedAt'])
+                && isAssignedShopSeller(oldD.shopId)
+                && newD.status in ['pending', 'submitted', 'verified', 'paid', 'failed']
+                && (
+                  newD.status == oldD.status
+                  || (
+                    oldD.status != 'paid'
+                    && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
+                    && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == newD.status
+                  )
+                )
+              )
+              || (
+                affected.hasOnly(['status', 'updatedAt'])
+                && oldD.status != 'paid'
+                && newD.status == 'paid'
+                && isAssignedDeliveryBoyForOrder(paymentId)
+              )
+              || (
+                (
+                  hasSubAdminPermission('canManageOrders')
+                  || (
+                    exists(/databases/$(database)/documents/orders/$(paymentId))
+                    && isAreaManagerWithAreaPerm(
+                      'canManageOrders',
+                      get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', '')
+                    )
+                  )
+                )
+                && isValidPayment(newD, paymentId)
+              )
+            )
+          )
+        );
     }
 
     function isValidReview(data, reviewId) {
@@ -2227,42 +2351,7 @@ service cloud.firestore {
         || isSubOrSuperAdmin()
         || isAreaManagerForArea(resource.data.get('deliveryAreaId', ''));
       allow create: if isValidOrderCreate(orderId);
-      allow update: if resource != null
-        && request.resource.data.updatedAt == request.time
-        && areImmutableFieldsUnchanged([
-          'orderId', 'customerUid', 'customerName', 'customerPhone', 'shopId', 'shopName',
-          'deliveryAreaId', 'deliveryAreaName', 'deliveryAddress', 'landmark', 'deliverySlot', 'items',
-          'subtotalAmount', 'totalSavings', 'deliveryFee', 'totalAmount', 'paymentMethod', 'createdAt'
-        ])
-        && (
-          isValidSellerOrderUpdate(orderId)
-          || isValidDeliveryBoyOrderClaim()
-          || isValidDeliveryBoyOrderProgress()
-          || isValidCustomerUpiRefSubmit(orderId)
-          || (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'status', 'paymentStatus', 'statusHistory', 'upiTransactionRef',
-              'estimatedDeliveryMinutes', 'deliveryNote',
-              'deliveryBoyId', 'deliveryBoyName', 'deliveryBoyPhone', 'acceptedAt',
-              'updatedAt'
-            ])
-            && request.resource.data.status in ['pending', 'placed', 'confirmed', 'assigned', 'packing', 'out_for_delivery', 'delivered', 'cancelled']
-            && request.resource.data.paymentStatus in ['pending', 'submitted', 'verified', 'paid', 'failed']
-            && request.resource.data.upiTransactionRef is string && request.resource.data.upiTransactionRef.size() <= 80
-            && request.resource.data.deliveryNote is string && request.resource.data.deliveryNote.size() <= 300
-            && request.resource.data.estimatedDeliveryMinutes is int
-            && request.resource.data.estimatedDeliveryMinutes >= 5
-            && request.resource.data.estimatedDeliveryMinutes <= 240
-            && request.resource.data.statusHistory is list
-            && request.resource.data.statusHistory.size() >= 1
-            && request.resource.data.statusHistory.size() <= 20
-            && (!('deliveryBoyId' in request.resource.data) || request.resource.data.deliveryBoyId == null || (request.resource.data.deliveryBoyId is string && request.resource.data.deliveryBoyId.size() >= 1 && request.resource.data.deliveryBoyId.size() <= 128))
-            && (!('deliveryBoyName' in request.resource.data) || request.resource.data.deliveryBoyName == null || (request.resource.data.deliveryBoyName is string && request.resource.data.deliveryBoyName.size() <= 120))
-            && (!('deliveryBoyPhone' in request.resource.data) || request.resource.data.deliveryBoyPhone == null || (request.resource.data.deliveryBoyPhone is string && request.resource.data.deliveryBoyPhone.size() <= 20))
-            && (!('acceptedAt' in request.resource.data) || request.resource.data.acceptedAt == null || request.resource.data.acceptedAt is timestamp)
-            && hasAreaPermission('canManageOrders', resource.data.get('deliveryAreaId', ''))
-          )
-        );
+      allow update: if resource != null && canUpdateOrder(orderId);
       allow delete: if false;
     }
 
@@ -2289,81 +2378,8 @@ service cloud.firestore {
           )
         )
         || isSubOrSuperAdmin();
-      allow create: if isActiveAccountUser()
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time
-        && request.resource.data.customerUid == request.auth.uid
-        && request.resource.data.status in ['pending', 'submitted']
-        && isValidPayment(request.resource.data, paymentId)
-        && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
-        && matchesOrderAfterCreate(
-          request.resource.data,
-          getAfter(/databases/$(database)/documents/orders/$(paymentId)).data
-        );
-      allow update: if resource != null
-        && request.resource.data.updatedAt == request.time
-        && (
-          (
-            isAuthenticated()
-            && resource.data.customerUid == request.auth.uid
-            && resource.data.method == 'upi'
-            && resource.data.status == 'pending'
-            && areImmutableFieldsUnchanged([
-              'paymentId', 'orderId', 'customerUid', 'shopId', 'amount',
-              'method', 'proofImageUrl', 'createdAt'
-            ])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upiTransactionRef', 'status', 'updatedAt'])
-            && request.resource.data.status == 'submitted'
-            && request.resource.data.upiTransactionRef is string
-            && request.resource.data.upiTransactionRef.size() >= 6
-            && request.resource.data.upiTransactionRef.size() <= 80
-            && isValidPayment(request.resource.data, paymentId)
-            && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
-            && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == 'submitted'
-            && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.upiTransactionRef == request.resource.data.upiTransactionRef
-          )
-          || (
-            areImmutableFieldsUnchanged([
-              'paymentId', 'orderId', 'customerUid', 'shopId', 'amount',
-              'method', 'upiTransactionRef', 'proofImageUrl', 'createdAt'
-            ])
-            && (
-              (
-                isAssignedShopSeller(resource.data.shopId)
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-                && request.resource.data.status in ['pending', 'submitted', 'verified', 'paid', 'failed']
-                && (
-                  request.resource.data.status == resource.data.status
-                  || (
-                    resource.data.status != 'paid'
-                    && existsAfter(/databases/$(database)/documents/orders/$(paymentId))
-                    && getAfter(/databases/$(database)/documents/orders/$(paymentId)).data.paymentStatus == request.resource.data.status
-                  )
-                )
-              )
-              || (
-                isAssignedDeliveryBoyForOrder(paymentId)
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
-                && resource.data.status != 'paid'
-                && request.resource.data.status == 'paid'
-                && isValidPayment(request.resource.data, paymentId)
-              )
-              || (
-                (
-                  hasSubAdminPermission('canManageOrders')
-                  || (
-                    exists(/databases/$(database)/documents/orders/$(paymentId))
-                    && isAreaManagerWithAreaPerm(
-                      'canManageOrders',
-                      get(/databases/$(database)/documents/orders/$(paymentId)).data.get('deliveryAreaId', '')
-                    )
-                  )
-                )
-                && isValidPayment(request.resource.data, paymentId)
-              )
-            )
-          )
-        );
+      allow create: if canCreatePayment(paymentId);
+      allow update: if resource != null && canUpdatePayment(paymentId);
       allow delete: if false;
     }
 
