@@ -95,6 +95,7 @@ void main() {
       displayName: 'Super Admin',
       phone: '9999999999',
       role: UserRole.superAdmin,
+      shopId: null,
       isActive: true,
     );
     final rider = AppUser(
@@ -103,6 +104,7 @@ void main() {
       displayName: 'Vikash Rider',
       phone: '9876543288',
       role: UserRole.deliveryBoy,
+      shopId: null,
       isActive: true,
       assignedAreas: const <String>['naurangia'],
     );
@@ -230,6 +232,7 @@ void main() {
       displayName: 'Ravi',
       phone: '9876543216',
       role: UserRole.customer,
+      shopId: null,
       isActive: true,
     );
 
