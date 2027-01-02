@@ -176,11 +176,11 @@ void main() {
 
     // Floating mini-bar appears locally even while signed out.
     expect(find.text('List Dekhein →'), findsOneWidget);
-    expect(find.text('1 Item • ₹155'), findsOneWidget);
+    expect(find.text('1 Item • ₹165'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Shopping List'));
     await tester.pumpAndSettle();
-    expect(find.text('Order ke liye ₹95 ka saman aur jodein'), findsOneWidget);
+    expect(find.text('Order ke liye ₹85 ka saman aur jodein'), findsOneWidget);
     expect(find.text('Min. Order ₹250 zaroori hai'), findsOneWidget);
   });
 
